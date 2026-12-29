@@ -16,7 +16,7 @@ from .common import FieldErrors, employee_of_user, page_params, parse_int_list, 
 from .model import ProductionRequest, ProductionRequestLine
 from .recompute import waiting_qty
 from .request_approval_bridge import ENTITY, request_for_approver
-from .schema import ReasonIn, RequestIn
+from .schema import FreshIn, ReasonIn, RequestIn
 
 #  Trần xuất một lần, cùng mức với Tiến độ sản xuất (hợp đồng 7.6, đo của Agent 3).
 EXPORT_LIMIT = 10_000
@@ -207,10 +207,11 @@ def update_request(rid: int, data: RequestIn, db: Session = Depends(get_db), use
 
 
 @router.post("/{rid}/submit")
-def submit_request(rid: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "write"))):
+def submit_request(rid: int, data: FreshIn | None = None, db: Session = Depends(get_db),
+                   user=Depends(require(ENTITY, "write"))):
     req = _scoped(db, rid, user, "write")
     try:
-        warnings = request_service.submit_request(db, req, user)
+        warnings = request_service.submit_request(db, req, user, data.content_version if data else None)
     except FieldErrors as exc:
         db.rollback()
         return exc.response()

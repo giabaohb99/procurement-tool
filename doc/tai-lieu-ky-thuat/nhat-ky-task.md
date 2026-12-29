@@ -137,7 +137,7 @@ Ngày đủ NVL của đơn (plan 18.2): gói chính của đơn trả ngày mu�
 
 Điều 64 (thẻ Công nợ nơi gia công, không đổi cách tính tiền): thẻ trả thêm ba phần không chồng nhau cộng đúng tổng phải trả (đã trả, đang đề nghị, chưa đề nghị); mỗi khoản có số hóa đơn, người lập, ba phần của khoản và các yêu cầu thanh toán chạm khoản kèm phần tiền; danh sách dòng đã nhập mà chưa có đơn giá; cờ ẩn thẻ. Yêu cầu bị từ chối và phiếu trả trước không tính vào đang đề nghị. Bài kiểm test_the_cong_no_san_xuat_dieu64.py.
 
-Điều 66 (nhóm ô của khung bộ phận): định nghĩa ô có nhóm hiển thị, nhãn ngắn, hàng và cột của bảng cấu thành (migration sxdh840 điền cho ô đang có, không đổi khóa ô, không mất giá trị); khung trả danh sách nhóm theo thứ tự hiện, nhóm hai ngày đủ đứng đầu. Sửa thêm hai ý rà của Agent 4 ở điều 61: kho ngừng dùng không nhận; so chữ danh mục không gộp khoảng trắng. Bài kiểm test_nhom_o_bo_phan_san_xuat_dieu66.py.
+Điều 66 (nhóm ô của khung bộ phận): định nghĩa ô có nhóm hiển thị, nhãn ngắn, hàng và cột của bảng cấu thành (migration sxdh840 điền cho ô đang có, không đổi khóa ô, không mất giá trị); khung trả danh sách nhóm theo thứ tự hiện, nhóm hai ngày đủ đứng đầu. Điều 69: khung bộ phận không còn lựa chọn Chờ duyệt ở bộ trạng thái chung (dữ liệu cũ hiện như chưa ghi); Lưu và duyệt thì dòng chưa ghi kết quả được máy ghi Duyệt, trừ khối Nguyên liệu. Sửa thêm hai ý rà của Agent 4 ở điều 61: kho ngừng dùng không nhận; so chữ danh mục không gộp khoảng trắng. Bài kiểm test_nhom_o_bo_phan_san_xuat_dieu66.py.
 
 ## KHO-LO-HANG-DOT1-A6-2912 | Kho: màn Lô hàng đợt 1, Chi tiết một mã và ô Lô trên phiếu
 - status: dang-lam

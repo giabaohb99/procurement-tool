@@ -61,7 +61,8 @@ def test_tra_mot_phan_va_de_nghi_mot_phan_ba_phan_cong_dung_tong(db):
     assert (D(eb["paid"]), D(eb["pending"]), D(eb["unrequested"])) == (0, D("400000"), D("600000"))
     assert ea["invoice_no"] == "HD1" and eb["payment_requests"][0]["code"] == "YCTT-T"
     assert D(eb["payment_requests"][0]["amount"]) == D("400000") and eb["payment_requests"][0]["status_label"]
-    assert ea["payment_requests"] == [] and "creator_name" in ea
+    assert ea["payment_requests"] == [] and "receipt_creator_name" in ea
+    assert "creator_name" in eb["payment_requests"][0], "người lập phiếu là người lập yêu cầu thanh toán (A1)"
     assert card["has_content"] is True and card["unpriced_lines"] == []
 
 

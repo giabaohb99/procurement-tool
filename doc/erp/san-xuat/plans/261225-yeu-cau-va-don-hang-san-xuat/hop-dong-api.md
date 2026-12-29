@@ -2,6 +2,9 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
+| 0.9 | 29/12/2026 | Agent 5 | Plan 0.24, điều 59 (bản 0.10), 61 L05, L11, L12, 62, 63, 67, 68 (bao-CR-810). Bốn ô `label_approval`, `packaging_survey`, `label_plan_ref`, `semi_plan_ref` chuyển từ dòng yêu cầu sang **dòng đơn** (migration chép giá trị cũ), đường đổi riêng `PATCH .../lines/{line_id}/checks` và `lines[].can_set_checks` (mục 6.11); `POST`, `PUT` đơn nhận trong một lần bốn ô, ghi chú dòng, đơn giá, ba ô chữ đầu đơn, `qty`/`qty_carton` (mục 6.3); dòng yêu cầu trả chữ, ngày đồng bộ và mảng `orders` tính từ đơn (mục 5.2); danh sách yêu cầu trả ngày dự kiến muộn nhất (5.1); gói đơn trả `created_at`, `last_return_date`, `processor_mismatch_codes`, `lines[].need_date`, `lines[].request_info` (6.4). **Hợp đồng ghi trước, mã đẩy sau** | bao-CR-810 |
+| 0.8 | 29/12/2026 | Agent 5 | Plan điều 61 L25 (bao-CR-810): hai người cùng sửa một phiếu. Yêu cầu và đơn có `content_version` (số nguyên, tăng mỗi lần nội dung sửa được đổi; migration sxdh841); Lưu (`PUT`) và Gửi duyệt (`POST .../submit`) nhận số màn đã đọc, lệch thì 409 mã `stale_document` (mục 2, dòng *Hai người cùng sửa*). Lập và sửa yêu cầu bỏ qua thêm `label_plan_ref`, `semi_plan_ref` (L05; trước đó sửa mà không gửi thì mất mã cũ) | bao-CR-810 |
+| 0.7 | 29/12/2026 | Agent 3 | Plan điều 70: hộp đổi trạng thái `GET .../status-options` (nhóm, câu giải thích, hợp với đơn lúc này, hủy đơn tách riêng); lý do chỉ bắt buộc với Tạm ngưng, Chờ phương án, Hủy đơn; nhớ trạng thái tự động lúc đặt tay (`manual_auto_status`, `auto_moved`); `meta/statuses` thêm `group_code`, `hint`, `reason_required` (mục 6.7). Plan điều 69 (mục 6.9), ngày đủ NVL của đơn (mục 6.4) | bao-CR-810 |
 | 0.6 | 29/12/2026 | Agent 3 | Plan điều 64: thẻ Công nợ nơi gia công trả thêm ba phần không chồng nhau `split`, mỗi khoản có số hóa đơn, yêu cầu thanh toán của khoản, người lập phiếu, ba phần của khoản; `unpriced_lines`, `has_content` (mục 8.1). Plan điều 66: định nghĩa ô bảy khối có nhóm hiển thị, nhãn ngắn, hàng và cột của bảng cấu thành; khung trả `groups[]` (mục 6.9) | bao-CR-810 |
 | 0.5 | 29/12/2026 | Agent 3 | Plan điều 61 (bao-CR-810): L15 ô bảy khối có `lookup` và đường `meta/dept-lookup` (mục 6.9); L16 sửa ngày đủ sau khi khối đã duyệt `PATCH .../depts/{code}/ready-dates`, cờ `can_edit_dates` của khung (mục 6.9); L18 kho của lần nhập chỉ nhận kho của đơn, L20 nhắc ngày (mục 7.2); L22 đơn giá xét phạm vi công ty, chặn đơn đã đóng, đã hủy (mục 8.1) | bao-CR-810 |
 | 0.4 | 29/12/2026 | Agent 5 | Plan điều 59 (bao-CR-810): dòng yêu cầu nhận `qty` (số chai, gói là số gốc, máy chủ lưu đúng số gửi lên); `request_kind` thành số (1 *Mới*, 2 *Xử lý*) kèm `request_kind_label`; lập và sửa bỏ qua `label_approval`, `packaging_survey`; gửi duyệt báo thiếu số lượng ở ô `lines[n].qty`; Excel xuất thêm cột *Loại yêu cầu*. Bản nháp đầu của 0.4 có đường `PATCH .../lines/{line_id}/checks` và cờ `can_set_checks` trên yêu cầu; plan 0.10 chuyển hai ô sang dòng đơn hàng nên đã bỏ, chưa từng lên máy chủ. Phần đồng bộ từ đơn (chữ duyệt nhãn, khảo sát, mã dự trù, ngày) chờ bản sau | bao-CR-810 |
@@ -54,6 +57,7 @@ Theo luật API của ERP (`.claude/rules/chung-dat-ten-va-quy-uoc.md`), không 
 | Số | Số lượng, tiền trả dạng chuỗi số thập phân như các phân hệ khác (`"3000.000"`), để không mất số lẻ |
 | Tên đi kèm id | Người, công ty, nơi gia công, kho, sản phẩm trả kèm tên (`processor_id` và `processor_name`), màn không phải tra thêm |
 | Khối thao tác | Gói chính của mỗi trang chi tiết trả `actions` do máy chủ tính (mục 3.3). Màn chỉ ẩn hiện nút theo khối này, không tự suy luật |
+| Hai người cùng sửa (plan điều 61 L25) | Gói chi tiết của yêu cầu (5.2) và đơn (6.4), cùng kết quả lập đơn (`POST /api/production-orders`), trả `content_version` (số nguyên, phiếu mới là 1). Màn giữ số đọc được **lúc bắt đầu sửa** và gửi lại trong thân `PUT /api/production-requests/{id}`, `PUT /api/production-orders/{id}`, và thân `POST .../{id}/submit` (`{"content_version": 3}`; lưu kèm `submit: true` thì nằm ngay trong thân `PUT`). Lệch số đang lưu thì 409, `error.code` = `stale_document`, câu *Phiếu vừa có người khác lưu. Tải lại trang để xem bản mới rồi sửa lại*; bản 0.9 thêm `error.details` = `{"updated_by_name": "Nhân sự a2", "updated_at": "2026-12-29T10:15:07", "content_version": 5}` (người và giờ lưu sau cùng, số đang lưu); không đổi gì. Không gửi `content_version` (hoặc `null`, hoặc Gửi duyệt không có thân) thì máy chủ không kiểm, lưu như cũ: dành cho màn cũ và đường gọi tay. **Số chỉ tăng khi nội dung sửa được đổi**: lưu cả phiếu (`PUT`), sửa đầu đơn (`PATCH /production-orders/{id}`), ngày mốc (`/dates`), sửa dòng đơn (`/lines/{line_id}`); mỗi lượt cộng 1. Gửi duyệt, duyệt, trả lại, ghi lần nhập, tính lại trạng thái, khối bộ phận **không** tăng số, nên màn không bị 409 vì việc không đụng tới chữ đang gõ. Lưu xong trả gói mới kèm số mới; màn thay số đang cầm bằng số đó thì lần lưu tiếp ở cùng khung không bị 409 nhầm. Hai lượt tới cùng lúc thì máy chủ khóa phiếu, cho đi lần lượt: lượt sau thấy số mới và nhận 409 |
 | Đếm câu truy vấn | Ngưỡng *số câu truy vấn* ở từng đường đo bằng bài kiểm đếm câu SQL, như bài kiểm hiệu năng của danh mục Sản phẩm. Ngưỡng thời gian đo trên dữ liệu thử 100.000 đơn |
 
 Ví dụ phong bì khi lưu có cảnh báo:
@@ -139,7 +143,7 @@ Gốc đường: `/api/production-requests`.
 |---|---|
 | Vào | `q` (số yêu cầu, mã hoặc tên hàng, tên công ty), `status` (một hoặc nhiều mã, cách nhau dấu phẩy), `company_id`, `brand_id`, `requester_id`, `date_from`, `date_to` (theo ngày lập), `blocked=1`, `page`, `page_size`, `sort` (`code`, `request_date`, `status`), `order` |
 | Ra | `total`, `items[]`, `status_counts` |
-| Một dòng | `id`, `code`, `request_date`, `company_id`, `company_name`, `brand_id`, `brand_name`, `product_codes` (mảng mã hàng của các dòng), `received_pct` (chỉ có nghĩa từ khi đã duyệt; trước đó `null`), `status`, `status_label`, `blocked_statuses` (mảng mã trạng thái đơn đang vướng), `requester_id`, `requester_name` |
+| Một dòng | `id`, `code`, `request_date`, `company_id`, `company_name`, `brand_id`, `brand_name`, `product_codes` (mảng mã hàng của các dòng), `received_pct` (chỉ có nghĩa từ khi đã duyệt; trước đó `null`), `status`, `status_label`, `blocked_statuses` (mảng mã trạng thái đơn đang vướng), `requester_id`, `requester_name`, và (bản 0.9, điều 62, 71) `expected_date` (ngày dự kiến có hàng **muộn nhất** trên mọi dòng, tính từ các đơn chưa hủy; `null` khi chưa đơn nào có ngày), `expected_diff_days` và `expected_need_date` (của dòng lệch nhiều nhất: số ngày dự kiến trừ ngày yêu cầu sẵn kho, dương là muộn, âm là sớm, 0 là đúng hẹn; `null` khi không dòng nào có cả hai ngày) |
 | `status_counts` | Số yêu cầu theo từng trạng thái **với cùng bộ lọc trừ chính ô trạng thái**, ví dụ `{"10": 2, "20": 3, "40": 17}`. Màn hiện *Chờ duyệt (3)* trong ô chọn |
 | Quyền | `production_request.read`, lọc theo phạm vi |
 | Ngưỡng | 300 ms, tối đa 6 câu truy vấn (đếm, trang, đếm theo trạng thái, mã hàng của các dòng trong trang, tên) |
@@ -147,7 +151,7 @@ Gốc đường: `/api/production-requests`.
 
 Tìm `q` theo mã hàng là một điều kiện có dòng trỏ mã đó (`EXISTS` trên bảng dòng, index `product_code`). Ví dụ `q=A01` trả các yêu cầu có số bắt đầu bằng A01 hoặc có dòng mã A01.
 
-`GET /api/production-requests/export` nhận đúng bộ lọc trên, trả tệp Excel đủ cột của danh sách kèm từng dòng sản phẩm (có cột *Loại yêu cầu* ghi chữ *Mới*, *Xử lý*). Ngưỡng ở mục 7.6.
+`GET /api/production-requests/export` nhận đúng bộ lọc trên, trả tệp Excel đủ cột của danh sách kèm từng dòng sản phẩm (có cột *Loại yêu cầu* ghi chữ *Mới*, *Xử lý*; bản 0.9 thêm cột *Dự kiến có hàng* của từng dòng). Ngưỡng ở mục 7.6.
 
 ### 5.2 Gói chính của trang chi tiết (M2, M4)
 
@@ -156,11 +160,28 @@ Tìm `q` theo mã hàng là một điều kiện có dòng trỏ mã đó (`EXIS
 | | |
 |---|---|
 | Ra: đầu | `id`, `code`, `request_date`, `company_id`, `company_name`, `brand_id`, `brand_name`, `requester_id`, `requester_name`, `department_name`, `status`, `status_label`, `approval_text` (ví dụ *Chờ Trưởng phòng Kinh doanh*), `approved_at`, `note`, `decision_reason`, `received_pct`, `blocked_statuses`, `actions` |
-| Ra: `lines[]` | `id`, `line_no`, `product_id`, `product_code`, `product_name`, `legal_name`, `category_name`, `unit_id`, `unit_name`, `pack_size`, `lead_days`, `qty_carton`, `qty`, `need_date`, `wish_processor_id`, `wish_processor_name`, `qty_ordered`, `qty_produced`, `qty_received`, `qty_remaining` (số chưa lên đơn), `blocked_statuses`, và **mọi ô của popup dòng**: `request_kind` (số: 1 *Mới*, 2 *Xử lý*), `request_kind_label`, `bdm_btp_code`, `label_approval`, `packaging_survey`, `label_plan_ref`, `semi_plan_ref`, `other_material_note`, `customer_material_note`, `min_sale_price`, `note` |
+| Ra: `lines[]` | `id`, `line_no`, `product_id`, `product_code`, `product_name`, `legal_name`, `category_name`, `unit_id`, `unit_name`, `pack_size`, `lead_days`, `qty_carton`, `qty`, `need_date`, `wish_processor_id`, `wish_processor_name`, `qty_ordered`, `qty_produced`, `qty_received`, `qty_remaining` (số chưa lên đơn), `blocked_statuses`, và **mọi ô của popup dòng**: `request_kind` (số: 1 *Mới*, 2 *Xử lý*), `request_kind_label`, `bdm_btp_code`, `other_material_note`, `customer_material_note`, `min_sale_price`, `note` |
+| Ra: `lines[]`, đồng bộ từ đơn (bản 0.9) | Xem bảng *Đồng bộ từ đơn* ngay dưới. Bốn ô `label_approval`, `packaging_survey`, `label_plan_ref`, `semi_plan_ref` **không còn** trên dòng yêu cầu |
+| Ra: đầu (bản 0.9) | `created_at` (ngày giờ lập tới giây), `content_version` (L25) |
 | Quyền | `production_request.read`, `get_scoped` |
 | Ngưỡng | 200 ms, tối đa 8 câu |
 
 Popup dòng (M4) lấy dữ liệu từ gói này, không gọi thêm. `actions` gồm `can_edit`, `can_submit`, `can_cancel`, `can_approve`, `can_return`, `can_create_order` (chuyên viên có `production_order.create` và còn dòng chưa lên hết).
+
+**Đồng bộ từ đơn** (plan điều 59 bản 0.10, L05, điều 62, 68; bản 0.9). Máy tính lúc đọc từ các đơn **chưa hủy** có dòng nối tới dòng yêu cầu, không lưu bản chép, cả yêu cầu trong một câu (không đọc từng dòng):
+
+| Trường | Nghĩa | Ví dụ |
+|---|---|---|
+| `order_count` | Số đơn chưa hủy của dòng | 2 |
+| `label_approved_count`, `packaging_surveyed_count` | Số đơn đã duyệt nhãn, đã khảo sát | 1, 2 |
+| `label_approval_text` | `order_count` 0: *Chưa lên đơn*; đủ: *Đã duyệt*; một phần: *Đã duyệt 1/2 đơn*; chưa đơn nào: *Chưa duyệt* | *Đã duyệt 1/2 đơn* |
+| `packaging_survey_text` | Như trên với *Đã khảo sát*, *Đã khảo sát 1/2 đơn*, *Chưa khảo sát* | *Đã khảo sát* |
+| `label_plan_text`, `semi_plan_text` | Mã dự trù theo từng đơn, đơn chưa ghi thì *chưa ghi*; chưa lên đơn thì *Chưa lên đơn* | *DHSX00050: NH-12; DHSX00052: chưa ghi* |
+| `sent_date`, `material_ready_date`, `expected_date` | Ngày gửi NCC, NCC đủ NVL, dự kiến có hàng: ngày **muộn nhất** trong các đơn; `null` khi chưa đơn nào có | `2027-01-24` |
+| `expected_date_count` | Số đơn đã có ngày dự kiến (màn ghi *1/2 đơn có ngày*) | 1 |
+| `expected_diff_days` | `expected_date` trừ `need_date`, dương là muộn, âm là sớm, 0 đúng hẹn; `null` khi thiếu một trong hai | 4 |
+| `last_received_date` | Ngày nhận về kho công ty gần nhất (lần nhập loại 4 *Nhận về kho*, chưa bỏ) | `2027-01-10` |
+| `orders[]` | Mỗi đơn của dòng: `order_id` (bỏ khi người xem không mở được đơn, mục 3.4), `order_code`, `processor_name`, `qty_ordered` (phần của dòng yêu cầu này), `expected_date`, `qty_produced`, `qty_received`, `label_approval`, `packaging_survey`, `label_plan_ref`, `semi_plan_ref`. **Không** có đơn giá, phần bộ phận ghi | |
 
 `lead_days` (*Số ngày sản xuất*) tính lúc đọc bằng `need_date` trừ `request_date` (công thức sheet, plan 0.7 A1 chốt 9). Ví dụ lập 26/12, cần 20/01: 25 ngày.
 
@@ -211,7 +232,7 @@ Vào của lập và sửa:
 
 - **Số chai, gói là số gốc (plan điều 59).** Gửi `qty` (chuỗi số thập phân, tối đa ba số lẻ, không âm) thì máy chủ lưu đúng số đó làm `qty`, và `qty_carton` = `qty` chia `pack_size` làm tròn ba số lẻ. Ví dụ quy cách 12, gửi `qty` 1000: lưu `qty` 1000, `qty_carton` 83,333 (không thành 999,996). `pack_size` 0 (mã chưa có quy cách) thì giữ `qty_carton` gửi lên. Không gửi `qty` (hoặc `null`) thì như cũ: `qty` = `qty_carton` nhân `pack_size` (50 thùng, 100 gói một thùng ra 5.000 gói). Màn nên luôn gửi cả hai ô.
 - `request_kind` là số: 1 *Mới* (mặc định khi không gửi), 2 *Xử lý*. Số khác, hoặc chữ, trả 422. Bộ mã `production_request_kind` có trong `statuses.ts` sinh tự động.
-- `label_approval`, `packaging_survey`: lập và sửa **bỏ qua** giá trị gửi lên. Dòng mới luôn 0; dòng đang có giữ số đang lưu. Plan điều 59 bản 0.10: hai ô này ghi trên dòng đơn hàng, yêu cầu chỉ hiện kết quả đồng bộ (bản hợp đồng sau). Màn gửi hay không gửi đều không lỗi.
+- `label_approval`, `packaging_survey`, `label_plan_ref`, `semi_plan_ref`: bản 0.9 bỏ khỏi dòng yêu cầu (ghi trên dòng đơn, mục 6.11). Lập và sửa yêu cầu gửi kèm thì máy chủ bỏ qua, không lỗi. Plan điều 59 bản 0.10: hai ô này ghi trên dòng đơn hàng, yêu cầu chỉ hiện kết quả đồng bộ (bản hợp đồng sau). Màn gửi hay không gửi đều không lỗi.
 - Gửi duyệt (lưu kèm `submit: true` hoặc POST `/submit`) đòi mỗi dòng có `qty` > 0 (lỗi ở ô `lines[n].qty`, chữ *Dòng n: chưa có số lượng*), `pack_size` từ 1 (`lines[n].pack_size`) và ngày yêu cầu sẵn kho. Ô `lines[n].qty_carton` không còn báo lỗi khi gửi duyệt.
 - Dòng có `id` là sửa, `id` trống là thêm, dòng cũ không gửi lên là xóa. Chỉ được xóa dòng chưa lên đơn.
 - `submit: true` là lưu rồi gửi duyệt. Chưa khai luồng duyệt cho Yêu cầu sản xuất (hoặc bộ máy tắt cho loại này) thì vẫn lưu, yêu cầu ở lại nháp, trả cảnh báo `no_flow`.
@@ -261,7 +282,7 @@ Cảnh báo tính lúc đọc từ hai ngưỡng ở cấu hình (mặc định 
 | | |
 |---|---|
 | Vào | `company_id`, `wish_processor_id`, `q` (mã hàng), `page`, `page_size`; sắp theo `need_date` tăng, rồi `id` |
-| Một dòng | `request_line_id`, `request_id`, `request_code`, `product_id`, `product_code`, `product_name`, `qty`, `qty_ordered`, `qty_remaining`, `need_date`, `wish_processor_id`, `wish_processor_name`, `company_id`, `company_name` |
+| Một dòng | `request_line_id`, `request_id`, `request_code`, `product_id`, `product_code`, `product_name`, `qty`, `qty_ordered`, `qty_remaining`, `need_date`, `wish_processor_id`, `wish_processor_name`, `company_id`, `company_name`, `request_info` (bản 0.9, khối *Kinh doanh ghi* ở mục 6.4) |
 | Quyền | `production_order.create` (thẻ chỉ hiện cho người lên đơn được), phạm vi công ty theo `production_order` |
 | Ngưỡng | 300 ms, tối đa 6 câu |
 | Index dùng | `is_open, need_date` trên dòng yêu cầu |
@@ -279,7 +300,7 @@ Danh mục gọn cho bộ lọc và form: `GET /api/production-orders/meta/proce
 
 `GET /api/production-orders/prefill?request_line_ids=11,12,40`
 
-Trả `suggested_processor_id`, `suggested_processor_name` (nơi mong muốn của dòng đầu), `suggested_company_id`, `suggested_company_name` (công ty của yêu cầu đầu), và mỗi dòng: `request_line_id`, `request_code`, `company_id`, `product_id`, `product_code`, `product_name`, `legal_name`, `unit_name`, `pack_size`, `brand_name`, `wish_processor_name`, `qty_remaining`. Ngưỡng 200 ms, 4 câu. Hỏi đích danh nên trả cả dòng không còn số chờ; `qty_remaining` là số thô đã trừ mọi đơn kể cả đơn đang sửa (trang sửa đơn tự cộng lại phần dòng đó đang giữ).
+Trả `suggested_processor_id`, `suggested_processor_name` (nơi mong muốn của dòng đầu), `suggested_company_id`, `suggested_company_name` (công ty của yêu cầu đầu), và mỗi dòng: `request_line_id`, `request_code`, `company_id`, `product_id`, `product_code`, `product_name`, `legal_name`, `unit_name`, `pack_size`, `brand_name`, `wish_processor_name`, `qty_remaining`, `request_info` (bản 0.9). Ngưỡng 200 ms, 4 câu. Hỏi đích danh nên trả cả dòng không còn số chờ; `qty_remaining` là số thô đã trừ mọi đơn kể cả đơn đang sửa (trang sửa đơn tự cộng lại phần dòng đó đang giữ).
 
 `POST /api/production-orders`
 
@@ -293,7 +314,28 @@ Trả `suggested_processor_id`, `suggested_processor_name` (nơi mong muốn c�
 - Đặt vượt số còn chờ: cảnh báo `over_request`, vẫn lưu. Ví dụ dòng yêu cầu 5.000, đã lên đơn 4.000, đơn này đặt 2.000: cảnh báo *đặt 2.000, còn chờ 1.000*.
 - Nơi gia công khác nơi Kinh doanh mong muốn: cảnh báo, vẫn lưu.
 - Dòng thuộc yêu cầu của công ty khác công ty của đơn: cảnh báo `company_mismatch`, vẫn lưu (plan 0.7 mục 15, A1 chốt 1). Phiếu kho của đơn ghi theo công ty của đơn.
-- Ra: `id`, `code`, `warnings`. Quyền `production_order.create`. Ngưỡng 400 ms cho đơn 20 dòng.
+- Ra: `id`, `code`, `content_version`, `warnings`. Quyền `production_order.create`. Ngưỡng 400 ms cho đơn 20 dòng.
+
+**Bản 0.9 (plan điều 67, L05, L11, L12): `POST` và `PUT` nhận đủ ô của trang tạo và đơn nháp trong MỘT lần.** Thân thêm:
+
+```json
+{"company_id": 3, "processor_id": 15, "order_date": "2026-12-29", "note": "", "processor_note": "", "plan_change_note": "",
+ "content_version": 4,
+ "lines": [{"id": 77, "request_line_id": 11, "product_id": 120, "qty_ordered": "5000", "qty_sample": "20",
+            "qty": "5000", "qty_carton": "250", "pack_size": 20, "note": "ghi chú của Sản xuất",
+            "unit_price": "1250", "label_approval": 1, "packaging_survey": 0, "label_plan_ref": "NH-12", "semi_plan_ref": ""}]}
+```
+
+| Ô | Luật |
+|---|---|
+| `processor_note`, `plan_change_note` | Tùy chọn; không gửi (hoặc `null`) là giữ nguyên. Ghi cùng giao dịch với cả đơn |
+| `lines[].qty_carton`, `lines[].qty` | L11: dòng đơn có ba ô thùng, quy cách, chai như điều 59. `qty_ordered` vẫn là số đặt (chai, gói) và là số gốc. Gửi `qty_carton` mà không gửi `qty_ordered` thì máy tính `qty_ordered` = thùng nhân quy cách. Gói ra có `qty_carton` = `qty_ordered` chia `pack_size`, ba số lẻ (quy cách 0 thì `null`). `qty` là tên khác của `qty_ordered`, gửi một trong hai |
+| `lines[].pack_size` | L12: không gửi thì điền sẵn theo mã: dòng từ yêu cầu lấy quy cách của dòng yêu cầu; dòng ngoài yêu cầu lấy quy cách gần nhất của mã như `meta/pack-sizes` (chưa có thì 0) |
+| `lines[].note` | Ghi chú của Sản xuất (L23). Không gửi (hoặc `null`) là giữ nguyên; dòng mới để trống |
+| `lines[].unit_price` | Theo quyền: người có `production_price.write` thì ghi (có nhật ký như đường đơn giá 8.1); người không có quyền gửi thì bỏ qua, giữ số đang lưu, không báo lỗi. Không gửi là giữ nguyên |
+| Bốn ô nhãn | Theo quyền như mục 6.11 từng ô; ô không có quyền thì bỏ qua, giữ số đang lưu, không báo lỗi. Không gửi là giữ nguyên; dòng mới là 0 và chuỗi rỗng |
+| Dòng | Một đơn có cả dòng từ yêu cầu lẫn dòng ngoài yêu cầu; `PUT` thêm được dòng từ yêu cầu khác (đúng luật phạm vi và cảnh báo đang có) |
+| Đổi nơi gia công | `PUT` đổi `processor_id` thì `label_approval` mọi dòng về 0 (nhãn do nơi gia công duyệt), ghi lịch sử, trả cảnh báo mã `label_reset` |
 
 `PUT /api/production-orders/{id}` nhận đúng thân như trên, kèm `id` ở dòng đã có. Dùng cho nút *Sửa* khi đơn còn nháp, bị trả lại hoặc bị từ chối (plan 0.7, A1 chốt 2): đổi công ty, nơi gia công, ghi chú, số lượng, thêm và bỏ dòng. Dòng không gửi lên là bỏ; dòng đã có lần nhập vào sổ thì không bỏ được. Quyền `write`.
 
@@ -316,11 +358,15 @@ Bản 0.3 (lát c phần một, đã có ở máy chủ): `POST` trả `warnings
 | Ra: duyệt | `approval_state`, `approval_done`, `approval_total`, `approved_at` |
 | Ra: số máy tính | `warning`, `delay_days`, `material_ready_all_date` (ngày muộn nhất trong các ngày đủ **nội bộ** của khối Nguyên liệu và khối Vật tư bao bì trên mọi dòng; `null` khi còn dòng nào thiếu ở một trong hai khối, màn ghi *Chưa đủ*; sửa ngày đủ ở khung hoặc qua `PATCH .../ready-dates` thì số này đổi theo; đã có ở máy chủ từ bản 0.6), `processor_check` (`match` *Đúng NCC* hoặc `mismatch` *Sai NCC*: nơi gia công thực tế so với nơi Kinh doanh đề xuất; `null` khi không dòng nào có nơi đề xuất), `last_receipt_date`, `qty_invoiced_not_received_total` |
 | Ra: `lines[]` | `id`, `line_no`, `product_id`, `product_code`, `product_name`, `legal_name`, `category_name`, `unit_name`, `pack_size`, `brand_name`, `qty_ordered`, `qty_sample`, `qty_sent`, `qty_produced`, `qty_invoiced`, `qty_received`, `qty_returned`, `qty_remaining`, `produce_label` (`under`, `exact`, `over`), `receipt_count`, `request_line_id`, `request_code`, `wish_processor_name` |
+| Ra: `lines[]`, bản 0.9 | `qty_carton` (L11), `note`, `unit_price` (chỉ khi người xem có `production_price.read`, không thì không có khóa), `label_approval`, `packaging_survey`, `label_plan_ref`, `semi_plan_ref`, `can_set_checks` (mục 6.11), `need_date` (ngày yêu cầu sẵn kho của dòng yêu cầu, `null` khi dòng ngoài yêu cầu), `request_info` (bên dưới) |
+| Ra: đầu, bản 0.9 | `created_at` (ngày giờ lập tới giây), `content_version` (L25), `last_return_date` (ngày nhận về kho công ty gần nhất: lần nhập loại 4 *Nhận về kho*, chưa bỏ; khác `last_receipt_date` là ngày nhập kho ở nơi gia công), `processor_mismatch_codes` (mảng mã hàng của dòng có nơi Kinh doanh đề xuất khác nơi gia công của đơn, dải *Cần chú ý*), `qty_invoiced_not_received_total` (đã có) |
 | Ra | `actions` (mục 3.3) |
 | Quyền | `production_order.read`, `get_scoped` |
 | Ngưỡng | 200 ms, tối đa 8 câu |
 
 Số tính lúc đọc, ví dụ dòng đặt 5.000, mẫu 20, đã làm 3.000: `qty_sent` 5.020, `qty_remaining` 2.020, `produce_label` `under`.
+
+`request_info` (bản 0.9, plan điều 66, 67: *Kinh doanh ghi ở yêu cầu*, chỉ xem), `null` khi dòng ngoài yêu cầu: `{request_id, request_code, request_kind, request_kind_label, bdm_btp_code, other_material_note, customer_material_note, note, need_date, wish_processor_id, wish_processor_name, brand_name, requester_name}`. Cùng khối này có ở `waiting-lines` (6.2), `prefill` (6.3) và popup dòng (7.1).
 
 ### 6.5 Sửa đầu đơn, ngày mốc, số đặt
 
@@ -350,8 +396,30 @@ Luật: chỉ khi đơn gốc chưa gửi nơi gia công; không chuyển hết 
 | Đường | Vào, ra |
 |---|---|
 | `GET /api/production-orders/meta/statuses` | 18 trạng thái: `code`, `label`, `group` (`manual` nhóm đổi tay, đứng trước; `auto` nhóm máy thường tự đặt, đứng sau, chỉ chọn khi máy đặt sai), `manager_only` (chỉ Quản lý sản xuất: *Hủy đơn*). Đọc một lần, màn giữ lại |
-| `POST /api/production-orders/{id}/status` | `{"status": 130, "reason": "Nơi gia công báo chờ kiểm nhãn"}` (130 là *Kiểm tra nhãn*, bảng mã ở thiết kế dữ liệu mục 4.3). Lý do bắt buộc. Ra như mục 6.5 |
+| `POST /api/production-orders/{id}/status` | `{"status": 130, "reason": "Nơi gia công báo chờ kiểm nhãn"}` (130 là *Kiểm tra nhãn*, bảng mã ở thiết kế dữ liệu mục 4.3). Lý do chỉ bắt buộc với Tạm ngưng, Chờ phương án, Hủy đơn (điều 70). Ra như mục 6.5 |
 | `POST /api/production-orders/{id}/status/auto` | Bỏ đặt tay, máy tính lại ngay. Ra như mục 6.5 |
+
+**Hộp đổi trạng thái (plan điều 70, bản 0.7).** Luật tự đặt và 18 trạng thái giữ nguyên.
+
+`GET /api/production-orders/{id}/status-options` (quyền `production_order.approve` trong phạm vi):
+
+```json
+{"status": 60, "status_mode": 2, "auto_status": 40, "auto_status_label": "Đã có lịch SX",
+ "groups": [{"code": "blocked", "name": "Đang vướng", "items": [
+   {"code": 160, "label": "Tạm ngưng", "hint": "Dừng lại, chưa làm tiếp", "reason_required": true, "suitable": true}]}],
+ "hidden_count": 4, "can_cancel": true,
+ "cancel": {"code": 180, "label": "Hủy đơn", "reason_required": true}}
+```
+
+- Lựa chọn đầu tiên trên màn là *Để máy tự đặt*, ghi `auto_status_label`; chọn nó thì gọi `POST .../status/auto`. Trạng thái máy tự đặt (sáu trạng thái) và *Hoàn thành* không nằm trong `groups`.
+- Ba nhóm theo thứ tự: `blocked` *Đang vướng* (Tạm ngưng, Kiểm tra nhãn, Chờ ký BB nhãn, Chờ nhập kho NL/BTP, Chờ phương án, Chờ lấy hóa đơn); `at_processor` *Đang làm ở nơi gia công* (Thành phẩm dở dang, Hàng sẵn kho, TP lẻ tồn kho NCC); `arrived` *Hàng đã về* (Đã lấy hàng chờ kq, Đủ điều kiện giao hàng). Mỗi mục có `hint` một câu.
+- `suitable`: hợp với đơn lúc này. Màn mặc định chỉ hiện mục `suitable`, nút *Xem thêm `hidden_count` trạng thái* hiện hết; chọn mục không hợp vẫn được, máy không chặn. Luật hợp (số cộng các dòng): Tạm ngưng luôn hợp; Kiểm tra nhãn, Chờ ký BB nhãn khi đơn chưa đóng; Chờ nhập kho NL/BTP khi đã gửi đơn và chưa sản xuất được gì; Chờ phương án khi đã sản xuất được; Chờ lấy hóa đơn khi đã nhận về và số có hóa đơn ít hơn số đã sản xuất; Thành phẩm dở dang khi đã gửi đơn và sản xuất ít hơn số gửi (đặt cộng mẫu); Hàng sẵn kho, TP lẻ tồn kho NCC khi sản xuất nhiều hơn nhận về; Đã lấy hàng chờ kq, Đủ điều kiện giao hàng khi đã nhận về. Trạng thái đang đặt tay luôn `suitable`.
+- `cancel` tách riêng (nút đỏ ở chân hộp), chỉ khi `can_cancel` (có `production_order.cancel`).
+- `GET .../meta/statuses` trả thêm `group_code` (`blocked`, `at_processor`, `arrived`, `auto`, `final`), `hint`, `reason_required` cho màn khác dùng.
+
+Lý do (`POST .../status`): **chỉ bắt buộc với Tạm ngưng (160), Chờ phương án (100), Hủy đơn (180)**; thiếu thì 400 theo ô `reason`. Trạng thái khác gửi lý do rỗng được.
+
+Nhắc khi trạng thái đặt tay đã cũ: lúc đặt tay máy nhớ trạng thái tự động khi đó. Gói chính đơn (6.4) trả thêm `manual_auto_status`, `manual_auto_status_label` (trạng thái tự động lúc đặt tay; `null` khi đang tự động hoặc đơn đặt tay từ trước bản này) và `auto_moved` (`true` khi đang đặt tay mà trạng thái tự động hiện tại `auto_status` khác lúc đặt tay). Màn hiện ở dải *Cần chú ý*: *Đơn đã sang bước {auto_status_label}* kèm nút *Để máy tự đặt lại*. Chỉ nhắc, máy không tự đè.
 
 Mỗi lần đổi ghi một dòng `tab_production_status_log`. *Hoàn thành* không chọn tay (đi qua *Đóng đơn*), gửi lên thì 400 theo ô `status`; `meta/statuses` trả thêm `selectable`. Hủy đơn đã có lần nhập vào sổ trả `warnings` mã `has_receipts`. Chọn *Hủy đơn* cần `production_order.cancel`; đơn đã có lần nhập vào sổ thì cảnh báo, không chặn. Đơn đang *Hủy đơn* thì chỉ người có `production_order.cancel` đổi trạng thái hoặc trả về tự động (plan 0.7, A1 chốt 4).
 
@@ -439,6 +507,8 @@ Nhóm, nhãn ngắn, hàng, cột là cột của `tab_production_dept_field` (`
 
 Bảng cấu thành: hàng `internal` *Nội bộ*, `tax` *Thuế*; cột `own` *Bên mình*, `customer` *Khách hàng*, `processor` *NCC*. Hàng Thuế không có ô Khách hàng. Ô do quản trị thêm sau mà chưa có nhóm thì vào nhóm `OTHER` *Khác* ở cuối. Khóa ô, kiểu ô và giá trị đã ghi không đổi.
 
+**Kết quả cho sản phẩm (plan điều 69, bản 0.6).** `state_options` của bộ trạng thái chung không còn *Chờ duyệt* (chỉ *Duyệt*, *Hủy*, *Chưa đủ TT duyệt*); khối Nguyên liệu giữ nguyên năm tình trạng tồn. Dòng cũ đang mang *Chờ duyệt* trả `state` 0 (chưa ghi); gửi lên *Chờ duyệt* cũng lưu là 0. `POST .../approve` của bộ trạng thái chung: sau khi lưu, mọi dòng của đơn còn chưa ghi kết quả (0) được máy ghi *Duyệt* (2) rồi mới duyệt nhánh. Khối Nguyên liệu không tự ghi, thiếu thì vẫn cảnh báo `not_passing`. *Chưa đủ TT duyệt* của Pháp lý giữ nguyên nên luật tự đặt *Bổ sung Pháp lý* không đổi.
+
 **Sửa ngày đủ sau khi khối đã duyệt (plan điều 61, L16, bản 0.5).** Khung trả thêm `can_edit_dates`: đúng khi khối có hai ngày đủ (`has_ready_dates`), phần đã khóa (`locked`), đơn chưa đóng, chưa hủy, và người xem là người được giao việc duyệt nhánh này trên phiên mới nhất (đã duyệt hay chưa đều được). Khi `can_edit` đúng thì sửa ngày bằng `PUT` như cũ.
 
 `PATCH /api/production-orders/{id}/depts/{dept_code}/ready-dates`
@@ -454,6 +524,29 @@ Bảng cấu thành: hàng `internal` *Nội bộ*, `tax` *Thuế*; cột `own` 
 
 Ngưỡng ghi: 400 ms cho đơn 20 dòng. Giá trị của ô kiểm theo `data_type` (ngày phải là ngày, chọn phải nằm trong `options`); ô lạ không có trong khai báo thì bỏ qua và trả cảnh báo. Đã có ở máy chủ (bản 0.3): quyền mở là `production_order.read` (bảy bộ phận ngoài phạm vi đọc qua việc duyệt đang giữ); sửa, duyệt, trả lại, từ chối theo `steps_service.my_branch_codes` của bộ máy, nhánh không giữ việc trả 403, nhánh đã khóa trả 409. `locked` tính từ nhánh trên phiên mới nhất (`done` hoặc `kept`), phiên bị trả lại, từ chối, rút thì mở. Lỗi theo ô dạng `rows[i].values.<field_key>`, `rows[i].state`; cảnh báo `unknown_field` (ô lạ) và `not_passing` (duyệt khi còn dòng chưa đạt: bộ chung là *Duyệt*, khối Nguyên liệu là *Đủ tồn* hoặc *Tồn NCC*). Trả lại và từ chối thiếu lý do: 400 theo ô `reason`.
 
+### 6.11 Duyệt nhãn, khảo sát, dự trù trên dòng đơn (bản 0.9; plan điều 59 bản 0.10, 61 L05)
+
+`PATCH /api/production-orders/{id}/lines/{line_id}/checks`
+
+| | |
+|---|---|
+| Vào | Một hoặc nhiều trong: `label_approval` (0, 1), `packaging_survey` (0, 1), `label_plan_ref`, `semi_plan_ref` (chữ tới 100 ký tự). Không gửi ô nào thì 400 |
+| Ra | Gói chính như mục 6.4, kèm `warnings` (rỗng) |
+| Ai đổi được ô nào | Xem được đơn (ngoài phạm vi thì 404), rồi: có `production_order.write` và công ty của đơn trong phạm vi `write`: cả bốn ô. Người duyệt nhánh *Vật tư bao bì* (`VTBB`): `label_approval`, `packaging_survey`, `label_plan_ref`. Người duyệt nhánh *Nguyên liệu* (`NVL`): `semi_plan_ref`. Người duyệt nhánh là người được khai ở bước duyệt nhánh đó của luồng duyệt Đơn hàng sản xuất đang bật, áp cho công ty của đơn (luồng của đúng công ty hoặc luồng dùng chung); không cần đơn đã gửi duyệt, không thêm khóa quyền mới. Gửi ô không được đổi thì 403, không ô nào được ghi |
+| Khi nào | Từ lúc lập tới khi đơn hoàn thành, đóng hoặc hủy (409). Đổi được cả khi khối bộ phận đã duyệt và sau khi gửi nơi gia công. Không chặn lên đơn hay gửi duyệt |
+| Lịch sử | Một dòng lịch sử của đơn mỗi lần đổi, ví dụ *Dòng 1 (SXA01): Trạng thái NCC duyệt nhãn: Chưa duyệt → Đã duyệt; Dự trù nhãn: (trống) → NH-12*. Gửi đúng số đang lưu thì không ghi |
+| L25 | Đổi thật thì `content_version` của đơn tăng 1 |
+| Ngưỡng | 300 ms |
+
+`lines[].can_set_checks` ở gói 6.4 và popup 7.1: **mảng tên ô** người xem đổi được trên dòng đó, ví dụ `["label_approval", "packaging_survey", "label_plan_ref"]` cho Vật tư bao bì, `["semi_plan_ref"]` cho Nguyên liệu, đủ bốn cho Chuyên viên, Quản lý; `[]` là chỉ xem (đơn đóng, hủy cũng là `[]`).
+
+Bốn ô theo đơn:
+
+- Đổi nơi gia công (`PUT`, mục 6.3): `label_approval` mọi dòng về 0, cảnh báo `label_reset`, ghi lịch sử. Ba ô kia giữ.
+- Tách đơn: dòng mang cả bốn ô sang đơn đích; đơn đích khác nơi gia công thì `label_approval` về 0.
+- Nhân bản: cả bốn ô về 0 và chuỗi rỗng.
+- Dữ liệu cũ: migration chép bốn ô từ dòng yêu cầu sang mọi dòng đơn đang nối dòng đó (đơn nào cũng nhận giá trị của dòng yêu cầu), rồi bỏ bốn cột ở dòng yêu cầu. Hạ thì dựng lại bốn cột ở dòng yêu cầu, lấy giá trị lớn nhất trong các dòng đơn nối tới.
+
 ### 6.10 In đơn (M11, mẫu mặc định)
 
 `GET /api/production-orders/{id}/print?format=xlsx` trả tệp Excel theo mẫu mặc định (plan mục 18.5). Quyền `production_order.print`. Bộ điền mẫu thuộc gói G6 của Agent 3; đường này chỉ gọi bộ điền với dữ liệu gói chính và phần các bộ phận ghi.
@@ -468,7 +561,7 @@ Ngưỡng ghi: 400 ms cho đơn 20 dòng. Giá trị của ô kiểm theo `data_
 
 | | |
 |---|---|
-| Ra: dòng | Mọi trường của dòng ở mục 6.4, thêm `request_code`, `need_date`, `request_note`, `shelf_life_months` (hạn dùng của mã, để màn tính sẵn hạn khi gõ ngày sản xuất) |
+| Ra: dòng | Mọi trường của dòng ở mục 6.4 (bản 0.9 gồm bốn ô nhãn, `can_set_checks`, `request_info`, `qty_carton`, `unit_price` theo quyền), thêm `request_code`, `need_date`, `request_note`, `shelf_life_months` (hạn dùng của mã, để màn tính sẵn hạn khi gõ ngày sản xuất) |
 | Ra: kho | `warehouses`: `{"processor": {"id", "label"}, "company": {"id", "label"}}`, ngăn *Dùng được* của kho nơi gia công và của kho công ty mặc định. Màn điền sẵn kho xuất, kho nhận theo loại; `null` khi nơi gia công chưa có kho bật sổ |
 | Ra: quyền | `can_edit_receipts`, `can_edit_qty`, `can_edit_sample` |
 | Ra: `receipts[]` | `id`, `receipt_no`, `kind`, `doc_date`, `qty`, `from_warehouse_id`, `from_warehouse_label`, `to_warehouse_id`, `to_warehouse_label`, `lot_no`, `mfg_date`, `exp_date`, `invoice_no`, `invoice_date`, `lab_request_code`, `lab_sent_date`, `lab_reply_date`, `lab_result`, `lab_resolved`, `vehicle_no`, `driver_name`, `note`, `is_cancelled`, `state` (1 chờ ghi sổ, 2 khớp sổ, 3 đã gỡ khỏi sổ, 4 ghi sổ lỗi), `posted_qty`, `stock_doc_code`, `sync_error`. Gồm cả lần nhập đã bỏ |
@@ -622,7 +715,7 @@ Thẻ bày lại (plan điều 64, bản 0.6). Không đổi cách tính tiền;
 | Trường | Ý nghĩa |
 |---|---|
 | `split` | `{"paid", "pending", "unrequested"}`: ba phần không chồng nhau, cộng lại đúng bằng `payable` (tổng phải trả gồm thuế). `paid` đã trả; `pending` đang đề nghị (nằm trong yêu cầu thanh toán còn sống chưa chi: nháp, chờ duyệt, đã duyệt); `unrequested` phần còn lại |
-| `entries[]` thêm | `invoice_no` (rỗng thì màn ghi *Chưa có số hóa đơn*); `creator_name` người lập lần nhập trên đơn (cũng là người lập phiếu kho máy sinh từ lần nhập đó; họ tên, không có hồ sơ nhân sự thì email); `paid`, `pending`, `unrequested` ba phần của khoản (cộng lại bằng `total` của khoản); `payment_requests[]` các yêu cầu thanh toán chạm khoản: `id`, `code`, `status`, `status_label`, `amount` (phần của khoản này) |
+| `entries[]` thêm | `invoice_no` (rỗng thì màn ghi *Chưa có số hóa đơn*); `receipt_creator_name` người lập lần nhập trên đơn (họ tên, không có hồ sơ nhân sự thì email); `paid`, `pending`, `unrequested` ba phần của khoản (cộng lại bằng `total` của khoản); `payment_requests[]` các yêu cầu thanh toán chạm khoản: `id`, `code`, `status`, `status_label`, `creator_name` (**người lập phiếu** ở plan điều 64 là người lập yêu cầu thanh toán, A1 chốt), `amount` (phần của khoản này) |
 | `unpriced_lines[]` | Dòng đã nhập hàng (số đã sản xuất lớn hơn 0) mà chưa có đơn giá: `order_line_id`, `product_code`, `qty`, `unit_name`. Màn nhắc *SXDEMO03 đã nhập 200 chai nhưng chưa có đơn giá nên chưa tính nợ* |
 | `has_content` | `true` khi có khoản phải trả, hoặc có yêu cầu thanh toán, hoặc `unpriced_lines` không rỗng; `false` thì màn ẩn cả thẻ |
 
@@ -630,7 +723,7 @@ Luật chia ba phần của một khoản:
 - `paid` = tiền đã trả của khoản, kẹp trong khoảng 0 tới `total`.
 - `pending` = phần của khoản trong các dòng yêu cầu thanh toán còn sống chưa chi, kẹp không quá `total` trừ `paid`. Một dòng yêu cầu gom nhiều khoản (cùng số đơn, số hóa đơn) thì số tiền của dòng chia lần lượt cho các khoản theo thứ tự id khoản, mỗi khoản tối đa bằng `total` của nó.
 - `unrequested` = `total` trừ hai phần trên.
-- *Đang đề nghị* tính cả yêu cầu **nháp** (chủ ý: đã có người lập yêu cầu cho khoản, chưa chi). Yêu cầu thanh toán không chi một phần: Tài chính chi thì cả yêu cầu thành *Đã chi* và tiền vào `paid` của khoản; tiền trả một phần của khoản (từ yêu cầu khác đã chi, hoặc cấn trừ) nằm ở `paid`, phần còn lại của khoản chia tiếp theo luật trên.
+- *Đang đề nghị* tính cả yêu cầu **nháp** (chủ ý: đã có người lập yêu cầu cho khoản, chưa chi). Chi một phần (A1 chốt): phần đã chi vào *Đã trả*, phần còn lại của yêu cầu đó vẫn là *Đang đề nghị*, phần chưa nằm trong yêu cầu nào là *Chưa đề nghị*. Cách máy làm: tiền đã chi luôn đọc từ `paid` của khoản (Tài chính chi thì cả yêu cầu thành *Đã chi*, phân hệ Yêu cầu thanh toán chưa có trạng thái chi dở), phần đang đề nghị kẹp không quá `total` trừ `paid`, nên ba số luôn cộng đúng tổng.
 - Yêu cầu bị từ chối hoặc đã hủy không tính vào `pending` (vẫn hiện trong `payment_requests[]` của khoản với nhãn trạng thái). Yêu cầu đã chi tính qua `paid` của khoản. Phiếu trả trước (`prepay`) không tính vào `pending`; khi Tài chính cấn trừ vào khoản thì hiện ở `paid`.
 - Khoản giữ số (`kept`, điều 50) chia theo số đang ghi của khoản.
 
@@ -722,6 +815,7 @@ Thẻ tệp lấy danh mục này qua đường danh mục loại tệp chung th
 | c | `GET /production-orders/{id}` | M7 | 200 ms | 8 |
 | c | `PATCH /production-orders/{id}`, `/dates`, `/lines/{line_id}` | M7, M8 | 300 ms | không đặt |
 | c | `GET /production-orders/{id}/split-targets`, `POST /split` | M12 | 200 ms, 400 ms | 4 |
+| c | `PATCH /production-orders/{id}/lines/{line_id}/checks` (bản 0.9) | M7, M8 | 300 ms | không đặt |
 | c | `GET /meta/statuses`, `POST /status`, `/status/auto` | M12 | 300 ms | không đặt |
 | c | `POST /close`, `/reopen` | M12 | 300 ms | không đặt |
 | c | `GET /depts/{dept_code}` | M9 | 200 ms | 4 |
