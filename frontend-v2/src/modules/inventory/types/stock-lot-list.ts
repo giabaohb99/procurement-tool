@@ -104,6 +104,8 @@ export interface LotDetail {
 }
 
 export interface LotMove {
+  /** Id dòng sổ; máy chủ chưa trả thì màn lấy vị trí dòng làm khóa (phiếu chuyển ra hai dòng cùng `doc_id`). */
+  id?: number
   doc_id: number
   doc_code: string
   doc_date: string

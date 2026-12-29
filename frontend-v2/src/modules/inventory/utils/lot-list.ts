@@ -35,7 +35,12 @@ export type LotStatusTone = 'ok' | 'warn' | 'bad' | 'muted'
  */
 export function lotStatus(item: Pick<LotListItem, 'qty' | 'is_usable' | 'days_left'>): { text: string; tone: LotStatusTone } {
   if (!(item.qty > 0)) return { text: 'Hết hàng', tone: 'muted' }
-  if (!item.is_usable) return { text: 'Không dùng được', tone: 'bad' }
+  if (!item.is_usable) {
+    //  Lô vừa không dùng được vừa hết hạn nằm ở cả hai ô số: nhãn ghi gộp để khớp ô vừa bấm (rà Agent 4).
+    if (item.days_left !== null && item.days_left < 0) return { text: 'Không dùng được, đã hết hạn', tone: 'bad' }
+    if (item.days_left !== null && item.days_left <= EXPIRY_SOON_DAYS) return { text: 'Không dùng được, sắp hết hạn', tone: 'bad' }
+    return { text: 'Không dùng được', tone: 'bad' }
+  }
   if (item.days_left !== null && item.days_left < 0) return { text: 'Đã hết hạn', tone: 'bad' }
   if (item.days_left !== null && item.days_left <= EXPIRY_SOON_DAYS) return { text: 'Sắp hết hạn', tone: 'warn' }
   return { text: 'Dùng được', tone: 'ok' }

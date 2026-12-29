@@ -24,9 +24,9 @@ vi.mock('../hooks/use-stock-reports', () => ({
 }))
 const serials = vi.hoisted(() => ({ calls: [] as unknown[] }))
 vi.mock('../hooks/use-stock-serials', () => ({
-  useStockSerials: (params: unknown) => {
+  useStockSerials: (params: { lot_id?: number }) => {
     serials.calls.push(params)
-    return { data: { items: [], total: 0 }, isLoading: false, isError: false }
+    return { data: { items: [], total: params.lot_id === 9 ? 3 : 0 }, isLoading: false, isError: false }
   },
   useStockSerialHistory: () => ({ data: undefined }),
 }))
@@ -122,6 +122,19 @@ describe('Màn Lô hàng (plan 261229 mục 3.1, dữ liệu mẫu)', () => {
     expect(screen.queryByText('DEMO-L03')).not.toBeInTheDocument()
     await user.click(screen.getByText('DEMO-L01'))
     await waitFor(() => expect(router.state.location.pathname).toBe(appRoutes.inventory.stockLot(1)))
+  })
+})
+
+describe('Lọc theo mã từ trang mã hàng (rà Agent 4)', () => {
+  it('có chip Mã kèm nút bỏ; bỏ thì về mọi mã', async () => {
+    const { user, router } = openPage(`${appRoutes.inventory.stockLots}?product_id=5`)
+    expect(await screen.findByText('DEMO-L01')).toBeInTheDocument()
+    expect(screen.queryByText('DEMO-L03')).not.toBeInTheDocument()
+    const chip = screen.getByRole('button', { name: 'Bỏ lọc theo mã hàng' })
+    expect(chip).toHaveTextContent('Mã: DEMO-NAP01')
+    await user.click(chip)
+    await waitFor(() => expect(router.state.location.search).toBe(''))
+    expect(await screen.findByText('DEMO-L03')).toBeInTheDocument()
   })
 })
 
