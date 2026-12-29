@@ -1,5 +1,5 @@
 import { FileText } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
@@ -9,10 +9,10 @@ import { Textarea } from '@/shared/ui/textarea'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import type { OrderDatesPatch, OrderHeaderPatch, ProductionOrderDetail } from '../types/production-order'
+import { dueNote } from '../utils/due-note'
 import { formatQty } from '../utils/format-qty'
 import { DateCellInput } from './date-cell-input'
-import { PlainField } from './detail-fields'
-import { MilestoneTimeline, type Milestone } from './milestone-timeline'
+import { FieldGroup, PlainField } from './detail-fields'
 import { fieldError } from './order-action-dialogs'
 import { OrderOwnerSelect } from './order-draft-fields'
 
@@ -30,40 +30,15 @@ function earliestNeed(order: ProductionOrderDetail): string | null {
   return order.lines.map((line) => line.need_date ?? '').filter(Boolean).sort()[0] ?? null
 }
 
-function milestones(order: ProductionOrderDetail): Milestone[] {
+/** Tổng số đã nhận trên tổng số đặt, ghi cạnh ngày nhận gần nhất. */
+function receivedText(order: ProductionOrderDetail): string {
   const sum = (key: 'qty_received' | 'qty_ordered') => order.lines.reduce((total, line) => total + Number(line[key]), 0)
-  const need = earliestNeed(order)
-  const byDepts = order.material_ready_all_date
-  return [
-    { key: 'approved', label: 'Đủ duyệt', date: order.approved_at, kind: 'done' },
-    { key: 'sent', label: 'Gửi NCC', date: order.sent_date, kind: 'done' },
-    {
-      key: 'material',
-      label: 'NCC đủ NVL',
-      date: order.material_ready_date,
-      kind: 'done',
-      note: byDepts && byDepts !== order.material_ready_date ? `Bộ phận báo ${formatDate(byDepts)}` : undefined,
-    },
-    //  Máy chủ cũ chưa trả ngày nhận về thì bỏ mốc, không lấy nhầm ngày nhập kho cuối ở nơi gia công.
-    ...(order.last_return_date === undefined
-      ? []
-      : [
-          {
-            key: 'received',
-            label: 'Nhận gần nhất',
-            date: order.last_return_date,
-            kind: 'done' as const,
-            note: order.last_return_date ? `${formatQty(sum('qty_received'))} / ${formatQty(sum('qty_ordered'))}` : undefined,
-          },
-        ]),
-    { key: 'expected', label: 'Dự kiến có hàng', date: order.expected_date, kind: 'plan' },
-    ...(need ? [{ key: 'need', label: 'Yêu cầu sẵn kho', date: need, kind: 'target' as const }] : []),
-  ]
+  return `${formatQty(sum('qty_received'))}/${formatQty(sum('qty_ordered'))}`
 }
 
 /**
- * Thẻ *Thông tin chung* của đơn đã gửi duyệt (plan điều 63): ba ô chính là chữ thường, timeline, ba ngày mốc và ba ô ghi
- * chú. Trang lúc này không còn nút Lưu nên ô nào mở thì tự lưu khi rời ô và ghi rõ *Tự lưu*. Đơn nháp dùng
+ * Thẻ *Thông tin chung* của đơn đã gửi duyệt (plan điều 63, 68): ba ô chính là chữ thường, ba ngày mốc sửa được, ba
+ * ngày máy tính là chữ thường, ba ô ghi chú. Timeline chỉ ở popup dòng. Trang lúc này không còn nút Lưu nên ô nào mở thì tự lưu khi rời ô và ghi rõ *Tự lưu*. Đơn nháp dùng
  * `OrderDraftInfoCard`. Trạng thái, nguồn gốc, cảnh báo nằm ở đầu trang (`order-head.tsx`), không lặp ở đây.
  */
 export function OrderInfoCard({ order, onPatch, onPatchDates }: OrderInfoCardProps) {
@@ -104,9 +79,10 @@ export function OrderInfoCard({ order, onPatch, onPatchDates }: OrderInfoCardPro
     )
   }
 
-  const dateField = (key: DateKey, label: string, editable: boolean, lockedText: string, reminder = '') =>
-    editable ? (
-      <div className="min-w-0">
+  const dateField = (key: DateKey, label: string, editable: boolean, lockedText: string, below?: ReactNode) => (
+    <div className="min-w-0">
+      {editable ? (
+        <>
         <div className="mb-1.5 flex items-center gap-2">
           <Label htmlFor={`order-${key}`}>{label}</Label>
           <AutoSaveMark />
@@ -119,19 +95,26 @@ export function OrderInfoCard({ order, onPatch, onPatchDates }: OrderInfoCardPro
           onChange={(value) => autoSaveDate(key, value)}
         />
         {dateErrors[key] && <p className="mt-1 text-xs text-destructive">{dateErrors[key]}</p>}
-        {reminder && <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">{reminder}</p>}
-      </div>
-    ) : (
-      <PlainField label={label} emptyText={lockedText}>
-        {formatDate(order[key])}
-      </PlainField>
-    )
+        </>
+      ) : (
+        <PlainField label={label} emptyText={lockedText}>
+          {formatDate(order[key])}
+        </PlainField>
+      )}
+      {below && <div className="mt-1 text-xs">{below}</div>}
+    </div>
+  )
 
   //  Gợi ý khi nào ô mở chỉ có nghĩa với người sửa được ngày (máy chủ đã xét quyền, đơn đóng, đơn hủy).
   const canDates = Boolean(actions.can_edit_dates)
   const sentLocked = canDates && !actions.can_edit_sent_date ? 'Mở khi đơn đủ duyệt' : 'Chưa có ngày'
   //  Plan điều 38: hai ngày sau ghi được cả khi chưa có ngày gửi, màn chỉ nhắc.
-  const afterSentReminder = order.sent_date ? '' : 'Chưa có ngày gửi đơn'
+  const afterSentReminder = canDates && !order.sent_date && (
+    <p className="text-amber-700 dark:text-amber-400">Chưa có ngày gửi đơn</p>
+  )
+  const need = earliestNeed(order)
+  const due = dueNote(order.expected_date, need)
+  const byDepts = order.material_ready_all_date
 
   return (
     <FormCard title="Thông tin chung" icon={FileText}>
@@ -151,19 +134,50 @@ export function OrderInfoCard({ order, onPatch, onPatchDates }: OrderInfoCardPro
             <PlainField label="Người phụ trách">{order.owner_name}</PlainField>
           )}
         </div>
-        <div className="space-y-4">
-          <MilestoneTimeline items={milestones(order)} />
-          <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
-            {dateField('sent_date', 'Ngày gửi NCC', Boolean(actions.can_edit_sent_date), sentLocked)}
-            {dateField('material_ready_date', 'Ngày NCC đủ NVL', canDates, 'Chưa có ngày', afterSentReminder)}
-            {dateField('expected_date', 'Ngày dự kiến có hàng', canDates, 'Chưa có ngày', afterSentReminder)}
-          </div>
-        </div>
-        <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+        <FieldGroup title="Thời gian" className="lg:grid-cols-3">
+          {dateField('sent_date', 'Ngày gửi NCC', Boolean(actions.can_edit_sent_date), sentLocked)}
+          {dateField(
+            'material_ready_date',
+            'Ngày NCC đủ NVL',
+            canDates,
+            'Chưa có ngày',
+            <>
+              {afterSentReminder}
+              {byDepts && byDepts !== order.material_ready_date && (
+                <p className="text-muted-foreground">Bộ phận báo đủ ngày {formatDate(byDepts)}</p>
+              )}
+            </>,
+          )}
+          {dateField(
+            'expected_date',
+            'Ngày dự kiến có hàng',
+            canDates,
+            'Chưa có ngày',
+            <>
+              {afterSentReminder}
+              {due && (
+                <p className={due.late ? 'text-destructive' : 'text-emerald-700 dark:text-emerald-400'}>
+                  <b>{due.text}</b> so với yêu cầu
+                </p>
+              )}
+            </>,
+          )}
+          <PlainField label="Đủ duyệt" emptyText="Chưa đủ duyệt">
+            {formatDate(order.approved_at)}
+          </PlainField>
+          {/*  Máy chủ cũ chưa trả ngày nhận về thì ẩn, không lấy nhầm ngày nhập kho cuối ở nơi gia công. */}
+          {order.last_return_date !== undefined && (
+            <PlainField label="Nhận hàng gần nhất" emptyText="Chưa nhận">
+              {order.last_return_date && `${formatDate(order.last_return_date)}, đã nhận ${receivedText(order)}`}
+            </PlainField>
+          )}
+          {need && <PlainField label="Yêu cầu sẵn kho">{formatDate(need)}</PlainField>}
+        </FieldGroup>
+        <FieldGroup title="Ghi chú" className="lg:grid-cols-3">
           <TextField field="note" order={order} onPatch={onPatch} />
           <TextField field="processor_note" order={order} onPatch={onPatch} />
           <TextField field="plan_change_note" order={order} onPatch={onPatch} />
-        </div>
+        </FieldGroup>
       </div>
     </FormCard>
   )
