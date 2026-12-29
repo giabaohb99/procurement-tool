@@ -1,12 +1,15 @@
 import type { AxiosError } from 'axios'
-import { Ban, Boxes, ClipboardPlus, Loader2, Pencil, Send, ThumbsUp, Undo2 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { Ban, Boxes, ClipboardPlus, Loader2, RefreshCw, Save, Send, ThumbsUp, Undo2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { toast } from 'sonner'
 
 import { useEntityApproval } from '@/modules/approval/hooks/use-approvals'
 import { appRoutes } from '@/shared/constants/app-routes'
+import { useUnsavedGuard } from '@/shared/hooks/use-unsaved-guard'
 import { Button } from '@/shared/ui/button'
 import { CardCollapseScope } from '@/shared/ui/card-collapse'
+import { confirm } from '@/shared/ui/confirm-dialog'
 import { DetailPageHeader } from '@/shared/ui/detail-page-header'
 import { FormCard } from '@/shared/ui/form-card'
 import { PageContainer } from '@/shared/ui/page-container'
@@ -16,6 +19,7 @@ import { isMock } from '../api/data-source'
 import { productionRequestApi } from '../api/production-request-api'
 import { CopyDocumentButton } from '../components/copy-document-button'
 import { ReasonDialog } from '../components/reason-dialog'
+import { RequestDraftInfoCard, RequestDraftLinesCard } from '../components/request-draft-cards'
 import { RequestActivityCards, REQUEST_ENTITY } from '../components/request-activity-cards'
 import { RequestInfoCard } from '../components/request-info-card'
 import { RequestLineDialog } from '../components/request-line-dialog'
@@ -26,6 +30,7 @@ import { RequestReceiptsCard } from '../components/request-receipts-card'
 import { BlockedBadges, RequestStatusBadge } from '../components/request-status-badge'
 import { WAITING_URL_KEYS } from '../components/waiting-lines-table'
 import { useProductionRequest, useProductionRequestMutations } from '../hooks/use-production-requests'
+import { REQUEST_CONFLICT_MESSAGE, useRequestDraft } from '../hooks/use-request-draft'
 import type { ProductionRequestDetail } from '../types/production-request'
 import { toRequestLineDraft } from '../utils/request-line-draft'
 
@@ -56,10 +61,10 @@ export function ProductionRequestDetailPage() {
   if (!request || isGone) {
     return <RequestLoadError error={error} onRetry={() => void refetch()} />
   }
-  return <RequestDetail key={request.id} request={request} />
+  return <RequestDetail key={request.id} request={request} onReload={() => refetch()} />
 }
 
-function RequestDetail({ request }: { request: ProductionRequestDetail }) {
+function RequestDetail({ request, onReload }: { request: ProductionRequestDetail; onReload: () => Promise<unknown> }) {
   const navigate = useNavigate()
   const { submit, cancel, decide } = useProductionRequestMutations()
   const [reasonAction, setReasonAction] = useState<ReasonAction | null>(null)
@@ -67,12 +72,64 @@ function RequestDetail({ request }: { request: ProductionRequestDetail }) {
   //  Một cờ cho mọi thao tác ghi: `disabled` chưa kịp đổi giữa hai cú bấm đúp.
   const busyRef = useRef(false)
   const { data: approval } = useEntityApproval(REQUEST_ENTITY, isMock('request') ? undefined : request.id)
-  const busy = submit.isPending || cancel.isPending || decide.isPending
   const { id, actions } = request
   const canDecide = isMock('request') || Boolean(approval)
   //  Khu đơn còn dữ liệu mẫu thì không có yêu cầu thật này; đổi công tắc `order` là nút tự bật.
   const orderOffline = isMock('order')
+
+  //  Plan điều 60: nháp, bị trả lại mà được sửa thì sửa thẳng trên trang, không còn nút Sửa (khuôn Đơn mua hàng).
+  const editable = Boolean(actions.can_edit)
+  const draft = useRequestDraft(request, editable)
+  const dirty = editable && draft.dirty
+  useUnsavedGuard(dirty)
+  const busy = submit.isPending || cancel.isPending || decide.isPending || draft.saving
+  //  Người khác vừa gửi duyệt hay hủy trong lúc đang gõ: bản đang gõ không còn ghi được, nói ra chứ không lặng lẽ bỏ.
+  const orphaned = !editable && draft.dirty
+  const { reset } = draft
+  useEffect(() => {
+    if (!orphaned) return
+    reset()
+    toast.warning('Yêu cầu vừa được gửi duyệt hoặc hủy ở nơi khác, thay đổi chưa lưu trên trang không ghi được nữa')
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy lúc yêu cầu vừa khóa; `reset` là hàm mới mỗi lượt vẽ
+  }, [orphaned])
+  /** Còn thay đổi chưa lưu thì khóa các nút làm việc trên bản đã lưu, kẻo nhân bản, hủy ra số cũ. */
+  const unsavedReason = dirty ? 'Lưu thay đổi trước đã' : ''
+
+  const saveRequest = async (submitAfter: boolean): Promise<boolean> => {
+    const saved = await draft.submitSave(submitAfter)
+    if (saved) draft.reset()
+    return saved !== null
+  }
+  /**
+   * Gửi duyệt khi còn sửa được: lưu kèm gửi trong một lượt như Đơn mua hàng, nên luôn qua bước kiểm ô ở màn; lưu hỏng thì
+   * không gửi.
+   */
+  const submitRequest = () => (editable ? saveRequest(true) : submit.mutateAsync(id))
+  /** Bị 409 (L25): bỏ chữ đang gõ, lấy bản mới nhất. */
+  const reloadLatest = async () => {
+    await onReload()
+    draft.reset()
+  }
+  /** L28: dòng đã lưu thì hỏi trước khi xóa; dòng mới thêm chưa lưu thì xóa ngay. */
+  const removeLine = async (index: number) => {
+    const line = draft.values.lines[index]
+    if (line?.id != null) {
+      const ok = await confirm({
+        title: `Xóa dòng ${index + 1}`,
+        message: `Xóa dòng ${line.product_code || index + 1} khỏi yêu cầu? Bấm Lưu mới ghi xuống.`,
+        confirmLabel: 'Xóa dòng',
+        cancelLabel: 'Giữ lại',
+        tone: 'danger',
+      })
+      if (!ok) return
+    }
+    draft.removeLine(index)
+  }
+
   const openLine = openLineIndex === null ? undefined : request.lines[openLineIndex]
+  const openDraftLine = editable && openLineIndex !== null ? (draft.values.lines[openLineIndex] ?? null) : null
+  //  Đơn liên kết, nhập kho chỉ có sau khi duyệt (plan điều 60): yêu cầu chưa duyệt thì ẩn hai thẻ.
+  const approved = request.approved_at != null
 
   /** Chạy một thao tác ghi, bỏ qua cú bấm thứ hai. Lỗi đã được hook báo nên ở đây chỉ dừng lại. */
   const run = async (action: () => Promise<unknown>) => {
@@ -109,15 +166,6 @@ function RequestDetail({ request }: { request: ProductionRequestDetail }) {
             </>
           }
           actions={[
-            actions.can_edit && {
-              key: 'edit',
-              node: (
-                <Button variant="outline" onClick={() => navigate(appRoutes.production.requestEdit(id))}>
-                  <Pencil className="size-4" />
-                  Sửa
-                </Button>
-              ),
-            },
             actions.can_copy && {
               key: 'copy',
               node: (
@@ -128,13 +176,19 @@ function RequestDetail({ request }: { request: ProductionRequestDetail }) {
                   copy={productionRequestApi.copy}
                   toDetail={appRoutes.production.requestDetail}
                   invalidateKey={queryKeys.productionRequest.all}
+                  disabledReason={unsavedReason}
                 />
               ),
             },
             actions.can_cancel && {
               key: 'cancel',
               node: (
-                <Button variant="outline" disabled={busy} onClick={() => setReasonAction('cancel')}>
+                <Button
+                  variant="outline"
+                  disabled={busy || dirty}
+                  title={unsavedReason || undefined}
+                  onClick={() => setReasonAction('cancel')}
+                >
                   <Ban className="size-4" />
                   Hủy
                 </Button>
@@ -154,7 +208,7 @@ function RequestDetail({ request }: { request: ProductionRequestDetail }) {
               key: 'submit',
               primary: true,
               node: (
-                <Button disabled={busy} onClick={() => void run(() => submit.mutateAsync(id))}>
+                <Button disabled={busy} onClick={() => void run(submitRequest)}>
                   {submit.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
                   Gửi duyệt
                 </Button>
@@ -198,6 +252,25 @@ function RequestDetail({ request }: { request: ProductionRequestDetail }) {
                 </Button>
               ),
             },
+            //  Nút Lưu LUÔN đứng cuối, mép phải như Đơn mua hàng (L26). Mờ khi chưa đổi gì nhưng vẫn bấm được: ô ngày chỉ
+            //  ghi khi rời ô, bấm Lưu ngay lúc đang gõ ngày thì tới đây mới biết là có thay đổi.
+            editable && {
+              key: 'save',
+              primary: true,
+              node: (
+                <Button
+                  variant={dirty ? 'default' : 'outline'}
+                  className={dirty ? undefined : 'opacity-50'}
+                  aria-disabled={!dirty}
+                  disabled={draft.saving}
+                  title={dirty ? undefined : 'Chưa có thay đổi nào'}
+                  onClick={() => dirty && void run(() => saveRequest(false))}
+                >
+                  {draft.saving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+                  Lưu
+                </Button>
+              ),
+            },
           ]}
         />
 
@@ -207,24 +280,56 @@ function RequestDetail({ request }: { request: ProductionRequestDetail }) {
           </p>
         )}
 
-        <div className="space-y-4">
-          <RequestInfoCard request={request} />
-          <FormCard title="Sản phẩm yêu cầu và tiến độ" icon={Boxes}>
-            <RequestLinesTable lines={request.lines} onOpenLine={setOpenLineIndex} />
-          </FormCard>
-          <RequestLinkedOrdersCard requestId={id} />
-          <RequestReceiptsCard requestId={id} />
+        {draft.conflict && (
+          <div
+            role="alert"
+            className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+          >
+            <span>{REQUEST_CONFLICT_MESSAGE}</span>
+            <Button type="button" size="sm" variant="outline" onClick={() => void reloadLatest()}>
+              <RefreshCw className="size-4" />
+              Tải lại
+            </Button>
+          </div>
+        )}
+
+        <div ref={draft.attachForm} className="space-y-4">
+          {editable ? (
+            <>
+              <RequestDraftInfoCard draft={draft} request={request} />
+              <RequestDraftLinesCard draft={draft} onOpenLine={setOpenLineIndex} onRemoveLine={(index) => void removeLine(index)} />
+            </>
+          ) : (
+            <>
+              <RequestInfoCard request={request} />
+              <FormCard title="Sản phẩm yêu cầu và tiến độ" icon={Boxes}>
+                <RequestLinesTable lines={request.lines} onOpenLine={setOpenLineIndex} />
+              </FormCard>
+            </>
+          )}
+          {approved && <RequestLinkedOrdersCard requestId={id} />}
+          {approved && <RequestReceiptsCard requestId={id} />}
           <RequestActivityCards request={request} />
         </div>
 
-        <RequestLineDialog
-          line={openLine ? toRequestLineDraft(openLine) : null}
-          lineNumber={(openLineIndex ?? 0) + 1}
-          requestDate={request.request_date}
-          progress={openLine && { requestCode: request.code, approved: request.approved_at != null, ...openLine }}
-          onClose={() => setOpenLineIndex(null)}
-
-        />
+        {editable ? (
+          <RequestLineDialog
+            line={openDraftLine}
+            lineNumber={(openLineIndex ?? 0) + 1}
+            requestDate={draft.requestDate}
+            processors={draft.processors}
+            onClose={() => setOpenLineIndex(null)}
+            onApply={(line) => openLineIndex !== null && draft.changeLine(openLineIndex, line)}
+          />
+        ) : (
+          <RequestLineDialog
+            line={openLine ? toRequestLineDraft(openLine) : null}
+            lineNumber={(openLineIndex ?? 0) + 1}
+            requestDate={request.request_date}
+            progress={openLine && { requestCode: request.code, approved, ...openLine }}
+            onClose={() => setOpenLineIndex(null)}
+          />
+        )}
         {reasonAction && (
           <ReasonDialog
             open

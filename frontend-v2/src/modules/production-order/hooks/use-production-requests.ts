@@ -49,11 +49,13 @@ export function useRequestReceipts(id: number) {
   })
 }
 
-export function useRequestOptions(kind: RequestOptionKind, requestId?: number) {
+/** `enabled` false: trang chi tiết đang chỉ xem, không gọi danh mục của ô nhập (đường công ty cần quyền sửa). */
+export function useRequestOptions(kind: RequestOptionKind, requestId?: number, enabled = true) {
   return useQuery({
     queryKey: [...keys.all, 'options', kind, requestId ?? null],
     queryFn: () => productionRequestApi.options(kind, requestId),
     staleTime: CATALOG_STALE_TIME,
+    enabled,
   })
 }
 
@@ -104,6 +106,8 @@ export function useProductionRequestMutations() {
       mutationFn: ({ id, input }: { id: number | null; input: ProductionRequestInput }) =>
         productionRequestApi.save(id, input),
       onSuccess: (request, { input }) => {
+        //  Thay ngay bản chi tiết bằng bản vừa lưu: trang chi tiết bỏ bản đang gõ là thấy số mới, không nháy về số cũ.
+        queryClient.setQueryData(keys.detail(request.id), request)
         const submitted = input.submit && !hasNoFlow(request)
         toast.success(submitted ? `Đã lưu và gửi duyệt ${request.code}` : `Đã lưu ${request.code}`)
         showWarnings(request)

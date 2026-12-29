@@ -133,6 +133,8 @@ export interface ProductionRequestDetail {
   lines: ProductionRequestLine[]
   /** Nhắc không chặn, chỉ có ở kết quả lưu và gửi duyệt. `no_flow`: chưa khai luồng duyệt nên chưa gửi được. */
   warnings?: { code: string; message: string }[]
+  /** Mốc lưu gần nhất (L25): gửi lại khi lưu, máy chủ thấy lệch thì 409. Máy chủ cũ chưa trả thì không gửi. */
+  updated_at?: string
 }
 
 /** Một dòng đơn hàng sản xuất làm cho yêu cầu này. `order_id` không có khi người xem không mở được đơn. */
@@ -204,6 +206,8 @@ export interface ProductionRequestInput {
   /** `true`: lưu rồi gửi duyệt trong cùng một lượt. */
   submit: boolean
   lines: ProductionRequestLineInput[]
+  /** `updated_at` đọc lúc tải (L25); lập mới thì không có. */
+  updated_at?: string
 }
 
 export interface RequestOption {

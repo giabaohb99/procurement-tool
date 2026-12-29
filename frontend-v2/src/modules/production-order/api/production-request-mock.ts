@@ -33,7 +33,14 @@ type StoredLine = MockRequestLine &
   Partial<Omit<RequestLineExtras, 'note'>> & { pack_size?: number; min_sale_price?: string | null }
 
 /** Yêu cầu mẫu gốc không có ngày duyệt; duyệt trên màn thì ghi thêm vào đây. */
-type StoredRequest = MockRequest & { approved_at?: string }
+type StoredRequest = MockRequest & { approved_at?: string; updated_at?: string }
+
+/** Mốc lưu của dữ liệu mẫu (L25): mỗi lần lưu tăng một giây. */
+let saveTick = 0
+function nextUpdatedAt(): string {
+  saveTick += 1
+  return `${MOCK_TODAY}T09:${String(Math.floor(saveTick / 60) % 60).padStart(2, '0')}:${String(saveTick % 60).padStart(2, '0')}`
+}
 
 const APPROVER = 'Trưởng phòng Kinh doanh'
 const CURRENT_USER_ID = 1
@@ -247,6 +254,7 @@ function toDetail(request: MockRequest): ProductionRequestDetail {
       can_copy: true,
     },
     lines,
+    updated_at: (request as StoredRequest).updated_at ?? `${request.request_date}T08:00:00`,
   }
 }
 
@@ -336,6 +344,12 @@ export async function saveRequest(id: number | null, input: ProductionRequestInp
   await mockDelay()
   const db = getMockDb()
   let request = id === null ? null : findRequest(id)
+  //  L25: có người vừa lưu sau lúc mình tải thì từ chối, không đè.
+  if (request && input.updated_at && input.updated_at !== toDetail(request).updated_at) {
+    const stale = new MockApiError('Phiếu vừa có người sửa, tải lại để xem bản mới', 409)
+    ;(stale.response.data.error as { code?: string }).code = 'stale_document'
+    throw stale
+  }
   if (!request) {
     const nextId = Math.max(...db.requests.map((row) => row.id)) + 1
     request = {
@@ -356,6 +370,7 @@ export async function saveRequest(id: number | null, input: ProductionRequestInp
   let nextLineId = Math.max(0, ...usedIds)
   const requestId = request.id
   request.company_id = input.company_id
+  ;(request as StoredRequest).updated_at = nextUpdatedAt()
   request.brand_name = mockName(brandOptions(), input.brand_id)
   request.note = input.note
   request.lines = input.lines.map(({ id: lineId, qty_carton, qty: qtyText, ...line }, index): StoredLine => {
