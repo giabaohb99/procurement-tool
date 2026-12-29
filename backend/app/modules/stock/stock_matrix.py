@@ -147,6 +147,7 @@ class Acc:
     min_qty: Decimal | None = None
     level_common: bool = False           # mức chung của mã (không thương hiệu): so với tổng các dòng chưa có mức riêng
     companies: set[int] = field(default_factory=set)
+    last_in: date | None = None          # ngày vào gần nhất ở các ngăn cộng vào tồn (cột *Nhập gần nhất* của Tồn kho)
 
     @property
     def on_hand(self) -> Decimal:
@@ -873,6 +874,8 @@ def _total_accs(viewer: Viewer, tree: WarehouseTree, params: dict, *, product_id
                 acc.qty[SCRAP] += qty
                 acc.value[SCRAP] += value
             continue
+        if b.last_in_date and bucket in COUNTED_BUCKETS and (acc.last_in is None or b.last_in_date > acc.last_in):
+            acc.last_in = b.last_in_date
         if bucket == DEFECT:
             acc.defect_all += qty
             acc.defect_all_value += value
@@ -920,7 +923,7 @@ def _total_row(viewer: Viewer, acc: Acc, accs_of_product: list[Acc], products, b
             "min_qty": acc.min_qty, "level_common": acc.level_common, "short_qty": short,
             "reorder_qty": reorder, "held_qty": acc.held, "avg_cost": _avg(total_value, total_qty) if money else None,
             "value": total_value if money else None, "scrap_value": acc.value[SCRAP] if money else None,
-            "_companies": acc.companies}
+            "last_in_date": acc.last_in, "_companies": acc.companies}
 
 
 def _total_rows(viewer: Viewer, params: dict, *, product_ids: set[int] | None = None,
@@ -1002,23 +1005,6 @@ def _in_last_in_range(rows: list[dict], params: dict) -> list[dict]:
             and (end is None or r["last_in_date"] <= end)]
 
 
-def _last_in_by_item(viewer: Viewer, params: dict) -> dict[tuple, date]:
-    """Ngày vào gần nhất của mỗi (mã, thương hiệu) trên các dòng tồn người xem thấy, cùng lọc công ty, chỉ các ngăn cộng vào
-    tồn (`COUNTED_BUCKETS`, như cột Tổng; chuyển vào Chờ hủy hay giữ hộ không làm mã trông như mới về): ô lọc *Nhập gần nhất*
-    ở cách xem mỗi mã."""
-    tree = load_tree(viewer.db)
-    out: dict[tuple, date] = {}
-    for b in _balance_rows(viewer, None, company_id=param_int(params, "company_id")):
-        located = column_of(tree, b.warehouse_id)
-        if located is None or balance_bucket(tree.by_id[b.warehouse_id], located[1], b.condition,
-                                             b.owner_type) not in COUNTED_BUCKETS:
-            continue
-        key = (b.product_id, b.brand_id)
-        if b.last_in_date and (key not in out or b.last_in_date > out[key]):
-            out[key] = b.last_in_date
-    return out
-
-
 def build_lookup(viewer: Viewer, params: dict) -> dict:
     mode = str(params.get("mode") or "item").strip()
     if mode not in ("item", "sub"):
@@ -1030,14 +1016,9 @@ def build_lookup(viewer: Viewer, params: dict) -> dict:
                 "defect_qty", "pending_qc_qty", "transit_qty", "port_qty", "total_qty", "scrap_qty", "incoming_qty",
                 "incoming_unconverted",
                 "arriving_qty", "avg_cost", "value", "min_qty", "level_common", "short_qty", "reorder_qty", "_companies", "scrap_value",
-                "defect_value", "matched_serial")
+                "defect_value", "matched_serial", "last_in_date")
         rows = [{k: r[k] for k in keep} for r in rows]
-        if params.get("last_in_from") or params.get("last_in_to"):     # chỉ đọc lại dòng tồn khi có lọc
-            last_in = _last_in_by_item(viewer, params)
-            rows = _in_last_in_range([{**r, "last_in_date": last_in.get((r["product_id"], r["brand_id"]))} for r in rows],
-                                     params)
-            for r in rows:
-                r.pop("last_in_date", None)
+        rows = _in_last_in_range(rows, params)
         kpi = {"items_in_stock": sum(1 for r in rows if r["total_qty"] > 0), "total_value": _sum_money(viewer, rows, "value"),
                "defect_value": _sum_money(viewer, rows, "defect_value"), "scrap_value": _sum_money(viewer, rows, "scrap_value"),
                "short_items": sum(1 for r in rows if (r["short_qty"] or 0) > 0)}

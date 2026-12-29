@@ -69,6 +69,12 @@ def test_ton_kho_loc_nhap_gan_nhat_hai_cach_xem(env, client_as):
     assert set(_codes(client, item, last_in_to="2026-11-30")) == {env.nhan.code}
     assert set(_codes(client, item, last_in_from="2026-11-10", last_in_to="2026-11-10")) == {env.nhan.code}, "tính cả hai đầu"
     assert set(_codes(client, item)) == {env.chai.code, env.nhan.code, box.code}, "không gửi thì không lọc"
+    #  Cột *Nhập gần nhất* luôn có ở cách xem mỗi mã và xếp được (Agent 4 rà 29/12): lấy cùng lượt đọc dòng tồn.
+    rows = {r["product_code"]: r["last_in_date"] for r in client.get(item).json()["data"]["items"]}
+    assert rows == {env.chai.code: "2026-12-20", env.nhan.code: "2026-11-10", box.code: None}
+    data = client.get(item, params={"sort_by": "last_in_date", "sort_dir": "desc"}).json()["data"]
+    assert [r["product_code"] for r in data["items"]] == [env.chai.code, env.nhan.code, box.code]
+    assert (data["sort_by"], data["sort_dir"]) == ("last_in_date", "desc")
     #  Chuyển vào Chờ hủy hay giữ hộ không làm mã trông như mới về (Agent 4 rà 29/12): chỉ các ngăn cộng vào tồn.
     from app.modules.stock.model import StockBalance
 

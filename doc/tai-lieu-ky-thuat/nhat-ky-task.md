@@ -147,7 +147,7 @@ Phần (4): Kho tổng xếp được theo cột của từng kho vật lý, kho
 
 Phần (5): Số seri xếp được theo số seri, số lô, ngày đi gần nhất (ô trống cuối) và lọc theo ngày đi gần nhất, tính cả hai đầu.
 
-Sửa sau rà (29/12): phiếu không có nhà cung cấp mà số lô trùng từ hai lô (kể cả lô chưa ghi nơi làm ra) thì hỏi, không gắn thẳng; lưu phiếu hỏng thì gỡ lô vừa tạo ở lượt đó; lô đã ghi CAS, ghi chú Lab hoặc ghi chú không bị gỡ khi xóa nháp; lô có tệp đính kèm, đã sửa tay hoặc đánh dấu không dùng được cũng giữ; tra số lô vừa gõ chỉ cho người lập, sửa phiếu kho hoặc nhận hàng; Kho tổng và Tồn kho gặp tên cột lạ, kho lạ thì về cách xếp mặc định và trả lại cách xếp đang dùng để màn vẽ đúng mũi tên; lọc Nhập gần nhất ở cách xem mỗi mã chỉ tính các ngăn cộng vào tồn và chỉ đọc khi có lọc.
+Sửa sau rà (29/12): phiếu không có nhà cung cấp mà số lô trùng từ hai lô (kể cả lô chưa ghi nơi làm ra) thì hỏi, không gắn thẳng; lưu phiếu hỏng thì gỡ lô vừa tạo ở lượt đó; lô đã ghi CAS, ghi chú Lab hoặc ghi chú không bị gỡ khi xóa nháp; lô có tệp đính kèm, đã sửa tay hoặc đánh dấu không dùng được cũng giữ; tra số lô vừa gõ chỉ cho người lập, sửa phiếu kho hoặc nhận hàng; Kho tổng và Tồn kho gặp tên cột lạ, kho lạ thì về cách xếp mặc định và trả lại cách xếp đang dùng để màn vẽ đúng mũi tên; cột và lọc Nhập gần nhất ở cách xem mỗi mã luôn có, xếp được, chỉ tính các ngăn cộng vào tồn, lấy cùng lượt đọc dòng tồn.
 
 Còn: dữ liệu thử đủ ca.
 
