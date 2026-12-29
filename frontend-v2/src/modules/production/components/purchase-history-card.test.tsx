@@ -33,6 +33,14 @@ describe('PurchaseHistoryCard', () => {
     expect(screen.queryByText('Số lượng nhận')).toBeNull()
   })
 
+  it('shows the MISA code when the order has one and skips the line otherwise', () => {
+    const { unmount } = renderCard({ ...base, misa_code: 'ĐMH12912' })
+    expect(screen.getByText('ĐMH12912')).toBeInTheDocument()
+    unmount()
+    renderCard(base)
+    expect(screen.queryByText('Mã MISA')).toBeNull()
+  })
+
   it('thiếu quyền xem nhà cung cấp thì không lộ tên nhà cung cấp', () => {
     renderCard(base, { showPartner: false })
     expect(screen.queryByText('Cầm Hùng')).toBeNull()

@@ -1,12 +1,12 @@
 """Ghi hồ sơ pháp lý (duoc-CR-812, plan P3 phase-01 mục 3.2): tạo / sửa / xóa hồ sơ dưới một tên.
 
-Luật khóa (B1): mọi câu đọc dùng để tính ghi là ĐỌC KHÓA (`locking.py`): dòng tên, `MAX(record_no)`. `record_no` = lớn nhất cộng 1.
-Chỉ mục `(legal_name_id, record_no)` KHÔNG duy nhất (hai hồ sơ cùng số chỉ xảy ra khi bỏ khóa; khóa là thứ bảo đảm). Công ty nhận
+Luật khóa (B1): mọi câu đọc dùng để tính ghi là ĐỌC KHÓA (`locking.py`): dòng tên, hồ sơ đang có.
+Mỗi pháp lý đúng MỘT hồ sơ (duoc-CR-919, `uq_tab_legal_record_name`): tạo lần hai là 400. Công ty nhận
 hóa đơn phải có thật và đang dùng khi ĐẶT MỚI; gửi lại nguyên giá trị cũ thì không kiểm (rà mã P2 N2). Bên và phạm vi nằm ở
 `record_party_scope_service.py`; giấy tờ ở `document_service.py`.
 """
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.audit import record
@@ -21,6 +21,7 @@ from .schema_record import LegalRecordCreate, LegalRecordUpdate
 
 ENTITY = "legal_name"
 NOT_FOUND = "Không tìm thấy hồ sơ pháp lý"
+HAS_RECORD = "Pháp lý này đã có hồ sơ. Mỗi pháp lý chỉ một hồ sơ: sửa hồ sơ đang có, hoặc thêm một pháp lý khác cho bên khác"
 _CODE_FIELDS = (("biz_status", LEGAL_BIZ_STATUS_SET, "Tình trạng kinh doanh"),
                 ("ownership_type", LEGAL_OWNERSHIP_SET, "Hình thức sở hữu"),
                 ("supply_mode", LEGAL_SUPPLY_MODE_SET, "Nguồn hàng"))
@@ -61,13 +62,14 @@ def create_record(db: Session, name_id: int, data: LegalRecordCreate, user_id: i
     sent = data.model_dump()
     check_codes(sent)
     check_invoice_company(db, data.invoice_in_company_id)
-    last = db.execute(select(func.max(LegalRecord.record_no)).where(LegalRecord.legal_name_id == name_id)
-                      .with_for_update()).scalar() or 0
-    obj = LegalRecord(legal_name_id=name_id, record_no=int(last) + 1, created_by=user_id, updated_by=user_id,
+    if db.execute(select(LegalRecord.id).where(LegalRecord.legal_name_id == name_id).with_for_update()).first() is not None:
+        db.rollback()
+        raise HTTPException(400, HAS_RECORD)
+    obj = LegalRecord(legal_name_id=name_id, record_no=1, created_by=user_id, updated_by=user_id,
                       is_active=True, **sent)
     db.add(obj)
     commit_or_conflict(db, "Mã dấu vết nguồn (source_ref) đã có ở một hồ sơ khác")
-    log_change(db, user_id, name_id, f"Thêm hồ sơ số {obj.record_no}")
+    log_change(db, user_id, name_id, "Thêm hồ sơ")
     return obj
 
 
@@ -89,14 +91,14 @@ def update_record(db: Session, record_id: int, data: LegalRecordUpdate, user_id:
     obj.updated_by = user_id
     name_id = obj.legal_name_id
     commit_or_conflict(db, "Dữ liệu hồ sơ vi phạm ràng buộc, hãy tải lại rồi thử lại")
-    log_change(db, user_id, name_id, f"Sửa hồ sơ số {obj.record_no}: " + ", ".join(changed))
+    log_change(db, user_id, name_id, "Sửa hồ sơ: " + ", ".join(changed))
     return obj
 
 
 def delete_record(db: Session, record_id: int, user_id: int) -> None:
     obj = lock_row(db, LegalRecord, record_id, NOT_FOUND)
-    name_id, no = obj.legal_name_id, obj.record_no
+    name_id = obj.legal_name_id
     file_links.delete_links_of_records(db, [record_id])  # dây tệp của mọi giấy trong hồ sơ
     db.delete(obj)                                       # bên, giấy tờ, phạm vi đi theo qua cascade ORM
     commit_or_conflict(db, "Không xóa được hồ sơ, hãy tải lại rồi thử lại")
-    log_change(db, user_id, name_id, f"Xóa hồ sơ số {no}")
+    log_change(db, user_id, name_id, "Xóa hồ sơ")

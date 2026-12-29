@@ -65,7 +65,7 @@ describe('LegalNameFormDialog', () => {
 
   it('edit sends only the changed boxes, and nothing when nothing changed', async () => {
     const onClose = vi.fn()
-    const name = { id: 5, code: 'PL-5', name: 'Tên cũ', category: 2, category_label: 'Phân bón', active_ingredient: 'ABC', note: '', is_active: true, record_count: 0, product_count: 0 }
+    const name = { id: 5, code: 'PL-5', name: 'Tên cũ', category: 2, category_label: 'Phân bón', active_ingredient: 'ABC', note: '', is_active: true, record_count: 0, product_count: 0, lessee_names: '' }
     state.update.mockResolvedValue({})
     renderDialog({ name, onClose })
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
@@ -74,7 +74,7 @@ describe('LegalNameFormDialog', () => {
   })
 
   it('edit with a changed name sends only the name', async () => {
-    const name = { id: 5, code: 'PL-5', name: 'Tên cũ', category: 2, category_label: 'Phân bón', active_ingredient: 'ABC', note: '', is_active: true, record_count: 0, product_count: 0 }
+    const name = { id: 5, code: 'PL-5', name: 'Tên cũ', category: 2, category_label: 'Phân bón', active_ingredient: 'ABC', note: '', is_active: true, record_count: 0, product_count: 0, lessee_names: '' }
     state.update.mockResolvedValue({})
     renderDialog({ name })
     fireEvent.change(screen.getByLabelText(/^Tên pháp lý/), { target: { value: 'Tên mới' } })

@@ -71,8 +71,7 @@ def test_business_rules_map_to_400(api):
     assert bad.status_code == 400 and "Dòng 1" in detail_msg(bad)
     loop = c.put(f"/api/boms/{bid}/lines", json={"items": [_line(p.hh, "1", s.u.chai)]})   # HH9036 chứa CHT9001 chứa HH9036
     assert loop.status_code == 400 and "vòng" in detail_msg(loop).lower()
-    assert c.patch(f"/api/boms/{s.hh.id}", json={"carton_qty": 24}).status_code == 400      # bản hiệu lực khóa quy cách
-    assert c.patch(f"/api/boms/{s.hh.id}", json={"note": "Ghi chú mới"}).status_code == 200
+    assert c.patch(f"/api/boms/{s.hh.id}", json={"note": "Ghi chú mới"}).status_code == 400   # bản hiệu lực khóa sửa
     assert c.delete(f"/api/boms/{s.hh.id}").status_code == 400                               # chỉ xóa nháp
     assert c.delete(f"/api/boms/{bid}").status_code == 200
 
@@ -87,7 +86,8 @@ def test_lifecycle_endpoints_and_retire_needs_note(api):
     assert again.status_code == 200 and again.json()["data"]["id"] == new_id           # trả cùng bản nháp
     assert c.post(f"/api/boms/{new_id}/revise").status_code == 400                       # bản nháp không lập bản thay
     act = data(c.post(f"/api/boms/{new_id}/activate"))
-    assert act["is_default"] is True and db.get(Bom, s.hh.id).status == 4
+    assert act["is_default"] is False and db.get(Bom, s.hh.id).status == 3              # bản cũ vẫn hiệu lực (duoc-CR-923)
+    assert data(c.post(f"/api/boms/{new_id}/set-default"))["is_default"] is True
     assert c.post(f"/api/boms/{new_id}/retire", json={}).status_code == 422
     assert c.post(f"/api/boms/{new_id}/retire", json={"note": "   "}).status_code == 422
     done = data(c.post(f"/api/boms/{new_id}/retire", json={"note": "Đổi công thức"}))

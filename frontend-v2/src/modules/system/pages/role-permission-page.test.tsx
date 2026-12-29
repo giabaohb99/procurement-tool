@@ -42,7 +42,11 @@ vi.mock('@/core/authorization/permission-gate', () => ({
 
 //  Ba khối con không tham gia vào chốt đang kiểm; dựng thật chỉ làm bài kiểm
 //  đỏ theo những thay đổi chẳng liên quan.
-vi.mock('../components/role-side-panel', () => ({ RoleSidePanel: () => null }))
+vi.mock('../components/role-side-panel', () => ({
+  RoleSidePanel: ({ onSelect }: { onSelect: (id: number) => void }) => [1, 7].map((id) => (
+    <button key={id} type="button" onClick={() => onSelect(id)}>{`chọn vai ${id}`}</button>
+  )),
+}))
 vi.mock('../components/role-permission-matrix', () => ({ RolePermissionMatrix: () => null }))
 vi.mock('../components/role-name-inline-edit', () => ({ RoleNameInlineEdit: () => null }))
 vi.mock('../components/user-account-table', () => ({ UserAccountTable: () => null }))
@@ -103,6 +107,18 @@ beforeEach(() => {
 })
 
 describe('RolePermissionPage', () => {
+  it('đổi qua lại giữa các vai trò thì chỉ có MỘT ô Phạm vi công nợ và thanh toán', async () => {
+    //  duoc-CR-932: ô này từng trùng `key` với ma trận nên mỗi lần đổi vai là chồng thêm một ô, ô cũ lưu nhầm vào vai trước.
+    const user = userEvent.setup()
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    build()
+    await screen.findByRole('button', { name: /Lưu quyền/ })
+    for (const id of [1, 7, 1, 7]) await user.click(screen.getByRole('button', { name: `chọn vai ${id}` }))
+    expect(await screen.findAllByText('Phạm vi công nợ và thanh toán')).toHaveLength(1)
+    expect(consoleError.mock.calls.flat().join(' ')).not.toContain('same key')
+    consoleError.mockRestore()
+  })
+
   it('mở lại link `?role=` khi bộ đệm còn nóng thì KHÔNG lưu đè một ma trận rỗng', async () => {
     //  Cùng họ lỗi với bao-CR-491 (đại ca báo 25/09/2026), rà ra ở bao-CR-492 —
     //  và đây là chỗ nặng nhất của cả họ.

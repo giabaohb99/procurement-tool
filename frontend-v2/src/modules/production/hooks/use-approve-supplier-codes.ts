@@ -8,7 +8,7 @@ import { useSupplierCodeMutations } from './use-product-supplier-codes'
 /**
  * Duyệt một hay nhiều cặp (tab và màn Duyệt dùng chung). Cả lô hoặc không gì: lỗi 400 là MỘT chuỗi backend nối các câu bằng
  * `; ` nên giữ NGUYÊN trong `errorText` để hộp hiện (không tách, không bắt id); `approve` trả `false` để nơi gọi giữ nguyên
- * tick. Thành công trả `true` và đã báo *Đã duyệt N cặp, bỏ qua M cặp đã duyệt sẵn*.
+ * tick. Thành công trả `true` và đã báo *Đã duyệt N cặp, bỏ qua M cặp đang hiệu lực*.
  */
 /** Trần một lô duyệt (khớp `MAX_APPROVE_IDS` ở backend). */
 export const MAX_APPROVE_SUPPLIER_CODES = 500
@@ -26,7 +26,7 @@ export function useApproveSupplierCodes() {
     if (ids.length > 1 && !(await confirm({ title: 'Duyệt cặp mã', tone: 'default', confirmLabel: 'Duyệt', message: `Duyệt ${ids.length} cặp đã chọn?` }))) return false
     try {
       const result = await approve.mutateAsync(ids)
-      toast.success(`Đã duyệt ${result.approved_count} cặp` + (result.skipped_count ? `, bỏ qua ${result.skipped_count} cặp đã duyệt sẵn` : ''))
+      toast.success(`Đã duyệt ${result.approved_count} cặp` + (result.skipped_count ? `, bỏ qua ${result.skipped_count} cặp đang hiệu lực` : ''))
       return true
     } catch (error) {
       setErrorText(extractErrorMessage(error))

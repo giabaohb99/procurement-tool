@@ -69,6 +69,8 @@ JOBS: dict[str, JobInfo] = {
     "agent.mcp_log_purge": JobInfo("Dọn nhật ký cổng MCP", "Gom số theo ngày rồi xóa nhật ký gọi MCP quá 180 ngày.",
                                    "cleanup"),
     # ── Thống kê / gom số ──
+    "bom.roll_over_expired": JobInfo("Đổi định mức mặc định đã hết hạn",
+                                     "Bản định mức mặc định quá ngày Hiệu lực đến thì chuyển mặc định sang bản kế tiếp còn hạn.", "cleanup"),
     "product_report.record_day": JobInfo("Ghi số báo cáo sản phẩm theo ngày",
                                          "Mỗi ngày ghi số mã còn thiếu, cần sửa để vẽ đường theo ngày ở màn Báo cáo sản phẩm.", "stats"),
     "usage.aggregate_daily": JobInfo("Gom số dùng hệ thống theo ngày",

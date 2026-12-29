@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router-dom'
 
+import type { PermissionEntity } from '@/core/authorization/permission-types'
 import { usePermission } from '@/core/authorization/use-permission'
 import { useIsMobile } from '@/shared/hooks/use-mobile'
 import { useSetUrlParams } from '@/shared/hooks/use-url-param-state'
@@ -11,10 +12,10 @@ import { ProductReportSameCoreTable } from '../components/product-report-same-co
 import { CLEARED_REPORT_URL } from '../hooks/use-product-report-filters'
 import type { ProductReportView } from '../types/product-report'
 
-const VIEWS: { key: ProductReportView; label: string; entity: 'product' | 'bom'; description: string }[] = [
-  { key: 'readiness', label: 'Chưa đủ điều kiện lên đơn', entity: 'product', description: 'Mã đang dùng còn thiếu gì trước khi lên đơn sản xuất. Bấm từng điều để tới chỗ sửa.' },
-  { key: 'cleanup', label: 'Dữ liệu chưa sạch', entity: 'product', description: 'Mã đang dùng khai thiếu hoặc khai lệch. Bấm từng điều để tới chỗ sửa.' },
-  { key: 'same-core', label: 'Các mã cùng ruột', entity: 'bom', description: 'Các định mức đang hiệu lực dùng chung một ruột, để gom đơn phối một mẻ.' },
+const VIEWS: { key: ProductReportView; label: string; entities: PermissionEntity[]; description: string }[] = [
+  { key: 'readiness', label: 'Chưa đủ điều kiện lên đơn', entities: ['product'], description: 'Mã đang dùng còn thiếu gì trước khi lên đơn sản xuất. Bấm từng điều để tới chỗ sửa.' },
+  { key: 'cleanup', label: 'Dữ liệu chưa sạch', entities: ['product'], description: 'Mã đang dùng khai thiếu hoặc khai lệch. Bấm từng điều để tới chỗ sửa.' },
+  { key: 'same-core', label: 'Các mã cùng ruột', entities: ['bom', 'bom_formula'], description: 'Các định mức đang hiệu lực dùng chung một ruột, để gom đơn phối một mẻ.' },
 ]
 
 /** Màn *Báo cáo sản phẩm* (duoc-CR-915): ô chọn *Báo cáo đang xem* có ba mục B09, B16, B07 trên `?view=`. Mục nào thiếu quyền thì không hiện; đổi báo cáo là bỏ bộ lọc cũ. */
@@ -23,7 +24,7 @@ export function ProductReportPage() {
   const isMobile = useIsMobile()
   const [searchParams] = useSearchParams()
   const setUrl = useSetUrlParams()
-  const views = VIEWS.filter((v) => can(v.entity, 'read'))
+  const views = VIEWS.filter((v) => v.entities.every((entity) => can(entity, 'read')))
   const active = views.find((v) => v.key === searchParams.get('view')) ?? views[0]
   if (!active) return null
 

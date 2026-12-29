@@ -170,7 +170,7 @@ describe('M7 chi tiết Đơn hàng sản xuất (dữ liệu mẫu)', () => {
   it('đơn đặt tay có dải đặt tay kèm lý do; ô chữ hiện chữ đã lưu', async () => {
     getMockDb().orders.find((o) => o.id === 47)!.plan_change_note = 'Lùi lịch'
     openPage(47)
-    expect(await screen.findByText(/^Trạng thái đặt tay/)).toHaveTextContent('Đang soát lại nội dung nhãn')
+    expect(await screen.findByText(/^Trạng thái .*đặt/)).toHaveTextContent('Đang soát lại nội dung nhãn')
     expect(screen.getByDisplayValue('Lùi lịch')).toBeInTheDocument()
   })
 

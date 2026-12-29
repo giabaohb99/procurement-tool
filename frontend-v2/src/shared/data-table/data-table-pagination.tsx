@@ -32,6 +32,7 @@ export function DataTablePagination({
   onPageChange,
   onPageSizeChange,
   unitLabel,
+  alwaysVisible = false,
   pageSizeOptions = PAGE_SIZE_OPTIONS,
   showRange = false,
   hideWhenShort = false,
@@ -51,7 +52,7 @@ export function DataTablePagination({
   //  xám, nút "1" bấm vào vẫn đứng nguyên chỗ cũ. Đo ở tab "Người đang giữ" của
   //  một chức vụ chỉ MỘT người (báo 10/09/2026): chân bảng ăn ~100px trong khi
   //  phần đáng đọc cao 65px.
-  const showPageButtons = pageCount > 1
+  const showPageButtons = alwaysVisible || pageCount > 1
 
   //  ⚠️ **Ô CHỌN SỐ DÒNG CHẾT THEO ĐIỀU KIỆN KHÁC — đừng gộp vào điều kiện
   //  trên.** Gộp thì sinh ra đúng cái bẫy "nút hoàn tác biến mất vì chính lựa
@@ -64,7 +65,7 @@ export function DataTablePagination({
   //  không"* — tức so với cỡ trang NHỎ NHẤT, không so với cỡ trang đang dùng.
   //  Dưới mốc đó thì mọi lựa chọn cho ra cùng một màn hình, lúc ấy nó mới thật
   //  sự không điều khiển gì.
-  const showPageSize = total > smallestPageSize
+  const showPageSize = alwaysVisible || total > smallestPageSize
 
   const totalText = total.toLocaleString('vi-VN')
   const countText = showRange

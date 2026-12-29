@@ -33,6 +33,7 @@ class LegalPlanner:
         self.plan, self.db, self.mapping, self.processors = plan, db, mapping, processors
         self.names: dict[str, str] = {}            # khóa tên -> tên đã gộp khoảng trắng của dòng đầu
         self.ordinals: Counter = Counter()
+        self.planned: Counter = Counter()          # số hồ sơ sẽ tạo của từng khóa tên
 
     def run(self, result: SheetResult) -> set[str]:
         keys_per_name = Counter(normalize_name_key(r.text("name")) for r in result.rows if r.text("name") and "name" not in r.errors)
@@ -80,6 +81,9 @@ class LegalPlanner:
             return plan.entity("tab_legal_record", SKIP)
         plan.row_op(row.role, ADD)
         plan.entity("tab_legal_record", ADD)
+        if self.planned[key] or (name_info and self.db.records_per_name.get(name_info["id"], 0)):
+            plan.entity("tab_legal_name", ADD)     # mỗi pháp lý một hồ sơ: hồ sơ sau thì thêm một pháp lý cùng tên
+        self.planned[key] += 1
         self._record_fields(row, label)
         plan_parties(plan, row, label)
         plan_documents(plan, row, label)

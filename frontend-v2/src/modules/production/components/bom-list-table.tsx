@@ -1,15 +1,19 @@
-import { useMemo } from 'react'
+import { Plus } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
+import { usePermission } from '@/core/authorization/use-permission'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { CrudMobileToolbar } from '@/shared/crud/crud-mobile-toolbar'
 import { DataTable } from '@/shared/data-table'
+import { Button } from '@/shared/ui/button'
 import { QuickFilterSheet } from '@/shared/ui/quick-filter-sheet'
 import { SearchField } from '@/shared/ui/search-field'
 import { buildBomListColumns } from '../config/bom-list-columns'
 import { BOM_LIST_KEYS, DEFAULT_SORT, useBomListFilters } from '../hooks/use-bom-list-filters'
 import { useBomList } from '../hooks/use-bom-list'
 import { useBomComparePicks } from '../hooks/use-bom-compare-picks'
+import { BomCreateDialog } from './bom-create-dialog'
 import { BomExportButton } from './bom-export-button'
 import { BomCompareBar } from './bom-compare-bar'
 import { BomAdvancedFilters, BomBasicFilters } from './bom-list-filter-fields'
@@ -26,6 +30,8 @@ const noop = () => undefined
  */
 export function BomListTable() {
   const navigate = useNavigate()
+  const canCreate = usePermission().can('bom', 'create')
+  const [createOpen, setCreateOpen] = useState(false)
   const f = useBomListFilters()
   const { data, isLoading, isError, refetch } = useBomList(f.params)
   const compare = useBomComparePicks()
@@ -80,12 +86,31 @@ export function BomListTable() {
           </div>
         </>
       }
-      toolbarEnd={<BomExportButton params={f.params} className="h-9 px-3" />}
+      toolbarEnd={
+        <>
+          <BomExportButton params={f.params} className="h-9 px-3" />
+          {canCreate && (
+            <Button type="button" className="h-9 px-3" onClick={() => setCreateOpen(true)}>
+              <Plus className="size-4" aria-hidden />
+              Lập bản mới
+            </Button>
+          )}
+        </>
+      }
       mobileSort
       mobileToolbar={
         <CrudMobileToolbar
           search={<SearchField value={f.search.value} onChange={onSearchChange} placeholder="Tìm mã định mức, mã sản phẩm…" placeholderShort="Tìm mã…" className="h-9" />}
-          extraButton={<BomExportButton params={f.params} compact />}
+          extraButton={
+            <>
+              <BomExportButton params={f.params} compact />
+              {canCreate && (
+                <Button type="button" size="icon" className="size-8" aria-label="Lập bản mới" onClick={() => setCreateOpen(true)}>
+                  <Plus className="size-4" aria-hidden />
+                </Button>
+              )}
+            </>
+          }
           filterButton={
             <QuickFilterSheet activeCount={f.activeCount - (f.search.debouncedValue.trim().length >= 2 ? 1 : 0)} onClearAll={f.clearAll} iconOnly triggerClassName="size-8 [&_svg]:size-3.5">
               <BomBasicFilters stacked values={f.values} setFilter={f.setFilter} />
@@ -114,6 +139,7 @@ export function BomListTable() {
       }}
     />
     <BomCompareBar picks={picks} pair={compare.pair} onClear={compare.clear} />
+    {createOpen && <BomCreateDialog open onOpenChange={setCreateOpen} />}
     </>
   )
 }

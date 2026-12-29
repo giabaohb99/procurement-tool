@@ -1,7 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import type { LegalExpiringRow, LegalNameListItem } from '../types/legal'
 import { DaysLeftCell } from './expiry-cells'
@@ -30,11 +29,11 @@ export function CardShell({ title, badge, children }: { title: string; badge?: R
 export function LegalNameListCard({ item }: { item: LegalNameListItem }) {
   return (
     <CardShell title={item.name} badge={item.is_active ? undefined : <LegalActiveBadge active={false} />}>
+      {item.lessee_names && <p className="line-clamp-2 text-[13px] leading-snug">{item.lessee_names}</p>}
       {item.active_ingredient && <p className="line-clamp-2 text-[13px] leading-snug text-muted-foreground">{item.active_ingredient}</p>}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
         <LegalCategoryBadge category={item.category} label={item.category_label} />
-        <span className={cn(item.record_count === 0 && 'text-warning')}>{item.record_count > 0 ? `${item.record_count} hồ sơ` : 'Chưa có hồ sơ'}</span>
-        <span aria-hidden>·</span>
+        {item.record_count === 0 && <span className="text-warning">Chưa có hồ sơ</span>}
         <span>{item.product_count > 0 ? `${item.product_count} mã` : 'Chưa gắn mã'}</span>
       </div>
     </CardShell>

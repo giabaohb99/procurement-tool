@@ -54,9 +54,9 @@ function NoPermission({ text }: { text: string }) {
   )
 }
 
-/** Đầu phiếu của bản định mức ở chế độ sửa (nháp, chờ duyệt). Không có thẻ form: Enter trong ô không làm gì (phase 02 mục 4.14). */
+/** Đầu phiếu của bản định mức ở chế độ sửa (chỉ bản nháp). Không có thẻ form: Enter trong ô không làm gì (phase 02 mục 4.14). */
 export function BomHeaderForm({ bom, header, onChange, onInvalid, options, disabled }: BomHeaderFormProps) {
-  //  Chỉ bản thay mới khóa (ReadOnlyValue); đang lưu thì ô chỉ `disabled`, không đổi kiểu và không hiện tên cũ.
+  //  Bản thay khóa ba ô này (ReadOnlyValue); đang lưu thì ô chỉ `disabled`, không đổi kiểu và không hiện tên cũ.
   const scopeLocked = isBomScopeLocked(bom)
   const tax = header.purpose === BOM_PURPOSE_CODE.TAX
   //  Đơn vị đang CHỌN ở ô Đơn vị gốc, để đuôi *Chai / thùng* đổi theo ngay.

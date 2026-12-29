@@ -7,6 +7,7 @@ import { Button } from '@/shared/ui/button'
 import { NumberInput } from '@/shared/ui/number-input'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
+import { formatMoney, formatUnitPrice } from '@/shared/utils/format-money'
 import { formatQty } from '../utils/format-qty'
 import {
   daysLeft,
@@ -28,16 +29,29 @@ import { RequestProductSelect } from './request-product-select'
 //  Bày theo plan điều 67 (bản mẫu 2.6, orderForm): ba ô số lượng, dòng phụ dưới mã là tên hàng.
 const COLUMNS: LinesTableColumn[] = [
   { key: 'line_no', header: 'No.', width: 44, align: 'center' },
-  { key: 'product', header: 'Sản phẩm *', width: 230, minWidth: 160, hideable: false },
-  { key: 'qty_carton', header: 'Thùng *', width: 110, minWidth: 90, hideable: false },
-  { key: 'pack_size', header: 'Quy cách *', width: 100, minWidth: 85, hideable: false },
-  { key: 'qty_ordered', header: 'Chai, gói *', width: 130, minWidth: 110, hideable: false },
-  { key: 'qty_sample', header: 'Mẫu Lab', width: 100 },
-  { key: 'need_date', header: 'Yêu cầu sẵn kho', width: 130 },
+  { key: 'product', header: 'Sản phẩm *', width: 190, minWidth: 160, hideable: false },
+  { key: 'qty_carton', header: 'Thùng *', width: 90, minWidth: 90, hideable: false },
+  { key: 'pack_size', header: 'Quy cách *', width: 95, minWidth: 85, hideable: false },
+  { key: 'qty_ordered', header: 'Chai, gói *', width: 110, minWidth: 110, hideable: false },
+  { key: 'qty_sample', header: 'Mẫu Lab', width: 82 },
+  { key: 'need_date', header: 'Yêu cầu sẵn kho', width: 122 },
   { key: 'actions', header: 'Thao tác', width: 116, align: 'center', hideable: false },
 ].map((column) => ({ ...column, sortable: false }) as LinesTableColumn)
 
+/** Hai cột tiền, chỉ cho người có quyền đơn giá gia công (plan điều 64, 67). */
+const PRICE_COLUMNS: LinesTableColumn[] = [
+  { key: 'unit_price', header: 'Đơn giá', width: 115 },
+  { key: 'subtotal', header: 'Tạm tính', width: 105, align: 'right' },
+].map((column) => ({ ...column, sortable: false }) as LinesTableColumn)
+const COLUMNS_WITH_PRICE = [...COLUMNS.slice(0, -1), ...PRICE_COLUMNS, ...COLUMNS.slice(-1)]
+
+export interface LinePriceAccess {
+  show: boolean
+  edit: boolean
+}
+
 interface OrderFormLinesTableProps {
+  price: LinePriceAccess
   lines: OrderLineDraft[]
   hintContext: Omit<OrderHintContext, 'lines'>
   /** Lỗi theo thứ tự dòng; chỉ có sau khi bấm Lưu. */
@@ -54,6 +68,7 @@ interface OrderFormLinesTableProps {
 /** Bảng dòng gõ được của Đơn hàng sản xuất: trang tạo (M6) và trang chi tiết khi đơn còn nháp hoặc bị trả lại. */
 export function OrderFormLinesTable({
   lines,
+  price,
   hintContext,
   errors,
   onChangeLine,
@@ -158,6 +173,23 @@ export function OrderFormLinesTable({
           <span className="text-muted-foreground">Không có</span>
         ) : null
       }
+      case 'unit_price':
+        return price.edit ? (
+          <NumberInput
+            aria-label={`Đơn giá gia công dòng ${position}`}
+            value={line.unit_price}
+            maxDecimals={4}
+            placeholder="Chưa có"
+            className="h-8"
+            onChange={(value) => onChangeLine(index, { ...line, unit_price: value })}
+          />
+        ) : line.unit_price > 0 ? (
+          formatUnitPrice(line.unit_price)
+        ) : (
+          <span className="text-muted-foreground">Chưa có</span>
+        )
+      case 'subtotal':
+        return line.unit_price > 0 ? <span className="tabular-nums">{formatMoney(line.unit_price * line.qty_ordered)}</span> : null
       case 'actions': {
         const locked = line.receipt_count > 0
         return (
@@ -187,10 +219,12 @@ export function OrderFormLinesTable({
     }
   }
 
+  const total = lines.reduce((sum, line) => sum + line.unit_price * line.qty_ordered, 0)
+
   return (
     <div className="space-y-2">
       <LinesTable
-        columns={COLUMNS}
+        columns={price.show ? COLUMNS_WITH_PRICE : COLUMNS}
         rows={lines}
         storageKey="production-order-form-lines-v2"
         rowKey={(line) => line.key}
@@ -202,6 +236,11 @@ export function OrderFormLinesTable({
         actions={actions}
         emptyMessage="Chưa có sản phẩm nào."
       />
+      {price.show && total > 0 && (
+        <p className="text-right text-sm">
+          Tạm tính trước thuế: <b className="tabular-nums">{formatMoney(total)} đ</b>
+        </p>
+      )}
       <p className="text-xs text-muted-foreground">
         Đặt ít hơn số còn chờ thì phần còn lại vẫn nằm ở thẻ Chờ lên đơn. Đặt nhiều hơn thì máy nhắc, không chặn.
       </p>

@@ -53,8 +53,8 @@ export function filterSupplierCodes(rows: ProductSupplierCode[] | undefined, key
   })
 }
 
-/** Giá trị có thật trong các cặp của mã, kèm số cặp, để ô chọn không bày thứ lọc ra rỗng. */
-export function countOptions(rows: ProductSupplierCode[], getValue: (row: ProductSupplierCode) => string, getLabel: (row: ProductSupplierCode) => string) {
+/** Giá trị có thật trong các dòng đã nạp, kèm số dòng, để ô chọn không bày thứ lọc ra rỗng. */
+export function countOptions<T>(rows: T[], getValue: (row: T) => string, getLabel: (row: T) => string) {
   const found = new Map<string, { value: string; label: string; count: number }>()
   for (const row of rows) {
     const value = getValue(row)

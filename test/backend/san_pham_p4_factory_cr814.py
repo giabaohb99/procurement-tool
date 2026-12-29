@@ -71,6 +71,19 @@ def make_bom(db, product, lines, *, base_qty=1, base_unit=None, processor=None, 
     return bom
 
 
+def set_columns(db, bom, **columns):
+    """Đặt thẳng cột của một bản, cho bài kiểm cần trạng thái mà đường API không cho tới (bản đang hiệu lực khóa sửa, duoc-CR-929)."""
+    for key, value in columns.items():
+        setattr(bom, key, value)
+    db.commit()
+
+
+def reopen(db, *boms):
+    """Đưa bản đang hiệu lực về nháp để sửa tiếp trong bài kiểm."""
+    for bom in boms:
+        set_columns(db, bom, status=1, is_default=False)
+
+
 def build_sample(db) -> SimpleNamespace:
     """Bản mẫu mục 6.7: `BDM_HH9036_01` (nơi A, thùng 20, 1 chai) và `BDM_BTPR9001_01` (dùng chung, 1.000 Kg, tỷ trọng 1,05)."""
     u = add_units(db)

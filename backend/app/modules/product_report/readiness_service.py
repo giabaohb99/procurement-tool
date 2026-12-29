@@ -19,7 +19,7 @@ from app.modules.bom.warnings import _default_density
 from app.modules.catalog.model import Unit
 from app.modules.legal_name.legal_check import check_product_legal
 from app.modules.legal_name.legal_state import read_legal_warn_days
-from app.modules.legal_name.model import LegalRecord
+from app.modules.legal_name.model import LegalNameProduct, LegalRecord
 from app.modules.product.model import Product
 
 from .issue_catalog import READINESS_ISSUES, pick_issues
@@ -87,7 +87,8 @@ def _scan_legal(db: Session, query) -> tuple[dict, dict]:
     """`(chưa có hồ sơ áp dụng, giấy tờ hết hạn hoặc thiếu)`. Hai câu lấy mã, một câu trong `check_product_legal`."""
     named = query.filter(Product.legal_name_id.is_not(None), Product.item_role == int(ItemRole.FINISHED)).order_by(None)
     #  Tên chưa có hồ sơ nào thì `check_product_legal` trả nhãn tay của mã; người đã đánh dấu *Đủ* thì tôn trọng nhãn đó.
-    has_record = exists().where(LegalRecord.legal_name_id == Product.legal_name_id, LegalRecord.is_active.is_(True))
+    has_record = exists().where(LegalNameProduct.product_id == Product.id, LegalRecord.legal_name_id == LegalNameProduct.legal_name_id,
+                                LegalRecord.is_active.is_(True))
     no_record = {pid: {"detail": "Tên pháp lý chưa có hồ sơ nào"} for pid, in named.filter(
         ~has_record, Product.legal_status != int(ProductLegalStatus.COMPLETE)).with_entities(Product.id)}
     bad: dict[int, dict] = {}
@@ -110,7 +111,7 @@ def scan_readiness(db: Session, query, can_read: dict[str, bool], bom_cond: list
         "suspended": P.biz_status == int(ProductBizStatus.SUSPENDED),
         "no_stock_unit": P.stock_unit_id.is_(None),
     })
-    if can_read.get("bom"):
+    if can_read.get("bom_formula"):
         scan.found["unnamed_lines"], scan.found["pinned_retired"] = _scan_bom_lines(db, bom_cond)
         scan.found["missing_density"] = _scan_density(db, bom_cond)
     if can_read.get("legal_name"):

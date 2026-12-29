@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
 
+import { usePermission } from '@/core/authorization/use-permission'
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
 import { useHasChanged } from '@/shared/hooks/use-has-changed'
 import { useIsMobile } from '@/shared/hooks/use-mobile'
@@ -69,12 +70,13 @@ export function PurchaseHistoryDialog({
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebouncedValue(search, 300)
+  const canRead = usePermission().can('product_purchase_history', 'read')
   const history = useProductPurchaseHistory(
     productCode,
     page,
     PAGE_SIZE,
     debouncedSearch,
-    open,
+    open && canRead,
   )
 
   // Gọi hook ra biến riêng: `||` sẽ short-circuit, làm hook thứ hai không chạy.
@@ -103,7 +105,9 @@ export function PurchaseHistoryDialog({
 
   //  Câu rỗng dùng chung cho bảng lẫn thẻ: phân biệt đang tải / lỗi / rỗng vì từ khóa /
   //  mã hàng chưa từng mua — một câu chung thì người gõ nhầm chữ tưởng là chưa mua bao giờ.
-  const emptyState = history.isLoading ? (
+  const emptyState = !canRead ? (
+    'Bạn chưa được cấp quyền xem lịch sử mua hàng.'
+  ) : history.isLoading ? (
     <span className="inline-flex items-center gap-2">
       <Loader2 className="size-4 animate-spin" /> Đang tải...
     </span>
@@ -128,7 +132,8 @@ export function PurchaseHistoryDialog({
           <DialogTitle>Lịch sử mua hàng gần nhất</DialogTitle>
           <DialogDescription className="truncate">
             {productCode}
-            {productName ? ` · ${productName}` : ''} · {total} lần mua đã nhận hàng
+            {productName ? ` · ${productName}` : ''}
+            {canRead && ` · ${total} lần mua đã nhận hàng`}
           </DialogDescription>
         </DialogHeader>
 

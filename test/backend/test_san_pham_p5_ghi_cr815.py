@@ -39,7 +39,7 @@ def test_first_pair_of_set_is_default_second_is_not_other_condition_has_own(w):
     second = ws.create_pair(w.db, body(w, "A-002"), USER).pair
     other = ws.create_pair(w.db, body(w, "A-001-L", stock_condition=2), USER).pair
     assert (first.is_default, second.is_default, other.is_default) == (True, False, True)
-    assert first.status == PENDING and first.conversion_factor == Decimal(1)
+    assert first.status == APPROVED and first.approved_by == USER and first.conversion_factor == Decimal(1)
 
 
 @pytest.mark.parametrize("dup", ["A-001", "a-001", " A-001 ", "Á-001", "A​-001", "Ａ-００１"])
@@ -134,7 +134,7 @@ def test_factor_max_value_ok(w):
 
 
 # ── Sửa ─────────────────────────────────────────────────────────────────────────
-def test_edit_key_field_of_approved_pair_returns_to_pending_other_fields_keep(w):
+def test_edit_keeps_pair_effective_even_when_key_field_changes(w):
     pair = add_pair(w.db, w.p.cht, w.s.a, "A-001", approve=True)
     pid = pair.id
     r = ws.update_pair(w.db, pid, {"supplier_item_name": "Tên họ", "note": "ghi"}, USER)
@@ -142,7 +142,7 @@ def test_edit_key_field_of_approved_pair_returns_to_pending_other_fields_keep(w)
     for change in ({"supplier_item_code": "A-009"}, {"conversion_factor": "2"}, {"supplier_unit_id": w.u.thung.id}):
         again = add_pair(w.db, w.p.nap, w.s.b, "N-1", approve=True)
         r = ws.update_pair(w.db, again.id, change, USER)
-        assert r.pair.status == PENDING and r.pair.approved_at is None and r.pair.approved_by is None and "chờ duyệt" in r.message
+        assert r.pair.status == APPROVED and r.message == ""
         w.db.delete(r.pair)
         w.db.commit()
 
@@ -220,11 +220,11 @@ def test_stop_note_prefix_and_length_limits(w):
     fails(ws.stop_pair, w.db, short.id, USER)                           # đã ngưng
 
 
-def test_reopen_returns_to_pending_and_checks_product_supplier(w):
+def test_reopen_is_effective_and_checks_product_supplier(w):
     pair = add_pair(w.db, w.p.nap, w.s.a, "N", approve=True)
     ws.stop_pair(w.db, pair.id, USER)
     r = ws.reopen_pair(w.db, pair.id, USER)
-    assert r.pair.status == PENDING and r.pair.approved_at is None and r.pair.is_default is True
+    assert r.pair.status == APPROVED and r.pair.approved_at and r.pair.is_default is True
     fails(ws.reopen_pair, w.db, pair.id, USER)                          # không phải ngưng
     ws.stop_pair(w.db, pair.id, USER)
     w.s.a.is_active = False

@@ -9,6 +9,9 @@ from app.core.database import get_db
 from app.core.response import success
 from app.core.scoping import get_scoped
 
+from app.modules.bom.formula_access import ensure_bom_visible
+from app.modules.bom.model import Bom
+
 from .parent_resolver import SPECS
 from .service import build_history
 
@@ -25,18 +28,21 @@ def get_product_history(
     limit: int = Query(50, ge=1, le=200, description="Số dòng hành động mỗi trang"),
     views: Literal["all", "none", "only"] = Query("all", description="Dòng Xem công thức: all (cả hai), none (bỏ), only (chỉ nó)"),
     db: Session = Depends(get_db),
-    user=Depends(require_any(("product", "read"), ("bom", "read"), ("legal_name", "read"))),
+    user=Depends(require_any(("product_history", "read"), ("bom", "read"), ("legal_name", "read"))),
 ):
     """Lịch sử một mã, một bản định mức hoặc một tên pháp lý: dòng hành động kèm dòng thay đổi của chính bản ghi đó và các dòng con.
 
-    Quyền: `product.read` (mã), `bom.read` (bản định mức), `legal_name.read` (tên pháp lý), theo loại đối tượng. Giá trị dòng định mức chỉ
-    hiện khi người xem có `bom.read`; câu cặp mã nhà cung cấp cần `bom.read` hoặc `supplier.read`; câu pháp lý cần `legal_name.read`.
+    Quyền: `product_history.read` (mã), `bom.read` (bản định mức), `legal_name.read` (tên pháp lý), theo loại đối tượng. Giá trị dòng định mức chỉ
+    hiện khi người xem có `bom.read` và `bom_formula.read`; câu cặp mã nhà cung cấp cần `product_supplier_code.read`; câu pháp lý cần `legal_name.read`.
     Mới nhất trước, phân trang theo `before_id`. Chạm trần 2.000 dòng thay đổi mỗi trang thì `truncated = true`. Bản ghi không có (kể cả đã
     xóa hẳn) là 404.
     """
     spec = SPECS[obj]
     if not user_has_permission(db, user, spec.perm_entity, "read"):
         raise HTTPException(403, f"Không có quyền xem lịch sử của {_LABEL[obj]}")
-    if get_scoped(db, spec.model, spec.perm_entity, object_id, user, get_perm_profile(db, user), "read") is None:
+    row = get_scoped(db, spec.model, spec.perm_entity, object_id, user, get_perm_profile(db, user), "read")
+    if row is None:
         raise HTTPException(404, "Không tìm thấy bản ghi")
+    if isinstance(row, Bom):
+        ensure_bom_visible(db, user, row)
     return success(build_history(db, user, spec, object_id, before_id=before_id, limit=limit, views=views))

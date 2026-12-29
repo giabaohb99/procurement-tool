@@ -2,6 +2,7 @@
 trần dòng thay đổi, số truy vấn cố định — (S) SQLite. Dữ liệu GIẢ (mã số 9)."""
 import uuid
 
+from quyen_tab_san_pham_cr927 import grant_with_tabs
 import pytest
 from sqlalchemy import event
 
@@ -52,8 +53,7 @@ def bom_world(fk_db, world):  # noqa: F811
 
 
 def _grant(world, key, **ents):
-    for ent, acts in ents.items():
-        world.grant(key, ent, "all", actions=acts)
+    grant_with_tabs(world, key, **ents)
 
 
 # ── Bản định mức ────────────────────────────────────────────────────────────────
@@ -118,7 +118,7 @@ def test_formula_values_hidden_without_bom_read_but_history_route_needs_it(bom_w
     ch = _get(client_as(world.actor("a1")), object="bom", id=bom.id)["items"][0]["changes"]
     assert {c["after_value"] for c in ch if c["op"] == CHANGE_OP_UPDATE} == {"4"}
     assert client_as(world.actor("a2")).get(URL, params={"object": "bom", "id": bom.id}).status_code == 403
-    world.grant("a2", "bom", "all", actions=("read",))
+    grant_with_tabs(world, "a2", bom=("read",))
     assert client_as(world.actor("a2")).get(URL, params={"object": "bom", "id": bom.id}).status_code == 200
 
 

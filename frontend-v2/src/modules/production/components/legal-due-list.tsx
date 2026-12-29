@@ -25,7 +25,7 @@ const COLUMNS: DataTableColumn<LegalExpiringItem>[] = [
     cell: (r) => (
       <div>
         <div className="font-medium">{r.legal_name}</div>
-        <div className="text-xs text-muted-foreground">Hồ sơ số {r.record_no}</div>
+        <div className="text-xs text-muted-foreground">{r.legal_name_code}</div>
       </div>
     ),
   },

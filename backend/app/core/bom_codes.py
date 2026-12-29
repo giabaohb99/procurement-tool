@@ -1,4 +1,4 @@
-"""Năm bộ mã định mức của phần Sản phẩm (duoc-CR-814, tệp 01 mục 5).
+"""Các bộ mã định mức của phần Sản phẩm (duoc-CR-814, tệp 01 mục 5; khoản hao hụt ở duoc-CR-924).
 
 R2/QĐ-11: cột trạng thái là SMALLINT + IntEnum, API trả số kèm nhãn. Số đã cấp giữ nguyên nghĩa mãi mãi, không tái dùng.
 Thuần stdlib để `scripts/gen_status_ts.py` nạp được. `BomLineRole` 1 đến 5 trùng số với `PackagingRole` của định mức bao bì cũ
@@ -13,7 +13,7 @@ class BomStatus(IntEnum):
     """Trạng thái bản định mức, cột `tab_bom.status`. Cột này quyết định bản có đang dùng được không."""
 
     DRAFT = 1
-    PENDING = 2        # chờ duyệt: chưa có đường chuyển ở P4 nhưng mọi luật vẫn hiểu đúng (kế hoạch quyết 3)
+    PENDING = 2        # chờ duyệt: số đã cấp, hiện không đường nào đưa bản vào đây (duoc-CR-929)
     ACTIVE = 3
     RETIRED = 4
 
@@ -58,6 +58,16 @@ class BomSupplier(IntEnum):
     OWN = 1                # bên mình
     CLIENT = 2             # khách
     PROCESSOR = 3          # nơi gia công
+
+
+class BomWasteBasis(IntEnum):
+    """Số lượng của khoản hao hụt tính theo gì, cột `basis` của `tab_waste_set_item` và `tab_bom_waste_item` (duoc-CR-924)."""
+
+    PER_RUN = 1            # một lần cho cả đợt, làm bao nhiêu cũng vậy
+    PER_UNIT = 2           # nhân số lượng thành phẩm
+    PER_CARTON = 3         # nhân số thùng (quy cách thùng của bản), làm tròn lên
+    PER_BOX = 4            # nhân số hộp (quy cách hộp của bản), làm tròn lên
+    PERCENT = 5            # phần trăm của số lượng thành phẩm, 0 đến 100
 
 
 class FormulaViewEndReason(IntEnum):
@@ -106,8 +116,13 @@ BOM_SUPPLIER_LABELS: dict[BomSupplier, str] = {
     BomSupplier.CLIENT: "Khách",
     BomSupplier.PROCESSOR: "Nơi gia công",
 }
-
-
+BOM_WASTE_BASIS_LABELS: dict[BomWasteBasis, str] = {
+    BomWasteBasis.PER_RUN: "Cố định mỗi đợt",
+    BomWasteBasis.PER_UNIT: "Mỗi đơn vị thành phẩm",
+    BomWasteBasis.PER_CARTON: "Mỗi thùng",
+    BomWasteBasis.PER_BOX: "Mỗi hộp",
+    BomWasteBasis.PERCENT: "% số lượng sản xuất",
+}
 FORMULA_VIEW_END_REASON_LABELS: dict[FormulaViewEndReason, str] = {
     FormulaViewEndReason.OPEN: "Đang mở",
     FormulaViewEndReason.CLIENT: "Người xem đóng",
@@ -125,5 +140,6 @@ BOM_PURPOSE_SET = register(CodeSet("bom_purpose", "Mục đích bản định m�
 BOM_LINE_ROLE_SET = register(CodeSet("bom_line_role", "Vai của dòng định mức", _codes(BOM_LINE_ROLE_LABELS)))
 BOM_QTY_BASIS_SET = register(CodeSet("bom_qty_basis", "Cách tính lượng của dòng định mức", _codes(BOM_QTY_BASIS_LABELS)))
 BOM_SUPPLIER_SET = register(CodeSet("bom_supplier", "Bên lo thành phần của dòng định mức", _codes(BOM_SUPPLIER_LABELS)))
+BOM_WASTE_BASIS_SET = register(CodeSet("bom_waste_basis", "Cách tính khoản hao hụt", _codes(BOM_WASTE_BASIS_LABELS)))
 FORMULA_VIEW_END_REASON_SET = register(CodeSet("formula_view_end_reason", "Lý do kết thúc phiên xem công thức",
                                                _codes(FORMULA_VIEW_END_REASON_LABELS)))

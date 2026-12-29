@@ -56,7 +56,7 @@ def _seeded(env):
 
 
 def test_vai_thu_kho_dung_bang_quyen_muc_7_3():
-    from app.seed import ROLE_DESCRIPTIONS, STD_ROLES
+    from app.seed import ROLE_DESCRIPTIONS, STD_ROLES, derive_product_tab_perms
 
     role = STD_ROLES["stock_keeper"]
     assert role["name"] == "Kho sản xuất — Thủ kho"
@@ -68,7 +68,10 @@ def test_vai_thu_kho_dung_bang_quyen_muc_7_3():
     }
     assert {entity: role["perms"][entity] for entity in expected} == expected
     #  Ngoài bảng chỉ còn các khóa seed cấp cho MỌI vai khai sau đó (vòng `setdefault` cuối `seed.py`), như vai *Xem tồn*.
-    assert set(role["perms"]) - set(expected) == set(STD_ROLES["stock_viewer"]["perms"]) - {"stock"}
+    #  Và các khóa tab sản phẩm suy từ `product`, `supplier` (duoc-CR-927), không có công thức.
+    tabs = set(derive_product_tab_perms(role["perms"]))
+    assert "bom_formula" not in tabs
+    assert set(role["perms"]) - set(expected) - tabs == set(STD_ROLES["stock_viewer"]["perms"]) - {"stock"}
     assert ROLE_DESCRIPTIONS["stock_keeper"].startswith("Thủ kho một hay vài kho được gán")
 
 

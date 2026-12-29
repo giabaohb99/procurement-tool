@@ -3,6 +3,7 @@
 Phần tệp đính kèm (F11: `legal_document`, `product_artwork`, `product_certificate`, dọn dây khi xóa giấy / hồ sơ / tên / mã)
 thuộc đợt B, thêm vào tệp này khi làm.
 """
+from quyen_tab_san_pham_cr927 import grant_with_tabs
 from types import SimpleNamespace
 
 import pytest
@@ -30,7 +31,7 @@ def _err(res, code=400):
 @pytest.fixture
 def full(world, client_as):  # noqa: F811
     for entity in ("product", "supplier", "company", "legal_name"):
-        world.grant("a1", entity, "all", actions=("read", "create", "write", "delete"))
+        grant_with_tabs(world, "a1", **{entity: ("read", "create", "write", "delete")})
     return client_as(world.actor("a1"))
 
 
@@ -229,7 +230,7 @@ def test_excel_delete_row_blocked_by_legal_scope_keeps_all_links(fk_db):  # noqa
 
 
 def test_csv_delete_row_with_legal_scope_demotes_instead_of_deleting(fk_db, world, client_as):  # noqa: F811
-    world.grant("a1", "product", "all", actions=("read", "create", "write", "delete", "import"))
+    grant_with_tabs(world, "a1", product=("read", "create", "write", "delete", "import"))
     c = client_as(world.actor("a1"))
     p = _scoped_product(fk_db, "CSCOPE")
     pid = p.id
@@ -318,7 +319,7 @@ def test_deleting_document_record_or_name_removes_scan_links(fk_db, full):  # no
 
 # ── F11: loại tệp, tìm chứng từ cha, đối tượng riêng tư ─────────────────────────
 def test_file_policy_for_the_three_new_kinds():
-    for entity, parent in (("product_artwork", "product"), ("product_certificate", "product"), ("legal_document", "legal_name")):
+    for entity, parent in (("product_artwork", "product_file"), ("product_certificate", "product_file"), ("legal_document", "legal_name")):
         got_parent, exts, max_mb = fr.policy(entity)
         assert (got_parent, max_mb) == (parent, 50)
         assert {"pdf", "png", "jpg", "docx"} <= exts, entity
@@ -363,7 +364,7 @@ def test_attachment_permissions_follow_legal_name_and_product_keys(fk_db, world)
     p = add_product(fk_db, "ATT")
     world.grant("a1", "legal_name", "all", actions=("read",))
     world.grant("a2", "legal_name", "all", actions=("read", "write"))
-    world.grant("a3", "product", "all", actions=("read",))
+    grant_with_tabs(world, "a3", product=("read",))
     ac._check(fk_db, world.actor("a1").user, "legal_document", "read", d.id)
     with pytest.raises(HTTPException) as exc:                                               # chỉ đọc: không gắn / gỡ tệp
         ac._check(fk_db, world.actor("a1").user, "legal_document", "manage", d.id)

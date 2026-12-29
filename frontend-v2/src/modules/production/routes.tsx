@@ -1,4 +1,4 @@
-import { CalendarClock, ClipboardCheck, ClipboardList, Factory, FileText, History, Layers, LayoutDashboard, MapPinCheck, Package, Ruler, Scale, SearchCheck, SlidersHorizontal, Tag, Users } from 'lucide-react'
+import { CalendarClock, ClipboardCheck, ClipboardList, Factory, FileText, History, Layers, LayoutDashboard, MapPinCheck, Package, PackagePlus, Ruler, Scale, SearchCheck, SlidersHorizontal, Tag, Users } from 'lucide-react'
 
 import { Navigate } from 'react-router-dom'
 
@@ -34,7 +34,7 @@ export const productionModule: ErpModule = {
     },
     {
       //  duoc-CR-915 (B07, B09, B16): mục này là cái GÁC `/production/product-reports`. Từng tab gác thêm trong trang và ở máy chủ.
-      //  Đứng ngay dưới *Tổng quan*, ngoài nhóm Danh mục, để vào phân hệ là thấy (người chủ chốt 26/12/2026).
+      //  Đứng ngay dưới *Tổng quan*, ngoài mọi nhóm, để vào phân hệ là thấy (người chủ chốt 26/12/2026).
       label: 'Báo cáo sản phẩm',
       path: appRoutes.production.productReports,
       icon: ClipboardList,
@@ -42,19 +42,15 @@ export const productionModule: ErpModule = {
     },
     //  Yêu cầu / Đơn hàng / Tiến độ sản xuất (thư mục production-order, plan 261225): nhóm menu *Đơn hàng*.
     ...productionOrderNav,
-    {
-      label: 'Nhà cung cấp',
-      path: appRoutes.production.suppliers,
-      icon: Users,
-      entity: 'supplier',
-      group: 'Danh mục',
-    },
+    //  Bốn cụm theo việc người dùng làm (người chủ yêu cầu 28/12/2026): Sản phẩm, Nhà cung cấp, Pháp lý, rồi Danh mục nền ít đụng để cuối.
     {
       label: 'Sản phẩm & Vật tư',
       path: appRoutes.production.products,
       icon: Package,
+      //  Màn *Mã nhà cung cấp* ẩn khỏi menu; mở bằng đường dẫn thì mục này sáng.
+      matchPaths: [appRoutes.production.supplierCodes],
       entity: 'product',
-      group: 'Danh mục',
+      group: 'Sản phẩm',
     },
     {
       //  duoc-CR-915 (B02): mục này là cái GÁC `/production/product-finder` (gác điều hướng mặc định mở).
@@ -62,17 +58,7 @@ export const productionModule: ErpModule = {
       path: appRoutes.production.productFinder,
       icon: SearchCheck,
       entity: 'product',
-      group: 'Danh mục',
-    },
-    {
-      //  Mã nhà cung cấp (duoc-CR-824, B13) gộp màn Duyệt của CR-817. Mục menu là cái GÁC `/production/supplier-codes` và đường cũ `/pending`
-      //  (gác điều hướng mặc định mở, khớp tiền tố): thiếu cả `bom.read` lẫn `supplier.read` thì không có mục và gõ thẳng bị chặn.
-      //  Nút Duyệt trong màn vẫn gác `product.approve` riêng.
-      label: 'Mã nhà cung cấp',
-      path: appRoutes.production.supplierCodes,
-      icon: ClipboardCheck,
-      entities: ['bom', 'supplier'],
-      group: 'Danh mục',
+      group: 'Sản phẩm',
     },
     {
       //  Mục *Định mức* (duoc-CR-824, đợt 2, B05) cũng là cái GÁC `/production/boms` và `/production/boms/:id` (gác điều hướng mặc định
@@ -81,7 +67,41 @@ export const productionModule: ErpModule = {
       path: appRoutes.production.boms,
       icon: Layers,
       entity: 'bom',
-      group: 'Danh mục',
+      group: 'Sản phẩm',
+    },
+    {
+      //  duoc-CR-915 (B15): mục này là cái GÁC `/production/product-logs`, đứng cuối nhóm Sản phẩm. Máy chủ trả dòng của đối tượng nào người xem đọc được.
+      label: 'Nhật ký sản phẩm',
+      path: appRoutes.production.productLogs,
+      icon: History,
+      entities: ['product_history', 'product', 'bom', 'legal_name'],
+      group: 'Sản phẩm',
+    },
+    {
+      label: 'Nhà cung cấp',
+      path: appRoutes.production.suppliers,
+      icon: Users,
+      entity: 'supplier',
+      group: 'Nhà cung cấp',
+    },
+    {
+      //  Mã nhà cung cấp (duoc-CR-824, B13) gộp màn Duyệt của CR-817. Mục menu là cái GÁC `/production/supplier-codes` và đường cũ `/pending`
+      //  (gác điều hướng mặc định mở, khớp tiền tố): thiếu `product_supplier_code.read` thì không có mục và gõ thẳng bị chặn.
+      //  Nút Duyệt trong màn vẫn gác `product_supplier_code.approve` riêng.
+      label: 'Mã nhà cung cấp',
+      path: appRoutes.production.supplierCodes,
+      icon: ClipboardCheck,
+      entity: 'product_supplier_code',
+      //  Ẩn khỏi menu (người chủ yêu cầu 28/12/2026); giữ mục khai báo vì nó gác quyền của đường này.
+      hidden: true,
+      group: 'Nhà cung cấp',
+    },
+    {
+      label: 'Hợp đồng',
+      path: appRoutes.production.contracts,
+      icon: FileText,
+      entity: 'contract',
+      group: 'Nhà cung cấp',
     },
     {
       //  duoc-CR-824 (đợt 1c): mục này là cái GÁC `/production/legal-names` và `/:id` (gác điều hướng mặc định mở): thiếu `legal_name.read` thì không có mục và gõ thẳng bị chặn.
@@ -89,7 +109,7 @@ export const productionModule: ErpModule = {
       path: appRoutes.production.legalNames,
       icon: Scale,
       entity: 'legal_name',
-      group: 'Danh mục',
+      group: 'Pháp lý',
     },
     {
       //  duoc-CR-824 (đợt 2b, B12): tra cứu chỉ đọc; vào được khi có một trong hai quyền (khớp cổng `require_any` của máy chủ).
@@ -97,28 +117,21 @@ export const productionModule: ErpModule = {
       path: appRoutes.production.allowedProcessors,
       icon: MapPinCheck,
       entities: ['bom', 'legal_name'],
-      group: 'Danh mục',
+      group: 'Pháp lý',
     },
     {
-      label: 'Đơn vị tính',
-      path: appRoutes.production.units,
-      icon: Ruler,
-      entity: 'unit',
-      group: 'Danh mục',
+      //  bao-CR-818: phòng Sản xuất (giấy phép) hoặc người đọc hợp đồng đều xem được; máy chủ trả phần nào theo quyền nấy.
+      label: 'Hạn giấy tờ nơi gia công',
+      path: appRoutes.production.processorDocuments,
+      icon: CalendarClock,
+      entities: ['supplier_license', 'contract'],
+      group: 'Pháp lý',
     },
     {
       label: 'Phân loại hàng',
       path: appRoutes.production.itemGroups,
       icon: Layers,
       entity: 'item_group',
-      group: 'Danh mục',
-    },
-    {
-      //  duoc-CR-915: mục này là cái GÁC `/production/product-brands` và `/:id`. Khác danh mục Bộ phận đặt hàng của Thu mua.
-      label: 'Thương hiệu hàng hóa',
-      path: appRoutes.production.productBrands,
-      icon: Tag,
-      entity: 'product',
       group: 'Danh mục',
     },
     {
@@ -130,26 +143,26 @@ export const productionModule: ErpModule = {
       group: 'Danh mục',
     },
     {
-      label: 'Hợp đồng',
-      path: appRoutes.production.contracts,
-      icon: FileText,
-      entity: 'contract',
+      //  duoc-CR-915: mục này là cái GÁC `/production/product-brands` và `/:id`. Khác danh mục Bộ phận đặt hàng của Thu mua.
+      label: 'Thương hiệu hàng hóa',
+      path: appRoutes.production.productBrands,
+      icon: Tag,
+      entity: 'product',
       group: 'Danh mục',
     },
     {
-      //  bao-CR-818: phòng Sản xuất (giấy phép) hoặc người đọc hợp đồng đều xem được; máy chủ trả phần nào theo quyền nấy.
-      label: 'Hạn giấy tờ nơi gia công',
-      path: appRoutes.production.processorDocuments,
-      icon: CalendarClock,
-      entities: ['supplier_license', 'contract'],
+      label: 'Đơn vị tính',
+      path: appRoutes.production.units,
+      icon: Ruler,
+      entity: 'unit',
       group: 'Danh mục',
     },
     {
-      //  duoc-CR-915 (B15): mục này là cái GÁC `/production/product-logs`, đứng cuối nhóm. Máy chủ trả dòng của đối tượng nào người xem đọc được.
-      label: 'Nhật ký sản phẩm',
-      path: appRoutes.production.productLogs,
-      icon: History,
-      entities: ['product', 'bom', 'legal_name'],
+      //  duoc-CR-924: mục này là cái GÁC `/production/waste-sets` và `/:id`. Sửa cần thêm `bom.write` (gác ở từng nút).
+      label: 'Bộ hao hụt',
+      path: appRoutes.production.wasteSets,
+      icon: PackagePlus,
+      entity: 'bom',
       group: 'Danh mục',
     },
   ],
@@ -299,6 +312,18 @@ export const productionModule: ErpModule = {
       path: `${appRoutes.production.productBrands}/:id`,
       lazy: async () => ({
         Component: (await import('./pages/product-brand-detail-page')).ProductBrandDetailPage,
+      }),
+    },
+    {
+      path: appRoutes.production.wasteSets,
+      lazy: async () => ({
+        Component: (await import('./pages/waste-set-list-page')).WasteSetListPage,
+      }),
+    },
+    {
+      path: `${appRoutes.production.wasteSets}/:id`,
+      lazy: async () => ({
+        Component: (await import('./pages/waste-set-detail-page')).WasteSetDetailPage,
       }),
     },
     {

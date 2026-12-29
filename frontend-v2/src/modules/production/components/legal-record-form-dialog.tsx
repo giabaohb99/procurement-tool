@@ -23,7 +23,7 @@ const URL_PATTERN = /^https?:\/\//i
 
 interface LegalRecordFormDialogProps {
   nameId: number
-  /** Có `record` là SỬA hồ sơ đó; không có là THÊM hồ sơ (số hồ sơ tự tăng). */
+  /** Có `record` là SỬA hồ sơ đó; không có là THÊM hồ sơ. */
   record?: LegalRecord
   /** Câu dưới tiêu đề khi mở từ nơi khác trang của tên (vd trang mã); không có thì dùng câu mặc định. */
   description?: string
@@ -88,7 +88,7 @@ export function LegalRecordFormDialog({ nameId, record, description, onClose }: 
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className={LEGAL_DIALOG_CONTENT}>
         <DialogHeader className={LEGAL_DIALOG_HEADER}>
-          <DialogTitle>{record ? `Sửa hồ sơ số ${record.record_no}` : 'Thêm hồ sơ'}</DialogTitle>
+          <DialogTitle>{record ? 'Sửa hồ sơ' : 'Thêm hồ sơ'}</DialogTitle>
           <DialogDescription>{description ?? (record ? 'Các bên, nơi dùng được và giấy tờ sửa ở thẻ hồ sơ.' : 'Các bên, nơi dùng được và giấy tờ thêm sau khi lưu.')}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">

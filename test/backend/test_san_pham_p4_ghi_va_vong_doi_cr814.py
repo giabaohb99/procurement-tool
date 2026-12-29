@@ -93,10 +93,9 @@ def test_processor_must_be_processor_and_active(w):
 def test_header_edit_locks_by_status(w):
     db, u, p = w
     bom = make_bom(db, p.hh, [line(p.cht, "1", u.cai, CONTAINER)], base_unit=u.chai, carton=20)
-    msg = fails(hs.update_header, db, bom.id, {"carton_qty": 24}, USER)
-    assert "quy cách thùng" in msg                                             # nêu tên cột
-    assert hs.update_header(db, bom.id, {"carton_qty": 20, "note": "ghi chú"}, USER).note == "ghi chú"   # gửi lại giá trị cũ thì qua
-    assert hs.update_header(db, bom.id, {"valid_to": date(2030, 1, 1)}, USER).valid_to == date(2030, 1, 1)
+    for patch in ({"carton_qty": 24}, {"note": "x"}, {"valid_to": date(2030, 1, 1)}):                    # duoc-CR-929: khóa hẳn
+        assert "lập bản sửa" in fails(hs.update_header, db, bom.id, patch, USER)
+    assert hs.update_header(db, bom.id, {"carton_qty": 20}, USER).id == bom.id                              # gửi lại giá trị cũ thì qua
     ls.retire_bom(db, bom.id, "ngưng", USER)
     fails(hs.update_header, db, bom.id, {"valid_to": date(2031, 1, 1)}, USER)
     assert hs.update_header(db, bom.id, {"note": "sau"}, USER).note == "sau"
@@ -216,7 +215,9 @@ def test_save_lines_query_count_is_flat(w):
 def test_active_bom_lines_are_locked(w):
     db, u, p = w
     bom = make_bom(db, p.hh, [line(p.cht, "1", u.cai, CONTAINER)], base_unit=u.chai)
-    assert "bản thay" in fails(lns.save_lines, db, bom.id, [line(p.cht, "2", u.cai, CONTAINER)], USER)
+    with pytest.raises(HTTPException) as err:
+        lns.save_lines(db, bom.id, [line(p.cht, "2", u.cai, CONTAINER)], USER)
+    assert err.value.status_code == 400 and "lập bản sửa" in err.value.detail
 
 
 # ── Vòng đời ────────────────────────────────────────────────────────────────────
@@ -238,7 +239,7 @@ def test_revise_copies_lines_returns_same_open_draft_and_refuses_others(w):
     assert "hết hiệu lực" in fails(ls.revise_bom, db, v1.id, USER)
 
 
-def test_activate_replacement_moves_default_flag_even_with_lower_id(w):
+def test_set_default_moves_flag_even_with_lower_id(w):
     """Bản mới có id NHỎ hơn bản cũ: SQLAlchemy xếp UPDATE theo khóa chính, không được vấp `uq_tab_bom_default`."""
     db, u, p = w
     low = header(db, p.hh)                                   # id nhỏ nhất: nháp, bản này sẽ thay bản kia
@@ -248,7 +249,10 @@ def test_activate_replacement_moves_default_flag_even_with_lower_id(w):
     assert low.id < old.id and old.is_default
     ls.activate_bom(db, low.id, USER)
     db.refresh(old)
-    assert (old.status, old.is_default, low.status, low.is_default) == (4, False, 3, True)
+    assert (old.status, old.is_default, low.status, low.is_default) == (3, True, 3, False)
+    ls.set_default_bom(db, low.id, USER)
+    db.refresh(old)
+    assert (old.status, old.is_default, low.status, low.is_default) == (3, False, 3, True)
 
 
 def test_default_set_semantics_and_two_places(w):

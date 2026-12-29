@@ -37,7 +37,7 @@ def test_rows_become_names_records_parties_documents_and_scope_then_second_run_a
             _row(4, "Tên A", "S-2"), _row(5, "Đồng giả"), _row(6, "Dong giả", "R-2")]
     procs = {"noi gia cong gia": {"id": sup, "is_processor": True, "is_internal": False}}
     run = _load(db, rows, d, procs)
-    assert (_count(db, LegalName), _count(db, LegalRecord)) == (2, 4)           # hai cách viết đ / d gộp một tên
+    assert (_count(db, LegalName), _count(db, LegalRecord)) == (4, 4)           # mỗi hồ sơ một pháp lý, trùng tên thì khác mã (duoc-CR-919)
     assert (_count(db, LegalRecordParty), _count(db, LegalDocument), _count(db, LegalRecordScope)) == (2, 4, 1)   # mỗi hồ sơ có số giấy đăng ký
     doc = db.execute(select(LegalDocument).where(LegalDocument.is_perpetual.is_(True))).scalars().one()
     assert doc.doc_no == "S-1" and doc.valid_to is None

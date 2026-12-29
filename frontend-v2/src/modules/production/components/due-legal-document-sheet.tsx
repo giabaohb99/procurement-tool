@@ -31,7 +31,7 @@ export function DueLegalDocumentSheet({ row, backTo, onClose }: { row: LegalExpi
           </div>
           <dl className="divide-y">
             <DetailSheetRow label="Tên pháp lý">{row.legal_name}</DetailSheetRow>
-            <DetailSheetRow label="Hồ sơ số">{row.record_no}</DetailSheetRow>
+            <DetailSheetRow label="Mã pháp lý">{row.legal_name_code}</DetailSheetRow>
             <DetailSheetRow label="Số giấy">{row.doc_no}</DetailSheetRow>
             <DetailSheetRow label="Ngày hết hạn">{formatDate(row.valid_to ?? '')}</DetailSheetRow>
             {row.is_renewing && <DetailSheetRow label="Ghi chú gia hạn">{row.renewal_note || 'Đang gia hạn'}</DetailSheetRow>}

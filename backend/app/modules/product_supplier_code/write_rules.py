@@ -27,7 +27,7 @@ from .unit_factor import auto_factor, check_factor_range
 CREATE_FIELDS = frozenset({"product_id", "supplier_id", "supplier_item_code", "supplier_item_name", "supplier_unit_id",
                            "conversion_factor", "stock_condition", "note"})
 EDIT_FIELDS = CREATE_FIELDS - {"product_id", "supplier_id", "stock_condition"}
-KEY_FIELDS = frozenset({"supplier_item_code", "supplier_unit_id", "conversion_factor"})   # đổi thì cặp đã duyệt về chờ duyệt
+KEY_FIELDS = frozenset({"supplier_item_code", "supplier_unit_id", "conversion_factor"})   # đổi thì kiểm lại trùng mã; cặp ngưng không sửa được
 NOT_FOUND = "Không tìm thấy cặp mã nhà cung cấp"
 MAX_CODE, MAX_NAME, MAX_NOTE = 100, 255, 500
 
@@ -142,7 +142,7 @@ def find_duplicate(rows: list[Pair], code: str, exclude_id: int | None = None) -
 
 
 def promote_next_default(db: Session, product_id: int, supplier_id: int, condition: int) -> Pair | None:
-    """Bộ chưa có mặc định thì cặp chưa ngưng kế tiếp nhận cờ: ưu tiên ĐÃ DUYỆT, rồi chờ duyệt, mỗi nhóm `id` nhỏ nhất (quyết 8).
+    """Bộ chưa có mặc định thì cặp chưa ngưng kế tiếp nhận cờ: ưu tiên ĐANG HIỆU LỰC, rồi chờ duyệt, mỗi nhóm `id` nhỏ nhất (quyết 8).
 
     Gọi SAU khi dòng cũ đã mất cờ và đã `flush` (SQLAlchemy xếp `UPDATE` theo khóa chính trong một lần đẩy nên đổi hai cờ trong
     một lần sẽ vấp khóa duy nhất, bẫy của P4). Trả cặp nhận cờ, hoặc `None` khi bộ đã có mặc định / hết cặp chưa ngưng.

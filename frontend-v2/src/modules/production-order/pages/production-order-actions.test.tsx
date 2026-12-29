@@ -104,14 +104,13 @@ describe('M12 hộp thoại của chi tiết đơn (dữ liệu mẫu)', () => {
     const long = 'x'.repeat(600)
     const target = getMockDb().orders.find((o) => o.receipts.some((r) => !r.is_cancelled && r.kind !== 5) && !o.closed && !o.manual)!
     const { user } = openPage(target.id)
-    await user.click(await screen.findByRole('button', { name: 'Đổi trạng thái' }))
+    await user.click(await screen.findByRole('button', { name: /^Đổi trạng thái, đang là/ }))
     let dialog = await screen.findByRole('dialog')
-    await user.click(within(dialog).getByRole('combobox', { name: 'Trạng thái mới' }))
-    await user.click(await screen.findByRole('option', { name: 'Kiểm tra nhãn' }))
+    await user.click(await within(dialog).findByRole('radio', { name: /^Kiểm tra nhãn/ }))
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: long } })
-    await user.click(within(dialog).getByRole('button', { name: 'Ghi' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu' }))
     expect(await within(dialog).findByText('Lý do tối đa 500 ký tự')).toBeInTheDocument()
-    await user.click(within(dialog).getByRole('button', { name: 'Bỏ qua' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Đóng' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
     await user.click(screen.getByRole('button', { name: 'Đóng đơn' }))
@@ -120,13 +119,6 @@ describe('M12 hộp thoại của chi tiết đơn (dữ liệu mẫu)', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Ghi' }))
     expect(await within(dialog).findByText('Lý do tối đa 500 ký tự')).toBeInTheDocument()
     expect(order(target.id).closed).toBe(false)
-  })
-
-  it('nút chính Gửi duyệt đứng cuối hàng nút, sau Đổi trạng thái', async () => {
-    openPage(50)
-    const submit = await screen.findByRole('button', { name: 'Gửi duyệt' })
-    const status = screen.getByRole('button', { name: 'Đổi trạng thái' })
-    expect(status.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('tách sang đơn nháp có sẵn cùng công ty, cùng nơi gia công', async () => {
@@ -150,46 +142,86 @@ describe('M12 hộp thoại của chi tiết đơn (dữ liệu mẫu)', () => {
     expect(button.parentElement).toHaveAttribute('title', 'Đơn chỉ có một dòng')
   })
 
-  it('Đổi trạng thái: lý do bắt buộc báo tại ô, Hủy đơn chỉ Quản lý, Hoàn thành không chọn tay; ghi rồi Trả về tự động', async () => {
-    const { user } = openPage(43)
-    await user.click(await screen.findByRole('button', { name: 'Đổi trạng thái' }))
+  /** Hộp Đổi trạng thái mở bằng nhãn trạng thái cạnh số đơn, không còn nút riêng (plan điều 70). */
+  const openStatus = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole('button', { name: /^Đổi trạng thái, đang là/ }))
     const dialog = await screen.findByRole('dialog')
-    expect(dialog).toHaveTextContent('Luật tự động lúc này cho ra: Chưa gửi đơn')
-    expect(within(dialog).queryByRole('button', { name: 'Trả về tự động' })).toBeNull()
+    await within(dialog).findByRole('radio', { name: /^Để máy tự đặt/ })
+    return dialog
+  }
 
-    await user.click(within(dialog).getByRole('combobox', { name: 'Trạng thái mới' }))
-    expect(await screen.findByRole('option', { name: /Hủy đơn \(chỉ Quản lý sản xuất\)/ })).toHaveAttribute('aria-disabled', 'true')
-    expect(screen.getByRole('option', { name: /Hoàn thành \(đi qua Đóng đơn\)/ })).toHaveAttribute('aria-disabled', 'true')
-    await user.click(screen.getByRole('option', { name: 'Kiểm tra nhãn' }))
+  it('Để máy tự đặt đứng đầu, ghi máy đang tính ra gì; chưa đổi thì Lưu tắt; chỉ hiện trạng thái hợp, Xem thêm hiện hết', async () => {
+    const { user } = openPage(43)
+    const dialog = await openStatus(user)
+    const radios = within(dialog).getAllByRole('radio')
+    expect(radios[0]).toHaveTextContent('Theo tiến độ hiện tại là: Chưa gửi đơn')
+    expect(radios[0]).toHaveAttribute('aria-checked', 'true')
+    expect(within(dialog).getByRole('button', { name: 'Lưu' })).toBeDisabled()
+    //  Không có quyền hủy thì không thấy nút Hủy đơn; Hoàn thành không nằm trong danh sách.
+    expect(within(dialog).queryByRole('button', { name: 'Hủy đơn' })).toBeNull()
+    expect(within(dialog).queryByRole('radio', { name: /Hoàn thành/ })).toBeNull()
 
-    await user.click(within(dialog).getByRole('button', { name: 'Ghi' }))
-    expect(within(dialog).getByText('Cần ghi lý do')).toBeInTheDocument()
-    await user.type(within(dialog).getByRole('textbox'), 'NCC báo chờ kiểm nhãn')
-    await user.click(within(dialog).getByRole('button', { name: 'Ghi' }))
-    await waitFor(() => expect(order(43).manual?.status).toBe(130))
-    expect(toasts.info).toHaveBeenCalledWith('Trạng thái đơn: Kiểm tra nhãn')
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(await screen.findByText(/^Trạng thái đặt tay/)).toHaveTextContent('NCC báo chờ kiểm nhãn')
-
-    //  Nút Trả về tự động ngay trong dải đặt tay (M7-05).
-    await user.click(screen.getByRole('button', { name: /^Trả về tự động/ }))
-    await waitFor(() => expect(order(43).manual).toBeNull())
-    await waitFor(() => expect(screen.queryByText(/^Trạng thái đặt tay/)).toBeNull())
+    expect(within(dialog).queryByRole('radio', { name: /^Đủ điều kiện giao hàng/ })).toBeNull()
+    await user.click(within(dialog).getByRole('button', { name: /^Xem thêm \d+ trạng thái/ }))
+    expect(within(dialog).getByRole('radio', { name: /^Đủ điều kiện giao hàng/ })).toBeInTheDocument()
   })
 
-  it('Quản lý sản xuất hủy đơn đã nhận hàng: thấy nhắc số đã nhận vẫn tính, máy chủ cảnh báo has_receipts', async () => {
+  it('Tạm ngưng bắt buộc lý do; Kiểm tra nhãn thì không; đặt rồi thì dải ghi ai đặt và có nút Để máy tự đặt lại', async () => {
+    const { user } = openPage(43)
+    const dialog = await openStatus(user)
+    await user.click(within(dialog).getByRole('radio', { name: /^Tạm ngưng/ }))
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu' }))
+    expect(within(dialog).getByText('Cần ghi lý do')).toBeInTheDocument()
+    expect(order(43).manual).toBeNull()
+
+    await user.click(within(dialog).getByRole('radio', { name: /^Kiểm tra nhãn/ }))
+    expect(within(dialog).queryByText('Cần ghi lý do')).toBeNull()
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu' }))
+    await waitFor(() => expect(order(43).manual?.status).toBe(130))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    expect(await screen.findByText(/^Trạng thái do .* đặt/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Để máy tự đặt lại' }))
+    await waitFor(() => expect(order(43).manual).toBeNull())
+  })
+
+  it('tiến độ sang bước khác sau khi đặt tay: dải nhắc đơn đã sang bước nào, máy không tự đè', async () => {
+    order(43).manual = { status: 130, reason: '', by_name: 'Người A', at: '2026-12-20', auto: 60 }
+    openPage(43)
+    expect(await screen.findByText(/Đơn đã sang bước Chưa gửi đơn/)).toBeInTheDocument()
+    expect(order(43).manual?.status).toBe(130)
+  })
+
+  it('Quản lý sản xuất hủy đơn đã nhận hàng: nút đỏ riêng, bắt buộc lý do, nhắc số đã nhận vẫn tính', async () => {
     MOCK_VIEWER.canCancel = true
-    const target = getMockDb().orders.find((o) => o.receipts.some((r) => !r.is_cancelled) && !o.closed && !o.manual)!
+    const target = getMockDb().orders.find((o) => o.receipts.some((r) => !r.is_cancelled && r.kind === 4) && !o.closed && !o.manual)!
     const { user } = openPage(target.id)
-    await user.click(await screen.findByRole('button', { name: 'Đổi trạng thái' }))
-    const dialog = await screen.findByRole('dialog')
-    await user.click(within(dialog).getByRole('combobox', { name: 'Trạng thái mới' }))
-    await user.click(await screen.findByRole('option', { name: 'Hủy đơn' }))
-    expect(within(dialog).getByText(/số đã nhận vẫn tính cho yêu cầu/)).toBeInTheDocument()
+    await user.click(within(await openStatus(user)).getByRole('button', { name: 'Hủy đơn' }))
+    const dialog = await screen.findByRole('dialog', { name: /^Hủy đơn/ })
+    expect(dialog).toHaveTextContent(/số đã nhận vẫn tính cho yêu cầu/)
+    await user.click(within(dialog).getByRole('button', { name: 'Hủy đơn' }))
+    expect(within(dialog).getByText('Cần ghi lý do')).toBeInTheDocument()
     await user.type(within(dialog).getByRole('textbox'), 'Khách hủy hàng')
-    await user.click(within(dialog).getByRole('button', { name: 'Ghi' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Hủy đơn' }))
     await waitFor(() => expect(order(target.id).manual?.status).toBe(180))
     expect(toasts.warning).toHaveBeenCalledWith(expect.stringMatching(/số đã nhận vẫn tính/))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('Người phụ trách: Quản lý đổi được và lưu ngay, kể cả đơn nháp đang gõ dở; người khác chỉ xem', async () => {
+    MOCK_VIEWER.canCancel = true
+    const { user } = openPage(50)
+    const before = order(50).owner_id
+    await user.click(await screen.findByRole('combobox', { name: 'Người phụ trách' }))
+    const other = getMockDb().users.find((u) => (u.id === 2 || u.id === 3) && u.id !== before)!
+    await user.click((await screen.findAllByRole('button', { name: new RegExp(other.name) })).at(-1)!)
+    await waitFor(() => expect(order(50).owner_id).toBe(other.id))
+  })
+
+  it('Chuyên viên không có ô đổi Người phụ trách', async () => {
+    openPage(50)
+    await screen.findByText('Người phụ trách')
+    expect(screen.queryByRole('combobox', { name: 'Người phụ trách' })).toBeNull()
   })
 
   it('Đóng đơn nhận thiếu hỏi lý do (báo tại ô), ghi xong đơn Hoàn thành; Quản lý mở lại được', async () => {

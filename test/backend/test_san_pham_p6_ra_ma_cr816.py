@@ -4,6 +4,7 @@ import re
 from datetime import timedelta
 from pathlib import Path
 
+from quyen_tab_san_pham_cr927 import grant_with_tabs
 import pytest
 
 from app.core import app_settings
@@ -138,8 +139,7 @@ def test_allowed_processors_use_the_configured_warn_days_like_the_card(fk_db, wo
 
 
 def _world_actor(world, key, **ents):
-    for ent, acts in ents.items():
-        world.grant(key, ent, "all", actions=acts)
+    grant_with_tabs(world, key, **ents)
     return world.actor(key)
 
 

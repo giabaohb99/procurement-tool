@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 from app.core import bom_codes as bc
 from app.modules.product.model import Product
 
-from .explode_types import (MAX_DEPTH, MAX_INPUT_QTY, MAX_NODES_PER_TIER, MAX_OUTPUT_LINES, ExplodedLine, ExplodeResult)
+from .explode_types import (MAX_DEPTH, MAX_INPUT_QTY, MAX_NODES_PER_TIER, MAX_OUTPUT_LINES, WARN_TEXT, ExplodedLine, ExplodeResult)
 from .model import Bom, BomLine
 from .pick import _COLS, BomRow, load_bom_rows, row_from, select_bom
 from .quantity_math import (BomExplodeError, BomOverflow, BomTooDeep, BomTooLarge, UnitInfo, convert, guard,
@@ -33,16 +33,6 @@ from .quantity_math import (BomExplodeError, BomOverflow, BomTooDeep, BomTooLarg
 
 HUNDRED = Decimal(100)
 _INHERITING = (bc.BomSupplier.CLIENT, bc.BomSupplier.PROCESSOR)
-_WARN_TEXT = {
-    "pack_qty_zero": "Dòng theo thùng / hộp nhưng quy cách bằng 0, dòng không ra lượng",
-    "unit_category_mismatch": "Đơn vị của dòng khác nhóm đơn vị tồn của thành phần, giữ đơn vị của dòng",
-    "missing_density": "Thiếu tỷ trọng để đổi thể tích sang khối lượng, giữ đơn vị của dòng",
-    "unit_no_factor": "Đơn vị chưa có hệ số quy đổi, giữ đơn vị của dòng",
-    "component_no_stock_unit": "Thành phần chưa có đơn vị tồn, giữ đơn vị của dòng",
-    "product_no_stock_unit": "Mã được làm ra chưa có đơn vị tồn, dùng nguyên lượng cần làm",
-    "unit_missing": "Dòng chưa có đơn vị để đổi, giữ nguyên lượng",
-    "pinned_bom_retired": "Bản ghim đã hết hiệu lực và chuỗi thay thế bị đứt, đã chọn theo bản mặc định",
-}
 
 
 class _Node:
@@ -65,7 +55,7 @@ class _Collector:
         key = (code, product_code, bom_id)
         if key not in self._seen:
             self._seen.add(key)
-            self.result.warnings.append({"code": code, "message": _WARN_TEXT.get(code, code), "product_code": product_code})
+            self.result.warnings.append({"code": code, "message": WARN_TEXT.get(code, code), "product_code": product_code})
 
 
 def _load_root(db: Session, bom_id: int, units: dict[int, UnitInfo]):
@@ -89,9 +79,8 @@ def _tier_lines(db: Session, bom_ids: list[int]) -> dict[int, list]:
     return out
 
 
-def _line_amount(node: _Node, line, q_base: Decimal) -> Decimal | None:
-    """Bước 2 đến 4. Trả None khi quy cách thùng / hộp bằng 0."""
-    factor = HUNDRED + (Decimal(line.loss_pct) if line.loss_pct is not None else Decimal(0))
+def _line_amount(node: _Node, line, q_base: Decimal, factor: Decimal) -> Decimal | None:
+    """Bước 2 đến 4, `factor` = 100 + hao hụt. Trả None khi quy cách thùng / hộp bằng 0."""
     qty = Decimal(line.qty)
     if line.qty_basis == bc.BomQtyBasis.PER_OUTPUT:
         return guard(q_base * qty * factor / (Decimal(node.row.base_qty) * HUNDRED))
@@ -114,7 +103,8 @@ def _process_node(node: _Node, lines: list, rows_by_product: dict, units: dict, 
     for idx, line in enumerate(lines):
         if line.qty is None:
             continue
-        amount = _line_amount(node, line, q_base)
+        factor = HUNDRED + Decimal(line.loss_pct or 0)
+        amount = _line_amount(node, line, q_base, factor)
         label = line.ccode or line.component_text
         if amount is None:
             col.warn("pack_qty_zero", label, node.row.id)
@@ -140,8 +130,9 @@ def _process_node(node: _Node, lines: list, rows_by_product: dict, units: dict, 
             key = (line.component_id, line.supplied_by, out_unit.id if out_unit else None, pick.bom_id if pick else None)   # hai dòng ghim hai bản khác nhau là hai dòng
         entry = agg.get(key)
         if entry is None:
-            entry = agg[key] = {"line": line, "sum": Decimal(0), "roles": [], "unit": out_unit, "pick": pick, "warn": []}
+            entry = agg[key] = {"line": line, "sum": Decimal(0), "net": Decimal(0), "roles": [], "unit": out_unit, "pick": pick, "warn": []}
         entry["sum"] = guard(entry["sum"] + amount)
+        entry["net"] += amount * HUNDRED / factor
         if int(line.line_role) not in entry["roles"]:
             entry["roles"].append(int(line.line_role))
         entry["warn"].extend(w for w in entry_warn if w not in entry["warn"])
@@ -155,6 +146,8 @@ def _process_node(node: _Node, lines: list, rows_by_product: dict, units: dict, 
             line_roles=entry["roles"], supplied_by=int(line.supplied_by), qty=qty, unit_id=unit.id if unit else None,
             unit_name=unit.name if unit else "", is_stock_item=bool(line.cstock) if line.component_id else False,
             child_bom_id=pick.bom_id if pick else None, effective_supplied_by=eff, warnings=entry["warn"]))
+        col.result.net_qtys.append(round_quantity(entry["net"], unit))
+        col.result.loss_pcts.append(entry["sum"] * HUNDRED / entry["net"] - HUNDRED if entry["net"] else Decimal(0))
         if len(col.result.lines) > MAX_OUTPUT_LINES:
             raise BomTooLarge("Định mức quá lớn để bung")
         if pick is not None and pick.row is not None and not last:

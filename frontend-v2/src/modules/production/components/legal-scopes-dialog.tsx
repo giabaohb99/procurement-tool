@@ -88,7 +88,7 @@ export function LegalScopesDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="gap-0 rounded-xl p-0 sm:max-w-3xl">
         <DialogHeader className="gap-1.5 border-b px-4 py-4 pr-12 text-left sm:px-6 sm:pr-12">
-          <DialogTitle>Phạm vi sử dụng · hồ sơ số {record.record_no}</DialogTitle>
+          <DialogTitle>Phạm vi sử dụng của hồ sơ</DialogTitle>
           <DialogDescription>
             Mỗi dòng là một nơi được dùng hồ sơ này. Bỏ hết các dòng thì mọi mã mang tên này đều dùng được.
           </DialogDescription>

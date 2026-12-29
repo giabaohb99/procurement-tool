@@ -1,4 +1,4 @@
-import { CircleCheck, Download, Eye, FilePlus2, GitCompare, MoreHorizontal, NotebookPen, Pencil, PowerOff, Printer, Star, Trash2 } from 'lucide-react'
+import { CircleCheck, Copy, Download, Eye, FilePlus2, GitCompare, MoreHorizontal, NotebookPen, Pencil, PowerOff, Printer, Star, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -59,6 +59,11 @@ export function BomRowMenu({ bom, onDeleted }: BomRowMenuProps) {
               <FilePlus2 /> Lập bản sửa
             </DropdownMenuItem>
           )}
+          {has('duplicate') && (
+            <DropdownMenuItem onSelect={() => void edit.doDuplicate()}>
+              <Copy /> Nhân bản
+            </DropdownMenuItem>
+          )}
           {has('editMeta') && (
             <DropdownMenuItem onSelect={() => setDialog('meta')}>
               <NotebookPen /> Sửa ghi chú
@@ -67,7 +72,7 @@ export function BomRowMenu({ bom, onDeleted }: BomRowMenuProps) {
           {(has('activate') || has('setDefault')) && <DropdownMenuSeparator />}
           {has('activate') && (
             <DropdownMenuItem onSelect={() => void life.activate()}>
-              <CircleCheck /> Lên hiệu lực
+              <CircleCheck /> Đổi sang Hiệu lực
             </DropdownMenuItem>
           )}
           {has('setDefault') && (
@@ -94,7 +99,7 @@ export function BomRowMenu({ bom, onDeleted }: BomRowMenuProps) {
           {(has('retire') || has('delete')) && <DropdownMenuSeparator />}
           {has('retire') && (
             <DropdownMenuItem variant="destructive" onSelect={() => setDialog('retire')}>
-              <PowerOff /> Hết hiệu lực
+              <PowerOff /> Đổi sang Hết hiệu lực
             </DropdownMenuItem>
           )}
           {has('delete') && (

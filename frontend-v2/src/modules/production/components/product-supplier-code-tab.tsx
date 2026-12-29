@@ -32,15 +32,15 @@ const SEARCH_PLACEHOLDER = 'Tìm nhà cung cấp, mã hay tên bên họ'
 
 /**
  * Tab **Mã nhà cung cấp** của trang chi tiết mã (duoc-CR-817 phase 03): các cặp mã bên họ của MỘT mã, thêm / sửa / đặt mặc định /
- * ngưng / mở lại / xóa theo `product.write`, duyệt cả lô tick theo `product.approve`. Mọi nút tự lưu ngay (không dùng nút
- * Lưu ở đầu trang, nút đó chỉ sống ở tab Thông tin). Tab chỉ hiện với người có `bom.read` hoặc `supplier.read`; hook vẫn nhận
+ * ngưng / mở lại / xóa theo `product_supplier_code.write`, duyệt cả lô tick theo `product_supplier_code.approve`. Mọi nút tự lưu ngay (không dùng nút
+ * Lưu ở đầu trang, nút đó chỉ sống ở tab Thông tin). Tab chỉ hiện với người có `product_supplier_code.read`; hook vẫn nhận
  * `enabled` để lưới an toàn không ăn 403.
  */
 export function ProductSupplierCodeTab({ productId, stockUnitName }: { productId: number; stockUnitName: string }) {
   const { can } = usePermission()
-  const canRead = can('bom', 'read') || can('supplier', 'read')
+  const canRead = can('product_supplier_code', 'read')
   // Hộp thêm / sửa đổ ô chọn từ danh mục nhà cung cấp và đơn vị tính: thiếu quyền đọc hai danh mục đó thì không mở nút Thêm (sẽ ăn 403).
-  const canAdd = can('product', 'write') && can('supplier', 'read') && can('unit', 'read')
+  const canAdd = can('product_supplier_code', 'write') && can('supplier', 'read') && can('unit', 'read')
   const once = useSingleFlight()
   const [sort, setSort] = useState<{ by: string; dir: 'asc' | 'desc' }>({ by: '', dir: 'asc' })
   const { data, isLoading, isError, isFetching, refetch } = useProductSupplierCodes(

@@ -6,9 +6,8 @@ Còn dòng nào trỏ tới thì danh mục đó không xóa được, chỉ ng�
 """
 from app.core import reference_guard as rg
 from app.modules.company.model import Company  # noqa: F401  (đảm bảo model công ty đã nạp)
-from app.modules.product.model import Product
 
-from .model import LegalRecord, LegalRecordParty, LegalRecordScope
+from .model import LegalNameProduct, LegalRecord, LegalRecordParty, LegalRecordScope
 
 rg.register("company", "Công ty", [
     rg.Reference(LegalRecordParty, "company_id", "bên của hồ sơ pháp lý"),
@@ -21,5 +20,5 @@ rg.register("product_brand", "Thương hiệu hàng hóa", [
 ])
 
 rg.register("legal_name", "Tên pháp lý", [
-    rg.Reference(Product, "legal_name_id", "mã sản phẩm"),
+    rg.Reference(LegalNameProduct, "legal_name_id", "mã sản phẩm"),
 ])

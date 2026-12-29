@@ -18,6 +18,7 @@ import type { BomSummary } from '../types/bom'
 import { BomCompareBar } from './bom-compare-bar'
 import { BomCreateDialog } from './bom-create-dialog'
 import { BomExportButton } from './bom-export-button'
+import { BomLabelMismatchNotice } from './bom-label-mismatch-notice'
 import { BomListCard } from './bom-list-card'
 import { BomAdvancedFilters, BomBasicFilters } from './bom-list-filter-fields'
 import { BomMoreFiltersButton } from './bom-list-more-filters'
@@ -82,6 +83,7 @@ export function ProductBomTab({ productId, productLabel, unitName }: { productId
   )
   return (
     <ProductTabSection>
+      <BomLabelMismatchNotice productId={productId} />
       <DataTable
         columns={columns}
         rows={data?.items}

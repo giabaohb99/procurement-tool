@@ -1,7 +1,7 @@
 import { Badge } from '@/shared/ui/badge'
 import { TONE_CLASS } from '@/shared/ui/status-tone'
 import { cn } from '@/shared/utils/cn'
-import { formatDateTime } from '@/shared/utils/format-date'
+import { formatDateTimeSeconds } from '@/shared/utils/format-date'
 import { branchState, isSigned } from '../config/branch-state'
 
 /** Một nhánh của luồng duyệt nhiều nhánh, không gắn chặt với Sản xuất. */
@@ -56,7 +56,7 @@ export function ApprovalBranchesGrid({ branches, onOpen }: { branches: ApprovalB
                 </Badge>
                 {branch.at && (
                   <span className="mt-1 text-xs text-muted-foreground">
-                    {formatDateTime(branch.at)}
+                    {formatDateTimeSeconds(branch.at)}
                     <br />
                     {branch.by_name}
                   </span>

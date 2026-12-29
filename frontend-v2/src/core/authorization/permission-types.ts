@@ -210,6 +210,13 @@ export const ENTITIES = [
   'production_request',
   'production_order',
   'production_price',
+  // Trang sản phẩm, mỗi tab một khóa (duoc-CR-927); `bom_formula` là phần bán thành phẩm của định mức.
+  'bom_formula',
+  'bom_where_used',
+  'product_purchase_history',
+  'product_history',
+  'product_supplier_code',
+  'product_file',
 ] as const
 
 export type PermissionEntity = (typeof ENTITIES)[number]

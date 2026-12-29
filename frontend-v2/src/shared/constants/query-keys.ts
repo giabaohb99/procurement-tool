@@ -195,8 +195,20 @@ export const queryKeys = {
      * danh sách lẫn chi tiết một bản; vòng đời (lên hiệu lực, đặt mặc định, hết hiệu lực) làm mới gốc này.
      */
     allBoms: ['production', 'boms'] as const,
+    allBomLists: ['production', 'boms', 'list'] as const,
     boms: (params?: Record<string, unknown>) => ['production', 'boms', 'list', params ?? {}] as const,
     bom: (id: number) => ['production', 'boms', 'detail', id] as const,
+    /** Kiểm nhãn giữa các định mức của một mã (duoc-CR-928); dưới gốc `allBoms`. */
+    bomLabelCheck: (productId: number) => ['production', 'boms', 'label-check', productId] as const,
+    /** Các khoản hao hụt thành phẩm của một bản (duoc-CR-924). Ngoài gốc `allBoms`: đổi vòng đời bản không đổi khoản. */
+    bomWasteItems: (id: number) => ['production', 'bom-waste-items', id] as const,
+    /** Kết quả tính vật tư theo bản và số lượng (duoc-CR-920). Hao hụt khai ở một bản đổi lượng của bản khác dùng nó làm ruột, nên làm mới cả gốc. */
+    allMaterialNeeds: ['production', 'material-need'] as const,
+    materialNeed: (id: number, qty: number) => ['production', 'material-need', id, qty] as const,
+    /** Bộ hao hụt (duoc-CR-924): làm mới gốc này là mới cả danh sách lẫn trang từng bộ. */
+    allWasteSets: ['production', 'waste-sets'] as const,
+    wasteSets: ['production', 'waste-sets', 'list'] as const,
+    wasteSet: (id: number) => ['production', 'waste-sets', 'detail', id] as const,
     /** Dữ liệu phiếu in một bản (duoc-CR-824, B04); dưới gốc `allBoms`. */
     bomPrint: (id: number, levels: string, qty: string) => ['production', 'boms', 'print', id, levels, qty] as const,
     /** Tra ngược định mức (duoc-CR-824, B06); dưới gốc `allBoms` nên đổi vòng đời bản thì tự tải lại. */
@@ -267,6 +279,7 @@ export const queryKeys = {
     legalNameProducts: (id: number, params?: Record<string, unknown>) =>
       ['production', 'legal', 'name-products', id, params ?? {}] as const,
     legalDocsExpiring: (params?: Record<string, unknown>) => ['production', 'legal', 'expiring', params ?? {}] as const,
+    productLegalNames: (productId: number) => ['production', 'legal', 'product-names', productId] as const,
     legalCheck: (productId: number) => ['production', 'legal', 'check', productId] as const,
     legalRefOptions: (kind: 'brands' | 'companies' | 'processors') => ['production', 'legal', 'ref-options', kind] as const,
   },
@@ -285,7 +298,6 @@ export const queryKeys = {
     detail: (id: number) => ['production-order', 'detail', id] as const,
     card: (id: number, card: string) => ['production-order', 'detail', id, card] as const,
     line: (id: number, lineId: number) => ['production-order', 'detail', id, 'line', lineId] as const,
-    statuses: () => ['production-order', 'meta', 'statuses'] as const,
   },
   /** Tiến độ sản xuất (`/api/production-orders/progress`). */
   productionProgress: {
