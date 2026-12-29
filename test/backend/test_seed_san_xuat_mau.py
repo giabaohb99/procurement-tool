@@ -36,7 +36,8 @@ def test_dung_du_ca_va_chay_lai_khong_nhan_doi(db, world):
     first.run()
     assert first.problems == [], first.problems
     before = _counts(db)
-    assert before[0] >= 30 and before[1] >= 60 and before[2] > 0 and before[3] == 2
+    assert before[0] >= 30 and before[1] >= 60 and before[2] > 0 and before[3] == 4
+    _dot4(db, first)
 
     again = mau.Seeder(db)
     again.run()
@@ -50,6 +51,26 @@ def test_dung_du_ca_va_chay_lai_khong_nhan_doi(db, world):
         SupplierOut.model_validate(supplier)
     tagged = db.query(ProductionOrder).filter(ProductionOrder.note.like("%[SXMAU:%")).count()
     assert tagged == before[1], "mọi đơn mang thẻ ca"
+
+
+def _dot4(db, seeder):
+    """Đợt 4 (bản mẫu 2.6): kiểm đúng điều mỗi ca cần minh họa."""
+    from decimal import Decimal
+
+    from app.modules.production import payable_service
+    from app.modules.production.model import ProductionOrderLine
+    from app.modules.production.order_query import _material_ready_all_date
+
+    dh90, dh91 = seeder.find_order("DH90"), seeder.find_order("DH91")
+    assert dh90.processor_id != dh91.processor_id and dh90.expected_date and dh91.expected_date is None
+    split = payable_service.card(db, seeder.find_order("DH95"))["split"]
+    assert all(Decimal(v) > 0 for v in split.values()), split
+    dh96 = seeder.find_order("DH96")
+    lines = [ln.id for ln in db.query(ProductionOrderLine).filter_by(order_id=dh96.id)]
+    assert _material_ready_all_date(db, lines) != dh96.material_ready_date and dh96.material_ready_date
+    late, early, on_time = (seeder.find_order(k) for k in ("DH92", "DH93", "DH94"))
+    assert late.expected_date and early.expected_date and on_time.expected_date
+    assert db.query(ProductionOrderLine).filter_by(order_id=seeder.find_order("DH97").id).count() == 3
 
 
 def test_tu_choi_prod(monkeypatch, capsys):
