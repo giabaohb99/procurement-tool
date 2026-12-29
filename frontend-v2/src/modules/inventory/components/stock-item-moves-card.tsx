@@ -16,11 +16,11 @@ import { useStockItemMoves } from '../hooks/use-stock-matrix'
 import type { Num, StockItemMove, StockItemParams } from '../types/stock-matrix'
 import { serialRangesText } from '../utils/serial-ranges'
 import { qtyText, toNum } from '../utils/stock-matrix'
-import { sortParam } from '../utils/table-sort'
+import { toServerSort } from '../utils/lot-list'
 import { MoveSerialsDialog, SerialRangesView } from './stock-item-serial-parts'
 import { MoneyCell, TableLegend, TOTAL_CELL_CLASS } from './stock-matrix-cells'
 
-const SORT_KEYS = ['date', 'doc_code', 'in_qty', 'out_qty'] as const
+const SORT_KEYS: ReadonlySet<string> = new Set(['date', 'doc_code', 'in_qty', 'out_qty'])
 
 /** Một hàng của bảng: phiếu, hoặc dòng *Tồn đầu kỳ* đứng ngay trước phiếu cũ nhất của kỳ (tài liệu 05 mục 4.5). */
 type MoveLine =
@@ -91,7 +91,7 @@ export function StockItemMovesCard({
   serialFilter?: string
 }) {
   const tableSort = useUrlSort('moves.')
-  const sort = sortParam(tableSort, SORT_KEYS)
+  const sort = toServerSort(tableSort.sortBy, tableSort.sortDir, SORT_KEYS)
   const oldestFirst = sort === 'date'
   const byDate = !sort || oldestFirst || sort === '-date'
   const params = { ...filters, ...(serialFilter ? { serial: serialFilter } : {}), ...(sort ? { sort } : {}) }

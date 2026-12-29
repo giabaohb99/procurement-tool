@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { sortParam, sortRows } from './table-sort'
-
-describe('sortParam', () => {
-  it('ghi dấu trừ khi giảm, vắng khi không xếp hoặc tên cột lạ', () => {
-    expect(sortParam({ sortBy: 'date', sortDir: 'asc' }, ['date'])).toBe('date')
-    expect(sortParam({ sortBy: 'date', sortDir: 'desc' }, ['date'])).toBe('-date')
-    expect(sortParam({ sortBy: '', sortDir: 'asc' }, ['date'])).toBeUndefined()
-    expect(sortParam({ sortBy: 'balance_qty', sortDir: 'asc' }, ['date'])).toBeUndefined()
-  })
-})
+import { sortRows } from './table-sort'
 
 describe('sortRows', () => {
   const rows = [{ n: 2, t: 'Ngăn 10' }, { n: null, t: '' }, { n: -1, t: 'Ngăn 2' }, { n: 2, t: 'Ấ' }]

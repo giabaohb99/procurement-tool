@@ -16,7 +16,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useStockDoc } from '../hooks/use-stock-docs'
 import type { SerialRanges } from '../types/stock-matrix'
 import type { StockSerialListParams, StockSerialRow } from '../types/stock-serial'
-import { sortParam } from '../utils/table-sort'
+import { toServerSort } from '../utils/lot-list'
 import { SERIAL_STATUS_ALL, serialColumns } from './serial-columns'
 import { SerialHistoryDialog } from './serial-history-dialog'
 import { SerialStatusSelect } from './serial-status-select'
@@ -69,7 +69,7 @@ export function SerialChip({ serial, onClear }: { serial: string; onClear: () =>
 
 /** Số dòng hỏi một lần khi tìm đúng một seri để ghim lên đầu. */
 const PIN_LOOKUP_SIZE = 20
-const SERIAL_SORT_KEYS = ['serial_no', 'lot_no', 'last_date'] as const
+const SERIAL_SORT_KEYS: ReadonlySet<string> = new Set(['serial_no', 'lot_no', 'last_date'])
 const sameSerial = (a: string, b: string) => a.trim().toLocaleLowerCase('vi') === b.trim().toLocaleLowerCase('vi')
 
 interface StockItemSerialsCardProps {
@@ -103,7 +103,7 @@ export function StockItemSerialsCard({ productId, siteId, companyId, brandId, se
   const setUrlParams = useSetUrlParams()
   const setPeriod = (from: string, to: string) => setUrlParams({ serial_from: from || null, serial_to: to || null })
   const tableSort = useUrlSort('serials.')
-  const sort = sortParam(tableSort, SERIAL_SORT_KEYS)
+  const sort = toServerSort(tableSort.sortBy, tableSort.sortDir, SERIAL_SORT_KEYS)
   const [page, setPage] = usePageResetOnFilterChange([
     productId, siteId, companyId, brandId, q, statusParam, dateFrom, dateTo, sort, pageSize,
   ])

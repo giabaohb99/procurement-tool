@@ -14,10 +14,10 @@ import { formatDate } from '@/shared/utils/format-date'
 import { useStockItemOrders } from '../hooks/use-stock-matrix'
 import type { DocRef, Num, StockItemParams, StockItemPurchaseOrder } from '../types/stock-matrix'
 import { qtyText, toNum } from '../utils/stock-matrix'
-import { sortParam } from '../utils/table-sort'
+import { toServerSort } from '../utils/lot-list'
 import { MoneyCell, TableLegend } from './stock-matrix-cells'
 
-const SORT_KEYS = ['order_date', 'po_code', 'remaining_qty'] as const
+const SORT_KEYS: ReadonlySet<string> = new Set(['order_date', 'po_code', 'remaining_qty'])
 
 function DocLinks({ docs, to }: { docs: DocRef[] | undefined; to: (id: number) => string }) {
   if (!docs || docs.length === 0) return null
@@ -76,7 +76,7 @@ export function StockItemOrdersCard({
   const setUrlParams = useSetUrlParams()
   const setPeriod = (from: string, to: string) => setUrlParams({ po_from: from || null, po_to: to || null })
   const tableSort = useUrlSort('po.')
-  const sort = sortParam(tableSort, SORT_KEYS)
+  const sort = toServerSort(tableSort.sortBy, tableSort.sortDir, SORT_KEYS)
   const params: StockItemParams = {
     ...(siteId ? { site_id: siteId } : {}),
     ...(companyId !== undefined ? { company_id: companyId } : {}),

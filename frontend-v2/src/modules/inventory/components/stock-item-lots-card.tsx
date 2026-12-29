@@ -12,12 +12,12 @@ import { useUrlSort } from '@/shared/hooks/use-url-sort'
 import { useStockItemLots } from '../hooks/use-stock-matrix'
 import type { StockItemParams } from '../types/stock-matrix'
 import { qtyText, toNum } from '../utils/stock-matrix'
-import { sortParam } from '../utils/table-sort'
+import { toServerSort } from '../utils/lot-list'
 import { ExpiryCell } from './expiry-cell'
 import { SortableTh } from './sortable-th'
 import { MiniTable, QtyCell, TOTAL_CELL_CLASS } from './stock-matrix-cells'
 
-const SORT_KEYS = ['lot_no', 'supplier', 'exp_date', 'warehouse', 'qty'] as const
+const SORT_KEYS: ReadonlySet<string> = new Set(['lot_no', 'supplier', 'exp_date', 'warehouse', 'qty'])
 
 interface StockItemLotsCardProps {
   productCode: string
@@ -33,7 +33,7 @@ interface StockItemLotsCardProps {
 export function StockItemLotsCard({ productCode, unitName = '', filters }: StockItemLotsCardProps) {
   const navigate = useNavigate()
   const tableSort = useUrlSort('lots.')
-  const sort = sortParam(tableSort, SORT_KEYS)
+  const sort = toServerSort(tableSort.sortBy, tableSort.sortDir, SORT_KEYS)
   const params = { ...filters, ...(sort ? { sort } : {}) }
   const [pageSize, setPageSize] = useState<number>(COMPACT_PAGE_SIZE)
   const [page, setPage] = usePageResetOnFilterChange([productCode, params, pageSize])
