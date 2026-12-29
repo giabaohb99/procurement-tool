@@ -340,7 +340,7 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
             />
           )}
           {editable ? (
-            <OrderDraftLinesCard draft={draft} price={{ show: canSeePrice, edit: canSeePrice && Boolean(actions.can_edit_price) }} />
+            <OrderDraftLinesCard draft={draft} order={order} price={{ show: canSeePrice, edit: canSeePrice && Boolean(actions.can_edit_price) }} />
           ) : (
             <FormCard title="Sản phẩm" icon={Boxes}>
               {order.approval_state === APPROVAL_STATE.APPROVED && (

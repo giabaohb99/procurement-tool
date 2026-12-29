@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -35,6 +35,8 @@ const STATES: Record<string, Partial<ProductionOrderDetail>> = {
   'đã hủy': { status: 180, approval_state: 3, actions: { can_edit_texts: true } },
 }
 
+const DIRECT = { request_line_id: null, request_code: '', request_info: null, wish_processor_name: '', need_date: null }
+
 function openPage(url: string) {
   const router = createMemoryRouter(
     [
@@ -58,6 +60,23 @@ async function fieldLabels(): Promise<string[]> {
   return labels.filter((label) => label !== 'Thông tin chung')
 }
 
+/** Mọi trường của chi tiết dòng 1. Sắp theo chữ vì các mốc ngày xếp theo ngày nên thứ tự được khác nhau. */
+async function lineLabels(): Promise<string[]> {
+  fireEvent.click(await screen.findByRole('button', { name: /^Chi tiết.*dòng 1$/ }))
+  const dialog = await screen.findByRole('dialog')
+  await within(dialog).findByText('Từ danh mục sản phẩm')
+  //  Tên bảng nhập kho của đơn đã gửi là chữ của bảng, không phải tiêu đề nhóm; bảng tải riêng nên phải chờ.
+  const receipts = await within(dialog).findByText(/^Nhập kho nhiều lần/)
+  const texts = [
+    receipts.textContent!,
+    ...[...dialog.querySelectorAll('[data-slot="label"], h3')].map((node) => node.textContent!),
+    ...[...dialog.querySelectorAll('ol li')].map((node) => node.querySelector('p')!.textContent!),
+    ...[...dialog.querySelectorAll('[role="progressbar"]')].map((node) => node.getAttribute('aria-label')!),
+  ]
+  //  Bỏ phần đổi theo dòng: đơn vị tính, số lần nhập.
+  return [...new Set(texts.map((text) => text.replace(/ \((?!mã yêu cầu).*\)/, '').trim()))].sort()
+}
+
 beforeEach(() => {
   resetMockDb()
   localStorage.clear()
@@ -72,7 +91,7 @@ describe.each([
   it('trang tạo, nháp, đang duyệt, đang làm, hoàn thành, đã hủy: cùng nhãn, cùng thứ tự', async () => {
     const base = await orderMock.mockGetOrder(BASE_ID)
     const lines = direct
-      ? base.lines.map((line) => ({ ...line, request_line_id: null, request_code: '', request_info: null, wish_processor_name: '', need_date: null }))
+      ? base.lines.map((line) => ({ ...line, ...DIRECT }))
       : base.lines
     let current: Partial<ProductionOrderDetail> = {}
     vi.spyOn(orderMock, 'mockGetOrder').mockImplementation(async () => ({
@@ -95,5 +114,25 @@ describe.each([
     expect(seen['nháp'].length).toBeGreaterThan(20)
     for (const [name, labels] of Object.entries(seen)) expect(labels, name).toEqual(seen['nháp'])
     expect(seen['nháp']).toContain('Thuế suất nơi gia công')
+  })
+
+  it('chi tiết dòng ở nháp, đang duyệt, đang làm, hoàn thành, đã hủy: cùng một bộ trường (plan điều 74)', async () => {
+    const seen: Record<string, string[]> = {}
+    const base = await orderMock.mockGetOrder(BASE_ID)
+    const lines = base.lines.map((line) => ({ ...line, unit_price: '1000', ...(direct && DIRECT) }))
+    let current: Partial<ProductionOrderDetail> = {}
+    vi.spyOn(orderMock, 'mockGetOrder').mockImplementation(async () => ({ ...base, processor_vat_rate: '0.08', lines, ...current }))
+    const realLine = orderMock.mockGetOrderLine
+    vi.spyOn(orderMock, 'mockGetOrderLine').mockImplementation(async (...args) => ({ ...(await realLine(...args)), ...(direct && DIRECT) }))
+    for (const [name, patch] of Object.entries(STATES)) {
+      cleanup()
+      current = patch
+      openPage(routes.orderDetail(BASE_ID))
+      seen[name] = await lineLabels()
+    }
+    for (const [name, labels] of Object.entries(seen)) expect(labels, name).toEqual(seen['nháp'])
+    for (const label of ['Còn lại chưa SX', 'Đã trả hàng', 'Hóa đơn chưa nhận về', 'Nhập kho nhiều lần', 'Đã sản xuất', 'Nhận gần nhất', 'Đơn giá gia công']) {
+      expect(seen['nháp']).toContain(label)
+    }
   })
 })
