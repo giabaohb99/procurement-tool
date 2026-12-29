@@ -86,7 +86,7 @@ describe('M7 chi tiết Đơn hàng sản xuất (dữ liệu mẫu)', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: /Gửi duyệt/ })).toBeNull())
     expect((await screen.findAllByText('Đang duyệt 0/7')).length).toBeGreaterThan(0)
     const legal = screen.getByRole('listitem', { name: 'Pháp lý' })
-    expect(within(legal).getByText('Chờ duyệt')).toBeInTheDocument()
+    expect(within(legal).getByText('Cần bạn duyệt')).toBeInTheDocument()
     expect(within(screen.getByRole('listitem', { name: 'Giá vốn' })).getByText('Chưa tới lượt')).toBeInTheDocument()
   })
 

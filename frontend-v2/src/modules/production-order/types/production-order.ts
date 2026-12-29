@@ -383,6 +383,24 @@ export interface DeptField {
   label: string
   data_type: 1 | 2 | 3 | 4
   options: { value: string; label: string }[] | null
+  /** Danh mục để gõ tìm (điều 61, L15); null là ô thường. Máy chủ cũ chưa trả. */
+  lookup?: 'company_or_processor' | 'processor' | 'company' | 'bom' | null
+  group_code?: string
+  group_name?: string
+  /** Nhãn ngắn trong nhóm; rỗng thì chỉ hiện tên nhóm. */
+  short_label?: string
+  grid_row?: string
+  grid_col?: string
+}
+
+/** Nhóm hiển thị của khung bộ phận (plan điều 66), theo đúng thứ tự hiện. */
+export interface DeptGroup {
+  code: string
+  name: string
+  layout: 'fields' | 'grid' | 'ready_dates'
+  rows?: { code: string; label: string }[]
+  cols?: { code: string; label: string }[]
+  items?: { key: 'ready_date_internal' | 'ready_date_tax'; label: string }[]
 }
 
 export interface DeptRow {
@@ -408,6 +426,9 @@ export interface DeptInfo {
   state_options: { value: number; label: string }[]
   /** Khối Nguyên liệu và Vật tư bao bì có hai cột ngày đủ (nội bộ; thuế). */
   has_ready_dates: boolean
+  groups?: DeptGroup[]
+  /** Khối đã duyệt vẫn sửa được hai ngày đủ (điều 61, L16). */
+  can_edit_dates?: boolean
   locked: boolean
   can_edit: boolean
   approved_by_name: string
