@@ -366,13 +366,17 @@ def patch_line(oid: int, line_id: int, data: OrderLinePatchIn, db: Session = Dep
     codes = [] if can_write else my_branch_codes(db, ENTITY, order.id, employee.id if employee else 0)
     if not can_write and order_service.INCIDENT_BRANCH not in codes:
         raise HTTPException(403, "Bạn không có quyền sửa dòng của đơn này")
+    from .order_rules import below_received_warning
+
+    line = _line_of(db, order, line_id)
+    #  L13: hạ số đặt dưới số đã nhận về chỉ nhắc (tính trước khi lưu, trên số đang có).
+    warning = below_received_warning(line, data.qty_ordered) if "qty_ordered" in data.model_fields_set else None
     try:
-        changed = order_service.patch_line(db, order, _line_of(db, order, line_id), data, user,
-                                           can_write=can_write, branch_codes=codes)
+        changed = order_service.patch_line(db, order, line, data, user, can_write=can_write, branch_codes=codes)
     except FieldErrors as exc:
         db.rollback()
         return exc.response()
-    return success(_short(db, order, user, changed), "Đã lưu dòng")
+    return success(_short(db, order, user, changed, [warning] if warning else []), "Đã lưu dòng")
 
 
 @router.post("/{oid}/lines")
