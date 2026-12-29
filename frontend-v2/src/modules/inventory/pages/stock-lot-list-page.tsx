@@ -9,10 +9,13 @@ import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
 import { useUrlParamState } from '@/shared/hooks/use-url-param-state'
+import { useUrlRangeParam } from '@/shared/hooks/use-url-range-param'
 import { useUrlSearchParam } from '@/shared/hooks/use-url-search-param'
+import { useUrlSort } from '@/shared/hooks/use-url-sort'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { Checkbox } from '@/shared/ui/checkbox'
+import { DateRangePicker } from '@/shared/ui/date-range-picker'
 import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
 import { SearchField } from '@/shared/ui/search-field'
@@ -28,7 +31,14 @@ import { useStockCompanies, useStockWarehouses, useSupplierById, useSupplierSear
 import { useStockLotList } from '../hooks/use-stock-lot-list'
 import { useStockReports } from '../hooks/use-stock-reports'
 import type { LotListItem, LotListParams, LotListState } from '../types/stock-lot-list'
-import { buildLotReportUrl, LOT_REPORT_CODE, LOT_STATE_OPTIONS, lotSitesText, parseLotState } from '../utils/lot-list'
+import {
+  buildLotReportUrl,
+  LOT_REPORT_CODE,
+  LOT_STATE_OPTIONS,
+  lotSitesText,
+  parseLotState,
+  toServerSort,
+} from '../utils/lot-list'
 import { pickFilterSites } from '../utils/site-filter'
 import { ALL } from '../utils/stock-matrix'
 
@@ -41,17 +51,26 @@ const COLUMNS: DataTableColumn<LotListItem>[] = [
     header: 'Số lô',
     width: 130,
     hideable: false,
+    sortable: true,
     cell: (row) => <span className="font-semibold">{row.lot_no}</span>,
   },
-  { key: 'product_code', header: 'Mã hàng', width: 120, cell: (row) => row.product.code },
+  { key: 'product_code', header: 'Mã hàng', width: 120, sortable: true, cell: (row) => row.product.code },
   { key: 'product_name', header: 'Tên hàng', width: 220, wrap: true, cell: (row) => row.product.name },
   { key: 'supplier', header: 'Nơi làm ra', width: 160, wrap: true, cell: (row) => row.supplier?.name ?? '' },
-  { key: 'mfg_date', header: 'Ngày sản xuất', width: 112, cell: (row) => formatDate(row.mfg_date) },
-  { key: 'exp_date', header: 'Hạn dùng', width: 190, cell: (row) => <ExpiryCell exp={row.exp_date} alwaysDays /> },
+  { key: 'mfg_date', header: 'Ngày sản xuất', width: 120, sortable: true, cell: (row) => formatDate(row.mfg_date) },
+  {
+    key: 'exp_date',
+    header: 'Hạn dùng',
+    width: 190,
+    sortable: true,
+    cell: (row) => <ExpiryCell exp={row.exp_date} alwaysDays />,
+  },
   {
     key: 'qty',
     header: 'Tồn',
     width: 120,
+    sortable: true,
+    sortDescFirst: true,
     align: 'right',
     headerAlign: 'right',
     cell: (row) => (
@@ -101,6 +120,9 @@ export function StockLotListPage() {
   const [productId] = useUrlParamState('product_id', '')
   const [stateParam, setStateParam] = useUrlParamState('state', ALL)
   const [empty, setEmpty] = useUrlParamState('empty', '')
+  const [expFrom, expTo, setExpRange] = useUrlRangeParam('exp_from', 'exp_to')
+  const [mfgFrom, mfgTo, setMfgRange] = useUrlRangeParam('mfg_from', 'mfg_to')
+  const { sortBy, sortDir, handleSortChange } = useUrlSort()
   const [pageSize, setPageSize] = useState<number>(appConfig.defaultPageSize)
   const [supplierKeyword, setSupplierKeyword] = useState('')
 
@@ -113,7 +135,13 @@ export function StockLotListPage() {
     ...(idOf(productId) && { product_id: idOf(productId) }),
     ...(state && { state }),
     ...(empty === ON && { include_empty: true }),
+    ...(expFrom && { exp_from: expFrom }),
+    ...(expTo && { exp_to: expTo }),
+    ...(mfgFrom && { mfg_from: mfgFrom }),
+    ...(mfgTo && { mfg_to: mfgTo }),
+    ...(toServerSort(sortBy, sortDir) && { sort: toServerSort(sortBy, sortDir) }),
   }
+  //  Đổi bộ lọc hay cách sắp xếp thì về trang 1 (mục 5.2).
   const [page, setPage] = usePageResetOnFilterChange([JSON.stringify(filters)])
   const { data, isLoading, isError } = useStockLotList({ ...filters, page, page_size: pageSize })
 
@@ -126,7 +154,6 @@ export function StockLotListPage() {
     q: filters.q,
     warehouseId: filters.warehouse_id,
     companyId: filters.company_id,
-    supplierId: filters.supplier_id,
     productId: filters.product_id,
   })
 
@@ -209,6 +236,8 @@ export function StockLotListPage() {
           ))}
         </SelectContent>
       </Select>
+      <DateRangePicker from={expFrom} to={expTo} onChange={setExpRange} placeholder="Hạn dùng từ… đến…" />
+      <DateRangePicker from={mfgFrom} to={mfgTo} onChange={setMfgRange} placeholder="Ngày sản xuất từ… đến…" />
       <label className="flex h-9 items-center gap-2 rounded-md border px-2 text-xs">
         <Checkbox
           checked={empty === ON}
@@ -231,9 +260,9 @@ export function StockLotListPage() {
         }
         actions={
           <Button asChild variant="outline">
-            <Link to={reportUrl} title="Xuất Excel bằng báo cáo KB05 với cùng bộ lọc">
+            <Link to={reportUrl} title="Mở báo cáo KB05 với cùng Kho, Công ty, Mã hàng, Số lô để xem và xuất Excel">
               <FileSpreadsheet className="size-4" />
-              Xuất Excel
+              Xem và xuất ở KB05
             </Link>
           </Button>
         }
@@ -253,6 +282,9 @@ export function StockLotListPage() {
           onRowClick={(row) => navigate(appRoutes.inventory.stockLot(row.id))}
           getRowHref={(row) => appRoutes.inventory.stockLot(row.id)}
           toolbar={toolbar}
+          sortBy={sortBy}
+          sortDir={sortDir}
+          onSortChange={handleSortChange}
           mobileCard={(row) => <LotMobileCard lot={row} />}
           pagination={{
             page,

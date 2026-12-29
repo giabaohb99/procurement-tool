@@ -60,6 +60,12 @@ function openPage(url: string) {
   return { router, user: userEvent.setup() }
 }
 
+/** Tiêu đề cột (bấm nhãn để sắp xếp) theo chữ đúng của nhãn. */
+const header = (label: string) =>
+  within(screen.getAllByRole('columnheader').find((cell) => within(cell).queryByText(label, { exact: true }))!).getByText(label, {
+    exact: true,
+  })
+
 const tile = (id: string) => document.querySelector(`[data-kpi="${id}"]`) as HTMLElement
 
 //  Màn đã nối máy chủ; bài này chạy trên dữ liệu mẫu.
@@ -108,14 +114,31 @@ describe('Màn Lô hàng (plan 261229 mục 3.1, dữ liệu mẫu)', () => {
     expect(within(row).getByText('Hết hàng')).toBeInTheDocument()
   })
 
-  it('bấm dòng mở trang lô; Xuất Excel sang KB05 giữ bộ lọc kho', async () => {
+  it('bấm dòng mở trang lô; nút Xem và xuất ở KB05 giữ bộ lọc kho', async () => {
     const { user, router } = openPage(`${appRoutes.inventory.stockLots}?site_id=5`)
     await screen.findByText('DEMO-L01')
-    expect(screen.getByRole('link', { name: /Xuất Excel/ })).toHaveAttribute('href', '/inventory/reports/KB05?warehouse_id=5')
+    expect(screen.getByRole('link', { name: /Xem và xuất ở KB05/ })).toHaveAttribute('href', '/inventory/reports/KB05?warehouse_id=5')
     //  Chọn kho Cần Thơ: lô chỉ nằm ở Hồ Chí Minh không có trong danh sách.
     expect(screen.queryByText('DEMO-L03')).not.toBeInTheDocument()
     await user.click(screen.getByText('DEMO-L01'))
     await waitFor(() => expect(router.state.location.pathname).toBe(appRoutes.inventory.stockLot(1)))
+  })
+})
+
+describe('Sắp xếp và lọc ngày ở danh sách lô (plan 0.3 mục 5.2, 5.3)', () => {
+  it('bấm tiêu đề Tồn xếp tồn nhiều trước, ghi trên đường dẫn; lọc Hạn dùng từ đường dẫn', async () => {
+    const { user, router } = openPage(appRoutes.inventory.stockLots)
+    await screen.findByText('DEMO-L01')
+    await user.click(header('Tồn'))
+    await waitFor(() => expect(router.state.location.search).toContain('sort_by=qty'))
+    await waitFor(() => expect(screen.getAllByText(/^DEMO-(L|S)\d+$/)[0]).toHaveTextContent('DEMO-L01'))
+  })
+
+  it('khoảng Hạn dùng trên đường dẫn bỏ lô chưa ghi hạn và lô ngoài khoảng', async () => {
+    openPage(`${appRoutes.inventory.stockLots}?exp_from=2000-01-01&exp_to=2999-12-31`)
+    await screen.findByText('DEMO-L01')
+    expect(screen.queryByText('DEMO-L04')).not.toBeInTheDocument()
+    expect(screen.queryByText('DEMO-S01')).not.toBeInTheDocument()
   })
 })
 
@@ -143,6 +166,18 @@ describe('Trang một lô (plan 261229 mục 3.2, dữ liệu mẫu)', () => {
     expect(await screen.findByRole('link', { name: 'PK-DEMO-00115' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'PK-DEMO-00125' })).not.toBeInTheDocument()
     expect(screen.getByText('Lô DEMO-L01')).toBeInTheDocument()
+  })
+
+  it('xếp phiếu theo Xuất thì ghi Tồn sau tính theo thứ tự ngày; đổi cách xếp về trang 1', async () => {
+    const { user, router } = openPage(appRoutes.inventory.stockLot(1))
+    await screen.findByRole('link', { name: 'PK-DEMO-00125' })
+    expect(screen.queryByText('Tồn sau tính theo thứ tự ngày.')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Trang sau' }))
+    await screen.findByRole('link', { name: 'PK-DEMO-00115' })
+    await user.click(header('Xuất'))
+    await waitFor(() => expect(router.state.location.search).toContain('phieu.sort_by=qty_out'))
+    expect(await screen.findByText('Tồn sau tính theo thứ tự ngày.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Trang 1' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('lô có seri thì có thẻ Số seri của lô, hỏi seri theo đúng lô', async () => {

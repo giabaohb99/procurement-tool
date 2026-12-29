@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildLotReportUrl, lotSitesText, lotStatus, parseLotState } from './lot-list'
+import { buildLotReportUrl, lotSitesText, lotStatus, parseLotState, toServerSort } from './lot-list'
 
 const product = { id: 5, code: 'DEMO-NAP01', name: 'Nắp DEMO', unit: 'Cái' }
 
@@ -48,14 +48,23 @@ describe('buildLotReportUrl: Xuất Excel sang KB05 cùng bộ lọc', () => {
   ]
 
   it('đặt tham số theo loại ô lọc của báo cáo', () => {
-    const url = new URL(buildLotReportUrl(specs, { q: 'L01', warehouseId: 5, companyId: 2, supplierId: 9, productId: 3 }), 'http://x')
+    const url = new URL(buildLotReportUrl(specs, { q: 'L01', warehouseId: 5, companyId: 2, productId: 3 }), 'http://x')
     expect(url.pathname).toBe('/inventory/reports/KB05')
-    expect(Object.fromEntries(url.searchParams)).toEqual({ warehouse_id: '5', company_id: '2', supplier_id: '9', q: 'L01' })
+    //  Không mang Nơi làm ra dù KB05 có ô đó (mục 9 điểm 9).
+    expect(Object.fromEntries(url.searchParams)).toEqual({ warehouse_id: '5', company_id: '2', q: 'L01' })
   })
 
   it('chưa có danh sách ô lọc hoặc không lọc gì thì chỉ mở báo cáo', () => {
     expect(buildLotReportUrl(undefined, { warehouseId: 5 })).toBe('/inventory/reports/KB05')
     expect(buildLotReportUrl(specs, {})).toBe('/inventory/reports/KB05')
+  })
+})
+
+describe('toServerSort', () => {
+  it('dấu trừ là giảm, không chọn cột thì để máy chủ xếp mặc định', () => {
+    expect(toServerSort('qty', 'desc')).toBe('-qty')
+    expect(toServerSort('lot_no', 'asc')).toBe('lot_no')
+    expect(toServerSort('', 'desc')).toBeUndefined()
   })
 })
 
