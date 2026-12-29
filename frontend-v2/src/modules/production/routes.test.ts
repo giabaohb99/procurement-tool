@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { canAccessRoute, canOpenModule, visibleNavItems, type CanFn } from '@/app/router/module-visibility'
+import { canAccessRoute, canOpenModule, isNavItemHidden, visibleNavItems, type CanFn } from '@/app/router/module-visibility'
 import type { PermissionAction, PermissionEntity } from '@/core/authorization/permission-types'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { productionModule } from './routes'
@@ -13,12 +13,17 @@ const SUPPLIER_CODE_LABEL = 'Mã nhà cung cấp'
 const labels = (can: CanFn) => visibleNavItems(productionModule, can).map((item) => item.label)
 
 describe('production module menu: Mã nhà cung cấp (duoc-CR-817, gộp màn duyệt ở duoc-CR-824 đợt 3b)', () => {
+  it('không vẽ trên menu với mọi người, chỉ còn là chốt gác quyền của đường dẫn', () => {
+    const item = productionModule.nav.find((n) => n.label === SUPPLIER_CODE_LABEL)!
+    expect(isNavItemHidden(item, () => true)).toBe(true)
+  })
+
   it('ẩn mục khỏi người chỉ có product.approve hay product.read (không có bom.read lẫn supplier.read)', () => {
     expect(labels(allow(['product', 'read'], ['product', 'write']))).not.toContain(SUPPLIER_CODE_LABEL)
     expect(labels(allow(['product', 'approve']))).not.toContain(SUPPLIER_CODE_LABEL)
   })
 
-  it('hiện mục với bom.read HOẶC supplier.read, kể cả người không có product.approve', () => {
+  it('cho qua chốt quyền với bom.read HOẶC supplier.read, kể cả người không có product.approve', () => {
     expect(labels(allow(['bom', 'read']))).toContain(SUPPLIER_CODE_LABEL)
     expect(labels(allow(['supplier', 'read']))).toContain(SUPPLIER_CODE_LABEL)
   })

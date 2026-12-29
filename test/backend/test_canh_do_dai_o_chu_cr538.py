@@ -69,6 +69,9 @@ TARGETS: dict[str, list[str]] = {
     #  duoc-CR-815: cặp mã nhà cung cấp — ba schema ghi cùng một bảng `tab_product_supplier_code`.
     **{f"product_supplier_code.{n}": ["ProductSupplierCode"] for n in ("PairCreate", "PairUpdate", "PairStop")},
     "bom.BomLineItem": ["BomLine"],
+    **{f"bom.{n}": ["WasteSet"] for n in ("WasteSetCreate", "WasteSetUpdate")},   # duoc-CR-924: tên bộ hao hụt 100, tên khoản 60
+    "bom.WasteSetItemSave": ["WasteSetItem"],
+    **{f"bom.{n}": ["BomWasteItem"] for n in ("BomWasteItemSave", "BomWasteItemAdd", "BomWasteItemUpdate")},
     #  bao-CR-810: phiếu kho — đầu phiếu ghi `tab_stock_doc`, dòng ghi `tab_stock_doc_line`.
     **{f"stock.{n}": ["StockDoc"] for n in ("StockDocCreate", "StockDocUpdate", "_StockDocText")},
     "stock.StockDocLineIn": ["StockDocLine"],
@@ -243,6 +246,7 @@ TARGETS.update({
 
 #  Schema ghi không ghi thẳng cột nào (chỉ gói danh sách con / tham số thao tác).
 NO_TARGET = {
+    "bom.BomWasteCopyRequest", "bom.BomWasteSetRequest", "bom.BomWasteRemoveRequest",   # duoc-CR-924: chỉ mang id
     #  Đơn hàng sản xuất: ba ngày mốc và danh sách id dòng khi tách đơn, không có cột chữ.
     "production.OrderDatesIn", "production.OrderSplitIn",
     #  Khung ghi bộ phận: `values` là JSON (chữ trần 500 kiểm ở service theo kiểu ô); lời duyệt ghi vào bộ máy duyệt.
@@ -259,6 +263,7 @@ NO_TARGET = {
     #  duoc-CR-814: bộ dòng chỉ bọc danh sách (tối đa 200 ở schema); yêu cầu bung chỉ mang số (lượng, số tầng, id thương hiệu).
     "bom.BomLinesSave",
     "bom.BomExplodeRequest",
+    "bom.BomMaterialRequest",   # duoc-CR-924: tính vật tư, chỉ mang số lượng
     #  duoc-CR-812: bộ bên / phạm vi chỉ bọc danh sách (tối đa 50 / 200 ở schema); gắn tên cho mã chỉ mang id (tối đa 500).
     "legal_name.PartiesSet",
     "legal_name.ScopesSet",

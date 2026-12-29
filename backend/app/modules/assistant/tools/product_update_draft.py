@@ -16,7 +16,7 @@ from app.modules.product_attribute.attribute_read_service import list_attributes
 from app.modules.product_attribute.value_service import save_product_values
 
 from .base import ToolContext
-from .legal_name_draft import find_active_legal_name, link_product
+from .legal_name_draft import find_active_legal_name, has_legal_name, link_product
 from .master_draft_kinds import Built, MasterKind, validate_model
 from .product_attribute_tool import load_value_texts, scoped_products
 from .product_draft_input import DraftProblem, build_attribute_value, find_active_unit, find_brand, find_group
@@ -80,8 +80,8 @@ def build(ctx: ToolContext, draft: dict) -> Built:
     if needs_write and not ctx.can("product", "write"):
         raise DraftProblem("Bạn không có quyền sửa sản phẩm.")
     send, new, old, legal = _read_fields(ctx, product, draft)
-    #  Tên pháp lý: chữ trên mã có thể trùng mà chưa nối danh mục, nên so bằng id.
-    keep = {k for k in new if (legal["id"] != product.legal_name_id if k == "legal_name" else new[k] != old[k])}
+    #  Tên pháp lý: gắn THÊM (một mã nhiều pháp lý), nên xem mã đã nối id đó chưa, không so chữ.
+    keep = {k for k in new if (not has_legal_name(ctx.db, product.id, legal["id"]) if k == "legal_name" else new[k] != old[k])}
     before = {FIELDS[k]: old[k] for k in keep}
     items, attributes = [], []
     if draft["attributes"]:

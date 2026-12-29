@@ -39,7 +39,7 @@ export function LegalProductLinkDialog({ legalNameId, legalName, onClose }: { le
       if (picked.size === 0) return void toast.error('Chọn ít nhất một mã')
       try {
         const result = await linkProducts.mutateAsync({ productIds: [...picked.keys()], legalNameId })
-        toast.success(`Đã gắn ${result.changed} mã${result.unchanged ? `, ${result.unchanged} mã đã đúng tên` : ''}`)
+        toast.success(`Đã gắn ${result.changed} mã${result.unchanged ? `, ${result.unchanged} mã đã gắn từ trước` : ''}`)
         if (result.warning) toast.warning(result.warning)
         onClose()
       } catch (error) {
@@ -52,7 +52,7 @@ export function LegalProductLinkDialog({ legalNameId, legalName, onClose }: { le
       <DialogContent className={LEGAL_DIALOG_CONTENT}>
         <DialogHeader className={LEGAL_DIALOG_HEADER}>
           <DialogTitle>Gắn thêm mã</DialogTitle>
-          <DialogDescription>Gắn các mã vào tên "{legalName}". Mã đang mang tên khác sẽ chuyển sang tên này.</DialogDescription>
+          <DialogDescription>Gắn các mã vào tên "{legalName}". Mã đang gắn pháp lý khác vẫn giữ pháp lý đó.</DialogDescription>
         </DialogHeader>
         <Input aria-label="Tìm mã" autoFocus placeholder="Gõ từ 2 ký tự của mã hoặc tên…" value={keyword} onChange={(e) => setKeyword(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()} />
         <ul className="max-h-56 space-y-1 overflow-y-auto rounded-md border p-2" aria-label="Kết quả tìm mã">

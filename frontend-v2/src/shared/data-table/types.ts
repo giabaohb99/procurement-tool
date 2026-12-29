@@ -185,6 +185,8 @@ export interface DataTablePagination {
   onPageSizeChange: (pageSize: number) => void
   /** Danh từ đếm được: "nhân sự", "công ty"… */
   unitLabel: string
+  /** Luôn hiện ô chọn số dòng và nút trang, kể cả khi danh sách chỉ vừa một trang. Mặc định chúng tự ẩn. */
+  alwaysVisible?: boolean
 }
 
 /** Trạng thái bảng được nhớ lại giữa các phiên (localStorage). */

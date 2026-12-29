@@ -36,17 +36,33 @@ export function getBomActions(bom: Pick<BomSummary, 'status' | 'is_default'>, ca
 
 export type BomEditActionKey = 'edit' | 'editMeta' | 'revise' | 'delete'
 
-/** Bản còn sửa được đầu phiếu và dòng: nháp, chờ duyệt. Hiệu lực chỉ lập bản thay; hết hiệu lực chỉ xem. */
+/** Câu cho biết vì sao bản hiệu lực không sửa thẳng được mà phải lập bản sửa. */
+export const BOM_IN_PRODUCTION_REASON = 'Đang có đơn sản xuất dùng định mức này, muốn đổi thì lập bản sửa.'
+
+/** Bản nháp, chờ duyệt: sửa tự do. Hiệu lực xem `getActiveBomEditState`; hết hiệu lực chỉ xem. */
 export function isBomEditable(bom: Pick<BomSummary, 'status'>): boolean {
   return bom.status === BOM_STATUS_CODE.DRAFT || bom.status === BOM_STATUS_CODE.PENDING
 }
 
 /**
- * Nút sửa của một bản (duoc-CR-824, đợt 1b), tách khỏi `getBomActions` để vòng đời không đổi:
- * `edit` (nháp, chờ duyệt, cần `bom.write`), `editMeta` (hiệu lực: ghi chú và hiệu lực đến; hết hiệu lực: chỉ ghi chú; cần `bom.write`, tách khỏi sửa dòng), `revise` (hiệu lực, cần `bom.create`), `delete` (nháp, cần `bom.delete`; chờ duyệt không xóa
- * được ở máy chủ nên không hiện). Backend vẫn chặn thật.
+ * Sửa thẳng bản ĐANG HIỆU LỰC, cả đầu phiếu lẫn dòng (duoc-CR-921, 926): cần `bom.write` và `bom.approve`. `editable` khi không còn đơn
+ * sản xuất chưa đóng dùng tới bản; `in-production` khi còn; `none` khi không phải bản hiệu lực hoặc thiếu quyền. Máy chủ vẫn chặn thật.
  */
-export function getBomEditActions(bom: Pick<BomSummary, 'status'>, can: CanFn): BomEditActionKey[] {
+export function getActiveBomEditState(bom: Pick<BomSummary, 'status' | 'in_production'>, can: CanFn): 'editable' | 'in-production' | 'none' {
+  if (bom.status !== BOM_STATUS_CODE.ACTIVE || !can('bom', 'write') || !can('bom', 'approve')) return 'none'
+  return bom.in_production === false ? 'editable' : 'in-production'
+}
+
+/**
+ * Nút sửa của một bản, tách khỏi `getBomActions` để vòng đời không đổi. Backend vẫn chặn thật.
+ *
+ * - `edit`: nháp, chờ duyệt (cần `bom.write`); bản hiệu lực sửa thẳng được (`getActiveBomEditState`), khi đó thay cho cả `editMeta` lẫn `revise`.
+ * - `editMeta`: bản hiệu lực không sửa thẳng được (ghi chú, hiệu lực đến); hết hiệu lực (chỉ ghi chú); cần `bom.write`.
+ * - `revise`: bản hiệu lực không sửa thẳng được, cần `bom.create`.
+ * - `delete`: nháp, cần `bom.delete`; chờ duyệt không xóa được ở máy chủ nên không hiện.
+ */
+export function getBomEditActions(bom: Pick<BomSummary, 'status' | 'in_production'>, can: CanFn): BomEditActionKey[] {
+  if (getActiveBomEditState(bom, can) === 'editable') return ['edit']
   const out: BomEditActionKey[] = []
   if (isBomEditable(bom) && can('bom', 'write')) out.push('edit')
   const metaOnly = bom.status === BOM_STATUS_CODE.ACTIVE || bom.status === BOM_STATUS_CODE.RETIRED
@@ -56,7 +72,7 @@ export function getBomEditActions(bom: Pick<BomSummary, 'status'>, can: CanFn): 
   return out
 }
 
-/** Ba ô nơi làm, mục đích, công ty bị khóa ở bản thay (máy chủ trả 400 nếu đổi). */
-export function isBomScopeLocked(bom: Pick<BomSummary, 'replaces_bom_id'>): boolean {
-  return bom.replaces_bom_id !== null
+/** Ba ô nơi làm, mục đích, công ty bị khóa ở bản thay và bản hiệu lực (máy chủ trả 400 nếu đổi). */
+export function isBomScopeLocked(bom: Pick<BomSummary, 'status' | 'replaces_bom_id'>): boolean {
+  return bom.replaces_bom_id !== null || bom.status === BOM_STATUS_CODE.ACTIVE
 }

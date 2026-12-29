@@ -72,10 +72,10 @@ export const bomApi = {
   print: (id: number, opts: { levels: BomPrintLevels; qty?: string }) =>
     apiGet<BomPrintData>(`${BASE_URL}/${id}/print`, { params: { levels: opts.levels, ...(opts.levels === 'all' && opts.qty ? { qty: opts.qty } : {}) } }),
 
-  /** Xuất Excel một bản. `qty` chỉ gửi khi `levels = 'all'`. Tên tệp thật do backend đặt; tên này chỉ là dự phòng. */
+  /** Xuất Excel một bản. Có `qty` là xuất từ phần *Tính vật tư*: nhân theo số đó, cộng cả số làm thêm. Tên tệp thật do backend đặt; tên này chỉ là dự phòng. */
   exportFile: (bom: { id: number; code: string }, opts: { levels: '1' | 'all'; qty?: number | string }) =>
     downloadFile(`${BASE_URL}/${bom.id}/export`, `dinh-muc-${bom.code}.xlsx`, {
       levels: opts.levels,
-      ...(opts.levels === 'all' && opts.qty !== undefined ? { qty: opts.qty } : {}),
+      ...(opts.qty !== undefined ? { qty: opts.qty, with_waste: true } : {}),
     }),
 }

@@ -14,6 +14,7 @@ from app.modules.supplier.model import Supplier
 
 from .lines_signature import lines_signature
 from .model import Bom, BomLine
+from .production_usage import is_in_production
 from .quantity_math import load_units
 from .warnings import collect_bom_warnings
 
@@ -23,7 +24,7 @@ def _date(value) -> str | None:
 
 
 def bom_out(b: Bom, *, product_name: str = "", processor_name: str = "", unit_name: str = "", company_name: str = "",
-            line_count: int = 0, unnamed_line_count: int = 0) -> dict:
+            line_count: int = 0, unnamed_line_count: int = 0, in_production: bool = False) -> dict:
     """Đầu phiếu một bản. `unnamed_line_count` = số dòng chưa có mã (không tính dòng nơi gia công lo): việc cần bổ sung."""
     return {
         "id": b.id, "code": b.code, "product_id": b.product_id, "product_code": b.product_code, "product_name": product_name,
@@ -36,6 +37,7 @@ def bom_out(b: Bom, *, product_name: str = "", processor_name: str = "", unit_na
         "company_id": b.company_id, "company_name": company_name,
         "valid_from": _date(b.valid_from), "valid_to": _date(b.valid_to), "note": b.note,
         "line_count": line_count, "unnamed_line_count": unnamed_line_count,
+        "in_production": in_production,         # bản hiệu lực còn đơn sản xuất mở: không sửa thẳng (duoc-CR-921, 926)
         "created_at": b.created_at, "updated_at": b.updated_at,
         "updated_by": b.updated_by,
     }
@@ -81,7 +83,8 @@ def serialize_bom_detail(db: Session, bom: Bom, extra_warnings: list[dict] | Non
     unit = load_units(db).get(bom.base_unit_id)
     unnamed = sum(1 for ln in lines if ln.component_id is None and ln.supplied_by != bc.BomSupplier.PROCESSOR)
     out = bom_out(bom, product_name=product_name, processor_name=proc_name, unit_name=unit.name if unit else "",
-                  company_name=comp_name, line_count=len(lines), unnamed_line_count=unnamed)
+                  company_name=comp_name, line_count=len(lines), unnamed_line_count=unnamed,
+                  in_production=is_in_production(db, bom))
     out["updated_by_name"] = resolve_actor(db, bom.updated_by) if bom.updated_by else ""     # duoc-CR-824 BE-2
     out["lines_signature"] = lines_signature(lines)
     out["lines"] = serialize_lines(db, lines)

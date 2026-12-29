@@ -15,5 +15,5 @@ export const makeRecord = (over: Partial<LegalRecord> = {}): LegalRecord => ({
 
 export const makeName = (over: Partial<LegalNameDetail> = {}): LegalNameDetail => ({
   id: 5, code: 'PL-T', name: 'Tên pháp lý thử', category: 2, category_label: 'Phân bón', active_ingredient: 'Hoạt chất thử', note: '', is_active: true,
-  record_count: 1, product_count: 2, records: [makeRecord()], ...over,
+  record_count: 1, product_count: 2, lessee_names: '', records: [makeRecord()], ...over,
 })

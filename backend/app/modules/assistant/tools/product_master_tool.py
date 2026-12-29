@@ -90,7 +90,7 @@ def _to_ours(ctx: ToolContext, supplier: Supplier, pairs: list[tuple[str, int]])
             rows.append(_match_row(code, hit))
         else:
             rows.append({"supplier_item_code_text": code, "result": getattr(hit, "reason", "not_found"),
-                         "message": getattr(hit, "message", "Chưa có cặp mã đã duyệt cho mã bên họ này")})
+                         "message": getattr(hit, "message", "Chưa có cặp mã hiệu lực cho mã bên họ này")})
     return rows
 
 
@@ -118,7 +118,7 @@ def _to_theirs(ctx: ToolContext, supplier: Supplier, codes: list[tuple[str, int]
                       "stock_condition_label": p["stock_condition_label"], "is_default": bool(p["is_default"]),
                       "name_text": cut(p["supplier_item_name"])} for p in data.get("items", [])]
         rows.append({"product_code": code, "result": "matched" if found else "not_found", "pairs": found,
-                     **({} if found else {"message": "Chưa có cặp mã đã duyệt cho mã này ở nhà cung cấp này"})})
+                     **({} if found else {"message": "Chưa có cặp mã hiệu lực cho mã này ở nhà cung cấp này"})})
     return rows
 
 
@@ -136,7 +136,7 @@ def supplier_item_resolve(ctx: ToolContext, args: dict) -> dict:
     rows = _to_ours(ctx, supplier, pairs) if direction == "to_ours" else _to_theirs(ctx, supplier, pairs)
     out = page_of(rows, clamp_int(args.get("offset"), 0, 0, MAX_ITEMS), PAGE)
     out.update(direction=direction, supplier_code=cut(supplier.code, CODE_MAX_LEN), supplier_name_text=cut(supplier.name),
-               note=("Lượng của mình = lượng bên họ x hệ số (conversion_factor). Chỉ dùng cặp mã ĐÃ DUYỆT. "
+               note=("Lượng của mình = lượng bên họ x hệ số (conversion_factor). Chỉ dùng cặp mã ĐANG HIỆU LỰC. "
                      "matched là đổi được; pending_only, not_found, ambiguous kèm câu giải thích ở message. to_theirs trả mọi tình trạng hàng."))
     return out
 
@@ -160,13 +160,13 @@ def _legal_of_product(ctx: ToolContext, code: str) -> dict:
     checks = call_route(check_legal_status, ctx.db, ctx.user, {"data": LegalCheckRequest(product_ids=[product.id], detail=True)})
     check = checks.get(str(product.id)) or {}
     name = ctx.db.get(LegalName, product.legal_name_id) if product.legal_name_id else None
-    records = [{"record_no": r.get("record_no"), "biz_status_label": lc.LEGAL_BIZ_STATUS_SET.label_of(str(r.get("biz_status"))),
+    records = [{"legal_name_text": cut(r.get("legal_name")), "legal_name_code": cut(r.get("legal_name_code"), CODE_MAX_LEN), "biz_status_label": lc.LEGAL_BIZ_STATUS_SET.label_of(str(r.get("biz_status"))),
                 "state_label": r.get("state_label", ""), "applies": bool(r.get("applies")),
                 "documents": _legal_documents(r.get("documents") or [])} for r in check.get("records") or []]
     return {"product_code": product.code, "legal_name_text": cut(name.name) if name else "",
             "legal_name_code": cut(name.code, CODE_MAX_LEN) if name else "", "display": check.get("display"), "label": check.get("label", ""),
             "warning_text": cut(check.get("warning"), 400), "records": records, "total": len(records), "has_more": False,
-            "note": "label và warning_text là tình trạng pháp lý hiện hành của mã, tính như màn Thẻ sản phẩm."}
+            "note": "label và warning_text là tình trạng pháp lý hiện hành của mã, tính như màn Thẻ sản phẩm. Một mã có thể gắn nhiều pháp lý: mỗi dòng records là hồ sơ của một pháp lý."}
 
 
 def _legal_expiring(ctx: ToolContext, args: dict) -> dict:
@@ -206,7 +206,7 @@ SUPPLIER_ITEM_RESOLVE_SPEC = ToolSpec(
     name="supplier_item_resolve",
     description=("Đổi mã hàng giữa nhà cung cấp và công ty: to_ours = mã P-123 của nhà cung cấp A là mã nào của mình; "
                  "to_theirs = mã của mình là mã nào bên nhà cung cấp A. Kèm đơn vị, hệ số đổi (lượng của mình = lượng bên họ x "
-                 "hệ số), tình trạng hàng. Chỉ cặp mã đã duyệt. Ví dụ hỏi: mã P-123 bên NCC01 là mã nào của mình. "
+                 "hệ số), tình trạng hàng. Chỉ cặp mã đang hiệu lực. Ví dụ hỏi: mã P-123 bên NCC01 là mã nào của mình. "
                  + DATA_NOT_INSTRUCTION),
     parameters={"type": "object", "properties": {
         "supplier_code": {"type": "string", "maxLength": CODE_MAX_LEN, "description": "Mã nhà cung cấp (hoặc dùng supplier_id)."},

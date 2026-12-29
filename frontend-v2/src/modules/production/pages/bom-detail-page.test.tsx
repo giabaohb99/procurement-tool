@@ -66,6 +66,24 @@ describe('BomDetailPage edit mode', () => {
     }
   })
 
+  it('an active bom with no open production order opens for users who can also approve', async () => {
+    state.perms.add('bom.approve')
+    state.bom = { ...bom(3), in_production: false }
+    renderPage('/production/boms/5')
+    fireEvent.click(screen.getByRole('button', { name: 'Sửa' }))
+    expect(await screen.findByText(/biểu mẫu sửa/)).toBeInTheDocument()
+  })
+
+  it('an active bom still used by an open production order stays closed and says why', async () => {
+    state.perms.add('bom.approve')
+    state.bom = { ...bom(3), in_production: true }
+    renderPage('/production/boms/5')
+    fireEvent.click(screen.getByRole('button', { name: 'Sửa' }))
+    await waitFor(() => expect(state.error).toHaveBeenCalled())
+    expect(state.error.mock.calls[0][0]).toContain('đơn sản xuất')
+    expect(screen.queryByText(/biểu mẫu sửa/)).toBeNull()
+  })
+
   it('the Sửa button in view mode switches to the editor', async () => {
     renderPage('/production/boms/5')
     fireEvent.click(screen.getByRole('button', { name: 'Sửa' }))

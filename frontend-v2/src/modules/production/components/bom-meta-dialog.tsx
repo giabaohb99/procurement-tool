@@ -19,7 +19,7 @@ interface BomMetaDialogProps {
 }
 
 /**
- * Sửa RIÊNG ghi chú và ngày hết hiệu lực của bản đang hiệu lực (hết hiệu lực: chỉ ghi chú), tách khỏi chế độ sửa dòng. Máy chủ chỉ nhận
+ * Sửa RIÊNG ghi chú và ngày hết hiệu lực của bản đang hiệu lực (hết hiệu lực: chỉ ghi chú), dùng khi bản không sửa thẳng được. Máy chủ chỉ nhận
  * hai cột này ở các trạng thái đó; gửi đúng ô đã đổi. Hộp mở mới mỗi lần (nơi gọi dựng theo `open`) nên không dính chữ lần trước.
  */
 export function BomMetaDialog({ bom, open, onOpenChange }: BomMetaDialogProps) {
@@ -49,13 +49,14 @@ export function BomMetaDialog({ bom, open, onOpenChange }: BomMetaDialogProps) {
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{active ? 'Sửa ghi chú và hiệu lực đến' : 'Sửa ghi chú'}</DialogTitle>
-          <DialogDescription>{bom.code}. Dòng và các ô khác của bản không đổi; muốn sửa dòng hãy lập bản sửa.</DialogDescription>
+          <DialogDescription>{bom.code}. Dòng và các ô khác của bản không đổi.</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           {active && (
             <div className="space-y-1">
               <Label>Hiệu lực đến</Label>
               <DatePicker value={validTo} onChange={setValidTo} />
+              <p className="text-xs text-muted-foreground">Qua ngày này, máy tự chuyển mặc định sang bản kế tiếp còn hạn; bản này hết hiệu lực.</p>
             </div>
           )}
           <div className="space-y-1">

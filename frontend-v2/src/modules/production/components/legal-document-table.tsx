@@ -2,10 +2,12 @@ import { MoreHorizontal } from 'lucide-react'
 import { useMemo } from 'react'
 
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
+import { DataTablePagination } from '@/shared/data-table/data-table-pagination'
 import { useIsMobile } from '@/shared/hooks/use-mobile'
 import { Button } from '@/shared/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu'
 import { cn } from '@/shared/utils/cn'
+import { useClientPagination } from '../hooks/use-client-pagination'
 import type { LegalDocument } from '../types/legal'
 import { stateDaysClass } from '../utils/expiry-display'
 import { daysUntil, todayInVietnam, validityDaysText, validityRange } from '../utils/legal-validity'
@@ -75,13 +77,14 @@ function RowMenu({ doc, actions }: { doc: LegalDocument; actions: LegalDocumentA
 
 /**
  * Bảng giấy tờ của MỘT hồ sơ (phase 03 mục 3.6): loại, số, hiệu lực, tình trạng hạn (nhãn do máy chủ tính), nơi gia công; giấy ngưng
- * mờ đi. Bảng nạp đủ mọi giấy của hồ sơ (không phân trang) nên đủ 200 giấy vẫn một bảng. Khổ hẹp thành danh sách.
+ * mờ đi. Bảng nạp đủ mọi giấy của hồ sơ rồi chia trang tại trình duyệt, mở sẵn ở trang có giấy được tô nổi. Khổ hẹp thành danh sách.
  * Mọi cột khai `hideable: false` và bảng không có `toolbar`: bảng con vài dòng không cần hàng *Tải lại / Cột* riêng
  * (hàng đó trước đây đứng lẻ giữa đầu mục *Giấy tờ* và bảng).
  */
 export function LegalDocumentTable({ documents, actions, highlightId }: { documents: LegalDocument[]; actions: LegalDocumentActions; highlightId?: number | null }) {
   const today = todayInVietnam()
   const isMobile = useIsMobile()
+  const { pageRows, pagination } = useClientPagination(documents, 'giấy', { focusIndex: documents.findIndex((d) => d.id === highlightId) })
   const columns = useMemo<DataTableColumn<LegalDocument>[]>(
     () => [
       { key: 'doc_type', header: 'Loại giấy', width: 190, wrap: true, hideable: false, cell: (d) => <span className="font-medium">{d.doc_type_label}</span> },
@@ -98,8 +101,9 @@ export function LegalDocumentTable({ documents, actions, highlightId }: { docume
   if (isMobile) {
     if (documents.length === 0) return <p className="py-2 text-xs text-muted-foreground">Hồ sơ chưa có giấy tờ nào.</p>
     return (
+      <>
       <ul className="divide-y">
-        {documents.map((d) => (
+        {pageRows.map((d) => (
           <li key={d.id} className={cn('-mx-3 flex items-start justify-between gap-2 px-3 py-2.5 last:pb-1', !d.is_active && 'opacity-60', d.id === highlightId && 'bg-amber-200/70 dark:bg-amber-500/25')}>
             <div className="min-w-0 space-y-1">
               <div className="text-[13px] font-medium [overflow-wrap:anywhere]">{d.doc_type_label}{d.doc_no ? ` · ${d.doc_no}` : ''}</div>
@@ -113,12 +117,15 @@ export function LegalDocumentTable({ documents, actions, highlightId }: { docume
           </li>
         ))}
       </ul>
+      <DataTablePagination {...pagination} />
+      </>
     )
   }
   return (
     <DataTable
       columns={columns}
-      rows={documents}
+      rows={pageRows}
+      pagination={pagination}
       getRowId={(d) => d.id}
       idColumn={false}
       emptyMessage="Hồ sơ chưa có giấy tờ nào."

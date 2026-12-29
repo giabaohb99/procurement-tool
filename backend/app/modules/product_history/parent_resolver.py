@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 from app.core.logging_codes import CHANGE_OP_UPDATE
 from app.modules.bom.model import Bom, BomLine
 from app.modules.change_log.model import ChangeLog
-from app.modules.legal_name.model import LegalDocument, LegalName, LegalRecord, LegalRecordParty, LegalRecordScope
+from app.modules.legal_name.model import LegalDocument, LegalName, LegalNameProduct, LegalRecord, LegalRecordParty, LegalRecordScope
 from app.modules.product.model import Product
 from app.modules.product_attribute.model import AttributeValue
 from app.modules.product_supplier_code.model import ProductSupplierCode
@@ -53,6 +53,7 @@ SPECS: dict[str, HistorySpec] = {
     "product": HistorySpec("product", "product", Product, "tab_product", (
         ChildSpec("tab_attribute_value", AttributeValue, "source_id", fixed=(("source_type", 1),)),
         ChildSpec("tab_product_supplier_code", ProductSupplierCode, "product_id"),
+        ChildSpec("tab_legal_name_product", LegalNameProduct, "product_id"),
     )),
     "bom": HistorySpec("bom", "bom", Bom, "tab_bom", (
         ChildSpec("tab_bom_line", BomLine, "bom_id"),

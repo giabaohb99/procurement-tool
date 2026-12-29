@@ -40,7 +40,7 @@ def list_product_supplier_codes(
     supplier_item_code: str = Query("", max_length=100, description="Mã bên họ: đúng hay đầu mã; dưới 2 ký tự bỏ qua"),
     q: str = Query("", max_length=100, description="Tìm trong mã và tên của mình như màn Sản phẩm, không cần dấu; dưới 2 ký tự bỏ qua"),
     stock_condition: list[int] | None = Query(None, max_length=3, description="Tình trạng hàng (1 thường, 2 lỗi, 3 thu hồi), nhiều giá trị"),
-    status: list[int] | None = Query(None, max_length=3, description="Trạng thái (1 chờ duyệt, 2 đã duyệt, 3 ngưng), nhiều giá trị"),
+    status: list[int] | None = Query(None, max_length=3, description="Trạng thái (1 chờ duyệt, 2 hiệu lực, 3 ngưng), nhiều giá trị"),
     sort_by: str | None = Query(None, description="supplier_code (mặc định), supplier_item_code, supplier_item_name, product_code, "
                                                     "stock_condition, status, conversion_factor, updated_at"),
     sort_dir: str | None = Query(None, description="asc (mặc định) hoặc desc"),
@@ -102,22 +102,22 @@ def get_product_supplier_code(pair_id: int, db: Session = Depends(get_db), user=
 
 @router.post("")
 def create_product_supplier_code(data: PairCreate, db: Session = Depends(get_db), user=Depends(require("product", "write"))):
-    """Thêm một cặp mã vào CHỜ DUYỆT. Dòng đầu chưa ngưng của bộ (mã, nhà cung cấp, tình trạng) tự thành mặc định.
+    """Thêm một cặp mã, có HIỆU LỰC ngay không qua duyệt. Dòng đầu chưa ngưng của bộ (mã, nhà cung cấp, tình trạng) tự thành mặc định.
 
     Quyền `product.write`. Mã phải đang dùng, nhà cung cấp phải đang dùng; trùng mã bên họ trong bộ (không phân biệt hoa thường, dấu)
     là 400. Không gửi hệ số thì tự tính khi hai đơn vị cùng nhóm vật lý (khối lượng, thể tích, dài, diện tích), còn lại là 1;
-    `lượng của mình = lượng bên họ x hệ số`. Chờ khóa ghi quá 10 giây là 409.
+    `lượng của mình = lượng bên họ x hệ số`. Mã bên họ đang hiệu lực cho một mã khác là 400 nêu mã đó. Chờ khóa ghi quá 10 giây là 409.
     """
     result = write_service.create_pair(db, data.model_dump(exclude_unset=True), user.id)
-    return success(serialize_pair_detail(db, result.pair), "Đã thêm cặp mã, chờ duyệt", 201)
+    return success(serialize_pair_detail(db, result.pair), "Đã thêm cặp mã", 201)
 
 
 @router.patch("/{pair_id}")
 def update_product_supplier_code(pair_id: int, data: PairUpdate, db: Session = Depends(get_db), user=Depends(require("product", "write"))):
     """Sửa cặp mã. Mã sản phẩm, nhà cung cấp, tình trạng hàng không sửa được (xóa rồi thêm lại).
 
-    Quyền `product.write`. Cặp ĐÃ DUYỆT đổi mã bên họ, đơn vị bên họ hay hệ số thì về CHỜ DUYỆT (câu trả nói rõ); đổi tên bên họ,
-    ghi chú thì giữ trạng thái. Gửi lại y nguyên thì không ghi gì. Trùng mã bên họ trong bộ là 400.
+    Quyền `product.write`. Sửa xong giữ nguyên trạng thái, không phải duyệt lại; mã bên họ đang hiệu lực cho một mã khác là 400.
+    Gửi lại y nguyên thì không ghi gì. Trùng mã bên họ trong bộ là 400.
     """
     _writable_or_404(db, user, pair_id)
     result = write_service.update_pair(db, pair_id, data.model_dump(exclude_unset=True), user.id)

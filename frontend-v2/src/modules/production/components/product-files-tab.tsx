@@ -32,8 +32,8 @@ export function ProductFilesTab({ productId }: { productId: number }) {
 
   return (
     <div className="space-y-5 divide-y [&>*+*]:pt-5">
-      <DocumentAttachmentsCard bare entity="product_artwork" entityId={productId} canManage={canManage} title="Tệp thiết kế (file in, bản duyệt mẫu)" />
-      <DocumentAttachmentsCard bare entity="product_certificate" entityId={productId} canManage={canManage} title="Tệp chứng nhận" />
+      <DocumentAttachmentsCard bare entity="product_artwork" defaultDocType="product_design" entityId={productId} canManage={canManage} title="Tệp thiết kế (file in, bản duyệt mẫu)" />
+      <DocumentAttachmentsCard bare entity="product_certificate" defaultDocType="product_certification" entityId={productId} canManage={canManage} title="Tệp chứng nhận" />
     </div>
   )
 }

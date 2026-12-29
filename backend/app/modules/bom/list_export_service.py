@@ -27,7 +27,7 @@ def export_boms(db: Session, user, query, sort_by: str | None, sort_dir: str | N
     """`query` đã qua phạm vi `export` và bộ lọc. Quá 5.000 dòng thì 400 (hãy thu hẹp bộ lọc); khóa xếp lạ là 422."""
     total = query.count()
     check_row_limit(total)
-    rows = list_boms(db, query, sort_by, sort_dir, 0, max(total, 1))["items"] if total else []
+    rows = list_boms(db, query, sort_by, sort_dir, 0, max(total, 1), with_usage=False)["items"] if total else []
     names = {uid: resolve_actor(db, uid) for uid in {r["updated_by"] for r in rows if r["updated_by"]}}
     for r in rows:
         r["updated_by_name"] = names.get(r["updated_by"], "")

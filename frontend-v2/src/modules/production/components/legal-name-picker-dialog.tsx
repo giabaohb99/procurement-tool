@@ -1,48 +1,81 @@
+import { X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
 import { extractErrorMessage } from '@/core/api'
+import { LEGAL_CATEGORY_CODE } from '@/shared/constants/statuses'
 import { useSingleFlight } from '@/shared/hooks/use-single-flight'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { SearchSelect, type SearchSelectOption } from '@/shared/ui/search-select'
 import { useLegalMutations } from '../hooks/use-legal-mutations'
 import { useLegalNamePicker } from '../hooks/use-legal-names'
+import type { LegalNameListItem } from '../types/legal'
+import { describeNameOption } from '../utils/legal-display'
+
+const CREATE_LABELS = { use: 'Tạo nhanh', idle: 'Tạo nhanh pháp lý mới', input: 'Tên pháp lý mới', maxLength: 255 }
 
 interface LegalNamePickerDialogProps {
   productId: number
   productLabel: string
-  /** Tên đang gắn (nếu có): hiện làm giá trị chọn sẵn và chọn lại đúng tên đó là không đổi gì. */
-  current?: { id: number; name: string } | null
+  /** Các pháp lý mã đã gắn: không đưa vào ô chọn nữa. */
+  attachedIds: number[]
+  /** Người xem có `legal_name.create`: chân ô chọn có nút tạo nhanh pháp lý theo tên đang gõ. */
+  canCreate?: boolean
   onClose: () => void
 }
 
 /**
- * Hộp *Gắn tên* / *Đổi tên* pháp lý cho MỘT mã (phase 03 mục 3.9): mở ô là thấy sẵn mọi tên đang dùng, gõ để lọc theo tên, mã, hoạt chất; chọn xong thì
- * `PUT /api/products/legal-name`. Gắn xong chữ tên pháp lý của mã tự chép theo danh mục. Gác `legal_name.write` ở nơi gọi.
+ * Hộp *Thêm pháp lý* cho MỘT mã (duoc-CR-919): mở ô là thấy sẵn mọi pháp lý đang dùng, gõ để lọc theo tên, mã, hoạt chất, bên được dùng tên;
+ * chọn nhiều cái rồi gắn một lượt (mỗi cái một lệnh `PUT /api/products/legal-name`, máy chủ gắn THÊM). Gác `legal_name.write` ở nơi gọi.
  */
-export function LegalNamePickerDialog({ productId, productLabel, current, onClose }: LegalNamePickerDialogProps) {
+export function LegalNamePickerDialog({ productId, productLabel, attachedIds, canCreate = false, onClose }: LegalNamePickerDialogProps) {
   const once = useSingleFlight()
-  const { linkProducts } = useLegalMutations()
-  const [picked, setPicked] = useState<{ id: number; name: string } | null>(current ?? null)
-  const { names, isLoading, isError } = useLegalNamePicker()
+  const { createName, linkProducts } = useLegalMutations()
+  const [pickedIds, setPickedIds] = useState<number[]>([])
+  const [created, setCreated] = useState<LegalNameListItem[]>([])
+  const { names: loaded, isLoading, isError } = useLegalNamePicker()
+  //  Tên vừa tạo nhanh đứng sẵn ở đây, không đợi danh sách nạp lại.
+  const names = useMemo(() => [...loaded, ...created.filter((c) => !loaded.some((n) => n.id === c.id))], [loaded, created])
 
-  const options = useMemo<SearchSelectOption[]>(() => {
-    const list = names.map((n) => ({ value: String(n.id), label: n.name, hint: [n.category_label, n.record_count > 0 ? `${n.record_count} hồ sơ` : 'Chưa có hồ sơ'].filter(Boolean).join(' · '), keywords: `${n.code} ${n.active_ingredient}` }))
-    return picked && !list.some((o) => o.value === String(picked.id)) ? [{ value: String(picked.id), label: picked.name }, ...list] : list
-  }, [names, picked])
+  const options = useMemo<SearchSelectOption[]>(
+    () =>
+      names
+        .filter((n) => !attachedIds.includes(n.id) && !pickedIds.includes(n.id))
+        .map((n) => ({ value: String(n.id), label: n.name, hint: describeNameOption(n), keywords: `${n.code} ${n.active_ingredient} ${n.lessee_names}` })),
+    [names, attachedIds, pickedIds],
+  )
+  const picked = pickedIds.flatMap((id) => names.find((n) => n.id === id) ?? [])
+  const drop = (id: number) => setPickedIds((ids) => ids.filter((x) => x !== id))
+
+  //  Chỉ cần tên; loại, hoạt chất, hồ sơ bổ sung sau ở trang pháp lý. Tạo xong tự chọn, chưa gắn vào mã cho tới khi bấm Thêm.
+  const createQuick = (label: string) =>
+    once(async () => {
+      try {
+        const name = await createName.mutateAsync({ name: label, category: LEGAL_CATEGORY_CODE.OTHER, active_ingredient: '', note: '' })
+        setCreated((list) => [...list, name])
+        setPickedIds((ids) => [...ids, name.id])
+        toast.success(`Đã tạo pháp lý ${name.name}`)
+      } catch (error) {
+        toast.error(extractErrorMessage(error))
+      }
+    })
 
   const submit = () =>
     once(async () => {
-      if (!picked) return void toast.error('Chọn một tên pháp lý')
-      if (picked.id === current?.id) return onClose()
+      //  Gắn tuần tự: lỡ một cái lỗi thì những cái đã gắn rời khỏi danh sách, bấm lại chỉ gắn phần còn lại.
+      let done = 0
       try {
-        const result = await linkProducts.mutateAsync({ productIds: [productId], legalNameId: picked.id })
-        toast.success(result.changed ? 'Đã gắn tên pháp lý' : 'Mã đã đúng tên này')
-        if (result.warning) toast.warning(result.warning)
+        for (const name of picked) {
+          const result = await linkProducts.mutateAsync({ productIds: [productId], legalNameId: name.id })
+          if (result.warning) toast.warning(result.warning)
+          drop(name.id)
+          done += 1
+        }
+        toast.success(`Đã thêm ${done} pháp lý`)
         onClose()
       } catch (error) {
-        toast.error(extractErrorMessage(error))
+        toast.error(`${done > 0 ? `Đã thêm ${done} pháp lý, còn lại chưa thêm. ` : ''}${extractErrorMessage(error)}`)
       }
     })
 
@@ -50,25 +83,36 @@ export function LegalNamePickerDialog({ productId, productLabel, current, onClos
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{current ? 'Đổi tên pháp lý' : 'Gắn tên pháp lý'}</DialogTitle>
+          <DialogTitle>Thêm pháp lý</DialogTitle>
           <DialogDescription>{productLabel}</DialogDescription>
         </DialogHeader>
         <SearchSelect
           ariaLabel="Tên pháp lý"
-          value={picked ? String(picked.id) : ''}
+          value=""
           options={options}
-          placeholder="Chọn tên pháp lý"
-          searchPlaceholder="Tìm tên, mã, hoạt chất…"
+          placeholder={picked.length > 0 ? 'Chọn thêm pháp lý' : 'Chọn pháp lý'}
+          searchPlaceholder="Tìm tên, mã, hoạt chất, công ty…"
           emptyMessage={isError ? 'Chưa tải được danh sách, đóng hộp rồi mở lại' : isLoading ? 'Đang tải…' : 'Không có tên nào khớp'}
-          onChange={(v) => {
-            if (v === '' || v === String(picked?.id ?? '')) return
-            const found = options.find((o) => o.value === v)
-            if (found) setPicked({ id: Number(v), name: found.label })
-          }}
+          onChange={(v) => v && setPickedIds((ids) => [...ids, Number(v)])}
+          onCreate={canCreate ? (label) => void createQuick(label) : undefined}
+          createLabels={CREATE_LABELS}
         />
+        {picked.length > 0 && (
+          <ul className="max-h-64 divide-y overflow-y-auto rounded-md border text-sm" aria-label="Pháp lý sẽ thêm">
+            {picked.map((n) => (
+              <li key={n.id} className="flex items-center gap-2 px-3 py-2">
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  <span className="font-medium">{n.name}</span>
+                  <span className="block text-xs text-muted-foreground">{describeNameOption(n)}</span>
+                </span>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Bỏ chọn ${n.name}`} onClick={() => drop(n.id)}><X className="size-4" /></Button>
+              </li>
+            ))}
+          </ul>
+        )}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>Hủy</Button>
-          <Button type="button" disabled={!picked || linkProducts.isPending} onClick={() => void submit()}>{current ? 'Đổi tên' : 'Gắn tên'}</Button>
+          <Button type="button" disabled={picked.length === 0 || createName.isPending || linkProducts.isPending} onClick={() => void submit()}>{picked.length > 1 ? `Thêm ${picked.length} pháp lý` : 'Thêm pháp lý'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

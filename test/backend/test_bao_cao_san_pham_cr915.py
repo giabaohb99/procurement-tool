@@ -12,7 +12,7 @@ from app.modules.catalog.model import ItemGroup
 from app.modules.product_report.daily_service import record_day
 from app.modules.product_report.model import ProductReportDaily
 from app.modules.product_attribute.model import Attribute, AttributeOption, AttributeValue, ItemGroupAttribute
-from san_pham_p3_factory_cr812 import add_doc, add_name, add_record
+from san_pham_p3_factory_cr812 import add_doc, add_name, add_record, link_products
 from san_pham_p4_api_cr814 import (CONTAINER, INTERMEDIATE, OTHER, RAW, USER, add_processor, add_units, bom_client, client_as, data,  # noqa: F401
                                    fk_db, line, make_bom, no_sync)
 from san_pham_p1_factory_cr809 import add_brand, add_product
@@ -42,6 +42,7 @@ def sample(db, no_sync):  # noqa: F811
         late=_goods(db, "HH92", u.chai, legal_name_id=late.id, design_status=1),
         bare=_goods(db, "HH93", u.chai, stock_unit_id=None, biz_status=2), empty=_goods(db, "HH94", u.chai, legal_name_id=empty.id),
         stopped=_goods(db, "HH95", u.chai, biz_status=3))
+    link_products(db)
     make_bom(db, p.core, [line(p.jar, 1, u.cai)], base_unit=u.kg)
     p.ok_bom = make_bom(db, p.ok, [line(p.core, "0.5", u.kg, INTERMEDIATE), line(None, 1, u.cai, by=PROCESSOR, component_text="Tem")],
                         base_unit=u.chai, carton=20)

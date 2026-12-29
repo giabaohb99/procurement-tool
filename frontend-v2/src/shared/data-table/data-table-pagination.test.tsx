@@ -3,12 +3,13 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { DataTablePagination } from './data-table-pagination'
 
-function build(over: { page?: number; pageSize?: number; total: number }) {
+function build(over: { page?: number; pageSize?: number; total: number; alwaysVisible?: boolean }) {
   return render(
     <DataTablePagination
       page={over.page ?? 1}
       pageSize={over.pageSize ?? 20}
       total={over.total}
+      alwaysVisible={over.alwaysVisible}
       onPageChange={vi.fn()}
       onPageSizeChange={vi.fn()}
       unitLabel="người"
@@ -76,5 +77,11 @@ describe('DataTablePagination', () => {
     //  10 người: chọn 10 dòng ra đúng một trang, không phải hai.
     build({ total: 10 })
     expect(oSoDong()).not.toBeInTheDocument()
+  })
+
+  it('alwaysVisible thì hiện ô chọn số dòng và nút trang cả khi chỉ có vài dòng', () => {
+    build({ total: 4, alwaysVisible: true })
+    expect(oSoDong()).toBeInTheDocument()
+    expect(nutTrang()).toBeDisabled()
   })
 })

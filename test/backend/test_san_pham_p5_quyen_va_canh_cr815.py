@@ -48,7 +48,7 @@ def test_table_fks_indexes_and_generated_columns(fk_db):
 def test_status_codes_frozen_registered_and_in_generated_typescript():
     assert {x.name: int(x) for x in sc.SupplierCodeStatus} == {"PENDING": 1, "APPROVED": 2, "STOPPED": 3}
     assert sc.PAIR_CONDITIONS == (1, 2, 3) and sc.NOT_STOPPED == (1, 2)
-    assert sc.SUPPLIER_CODE_STATUS_SET.label_of("2") == "Đã duyệt"
+    assert sc.SUPPLIER_CODE_STATUS_SET.label_of("2") == "Hiệu lực"
     from app.core import code_sets  # noqa: F401
     from app.core.status_catalog import all_sets
     assert "supplier_code_status" in all_sets()

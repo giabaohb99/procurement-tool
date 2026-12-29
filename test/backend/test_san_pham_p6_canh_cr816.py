@@ -79,7 +79,7 @@ def test_policy_columns_exist_on_models_and_bom_not_masked_at_write():
               "tab_production_order": ProductionOrder, "tab_production_order_line": ProductionOrderLine}
     for table, (_gate, cols) in READ_GATED_COLUMNS.items():
         assert cols <= {c.name for c in models[table].__table__.columns}, table
-    assert set(READ_GATED_TABLES) == {ProductSupplierCode.__tablename__}
+    assert set(READ_GATED_TABLES) == {ProductSupplierCode.__tablename__, "tab_waste_set", "tab_waste_set_item", "tab_bom_waste_item"}   # duoc-CR-924
     deny = change_tracker._table_field_denylist()
     assert "tab_bom" not in deny and "tab_bom_line" not in deny
     codes = {a.code for a in ACTION_CATALOG} if not isinstance(ACTION_CATALOG, dict) else set(ACTION_CATALOG)

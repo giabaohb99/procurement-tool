@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
+import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { BomDetail, BomLine, BomSummary } from '../types/bom'
@@ -11,7 +12,6 @@ const state = vi.hoisted(() => ({
   perms: new Set<string>(),
   detail: null as unknown,
   detailIds: [] as Array<number | null>,
-  explode: vi.fn(),
   activate: vi.fn(),
   retire: vi.fn(),
   confirm: vi.fn(),
@@ -25,15 +25,14 @@ vi.mock('../hooks/use-boms', () => ({
     state.detailIds.push(id)
     return { data: state.detail, isLoading: false, isError: false, refetch: vi.fn() }
   },
+  useProductBoms: () => ({ data: undefined, isError: false }),
   useBomLifecycle: () => ({
     activate: { isPending: false, mutateAsync: state.activate },
     setDefault: { isPending: false, mutateAsync: vi.fn() },
     retire: { isPending: false, mutateAsync: state.retire },
   }),
 }))
-vi.mock('../hooks/use-bom-explode', () => ({
-  useBomExplode: () => ({ isPending: false, data: undefined, mutateAsync: state.explode }),
-}))
+vi.mock('./material-need-panel', () => ({ MaterialNeedPanel: () => null }))
 vi.mock('@/shared/ui/confirm-dialog', () => ({ confirm: (o: unknown) => state.confirm(o) }))
 vi.mock('./product-history-timeline', () => ({ ProductHistoryTimeline: () => <div>khối lịch sử</div> }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }))
@@ -71,7 +70,7 @@ const renderPanel = () =>
     </QueryClientProvider>,
   )
 
-describe('BomDetailPanel: vòng đời và tính vật tư', () => {
+describe('BomDetailPanel: vòng đời', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     state.perms = new Set(['bom.read'])
@@ -80,14 +79,14 @@ describe('BomDetailPanel: vòng đời và tính vật tư', () => {
     state.confirm.mockResolvedValue(true)
   })
 
-  it('mở bản: hiện dòng, cảnh báo, không gọi bung', () => {
+  it('mở bản: hiện dòng, cảnh báo', () => {
     renderPanel()
-    expect(new Set(state.detailIds)).toEqual(new Set([1]))
+    //  `null` là ruột chưa mở: hook có mặt nhưng không gọi API.
+    expect(new Set(state.detailIds.filter((id) => id !== null))).toEqual(new Set([1]))
     expect(screen.getByText('Thiếu bao bì chứa')).toBeInTheDocument()
     expect(screen.getByText('Dòng 2: đơn vị lệch')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /BTP-7/ })).toHaveAttribute('href', '/production/boms/55')
     expect(screen.getByText(/Nhãn tạm/)).toBeInTheDocument()
-    expect(state.explode).not.toHaveBeenCalled()
   })
 
   it('số lượng giữ đủ chữ số lẻ', () => {
@@ -101,15 +100,17 @@ describe('BomDetailPanel: vòng đời và tính vật tư', () => {
     expect(screen.queryByRole('button', { name: 'Xuất Excel' })).not.toBeInTheDocument()
   })
 
-  it('bản thay ở trạng thái Nháp: Lên hiệu lực hỏi nói rõ bản cũ hết hiệu lực', async () => {
+  it('activating a draft replacement says the old version stays in effect, then tells whether it became the default', async () => {
     state.perms = new Set(['bom.read', 'bom.approve'])
+    state.activate.mockResolvedValue({ is_default: false })
     state.detail = detail({ id: 2, version_no: 2, status: 1, status_label: 'Nháp', is_default: false, replaces_bom_id: 1 })
     renderPanel()
     const button = screen.getByRole('button', { name: 'Lên hiệu lực' })
     fireEvent.click(button)
     fireEvent.click(button)
     await waitFor(() => expect(state.activate).toHaveBeenCalledTimes(1))
-    expect(state.confirm.mock.calls[0][0]).toMatchObject({ message: expect.stringContaining('bản cũ sẽ hết hiệu lực') })
+    expect(state.confirm.mock.calls[0][0]).toMatchObject({ message: 'Bản 2 (BDM_X_01) sẽ có hiệu lực. Bản cũ vẫn còn hiệu lực.' })
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Đã lên hiệu lực. Muốn dùng làm mặc định thì bấm Đặt mặc định'))
   })
 
   it('Chờ duyệt cũng có Lên hiệu lực', () => {
@@ -130,14 +131,4 @@ describe('BomDetailPanel: vòng đời và tính vật tư', () => {
     expect(confirmButton).toBeDisabled()
     expect(screen.getByRole('textbox')).toHaveAttribute('maxlength', '200')
   })
-
-  it('tính chỉ chạy khi bấm, một tầng gửi levels=1', async () => {
-    state.explode.mockResolvedValue({ lines: [], warnings: [] })
-    renderPanel()
-    expect(state.explode).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Tính' }))
-    await waitFor(() => expect(state.explode).toHaveBeenCalledTimes(1))
-    expect(state.explode.mock.calls[0][0]).toMatchObject({ id: 1, body: { qty: 1, levels: 1 } })
-  })
-
 })

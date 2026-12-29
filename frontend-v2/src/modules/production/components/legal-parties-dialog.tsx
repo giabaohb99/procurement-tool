@@ -68,7 +68,7 @@ export function LegalPartiesDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="gap-0 rounded-xl p-0 sm:max-w-3xl">
         <DialogHeader className="gap-1.5 border-b px-4 py-4 pr-12 text-left sm:px-6 sm:pr-12">
-          <DialogTitle>Sửa các bên · hồ sơ số {record.record_no}</DialogTitle>
+          <DialogTitle>Sửa các bên của hồ sơ</DialogTitle>
           <DialogDescription>Ghi bên được dùng tên, bên cho dùng tên và bên đứng tên đăng ký.</DialogDescription>
         </DialogHeader>
         {rows.length === 0 && (

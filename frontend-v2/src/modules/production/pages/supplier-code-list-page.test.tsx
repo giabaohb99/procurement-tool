@@ -39,7 +39,7 @@ const renderPage = (url: string = appRoutes.production.supplierCodes) =>
 const pair = (id: number, status: number) => ({
   id, product_id: id, product_code: `SP${id}`, product_name: 'Nhãn', supplier_id: 1, supplier_code: 'NCC1', supplier_name: 'Công ty A',
   supplier_item_code: `X${id}`, supplier_item_name: '', supplier_unit_name: 'cái', stock_unit_name: 'cái', conversion_factor: '1',
-  stock_condition: 1, stock_condition_label: 'Dùng được', status, status_label: status === 1 ? 'Chờ duyệt' : 'Đã duyệt',
+  stock_condition: 1, stock_condition_label: 'Dùng được', status, status_label: status === 1 ? 'Chờ duyệt' : 'Hiệu lực',
   is_default: false, approved_by_name: '', updated_at: '2026-12-01T00:00:00', supplier_unit_id: null, stock_unit_id: null,
   approved_at: null, approved_by: null, note: '', created_at: '2026-12-01T00:00:00',
 })
@@ -59,9 +59,10 @@ describe('SupplierCodeListPage (B13, gộp màn duyệt)', () => {
     expect(state.enabled.every((e) => e === false)).toBe(true)
   })
 
-  it('mặc định mở ở Chờ duyệt (status=1) mà không cần tham số trên đường dẫn', () => {
+  it('opens on every status, no status filter sent', () => {
     renderPage()
-    expect(state.params.at(-1)).toMatchObject({ status: [1], page: 1 })
+    expect(state.params.at(-1)).toMatchObject({ page: 1 })
+    expect(state.params.at(-1)?.status).toBeUndefined()
   })
 
   it('status=all bỏ lọc trạng thái; condition=2 gửi stock_condition [2]', () => {
@@ -74,13 +75,13 @@ describe('SupplierCodeListPage (B13, gộp màn duyệt)', () => {
   it('giá trị lạ trên đường dẫn (status=abc, condition=x) về mặc định, không gửi NaN', () => {
     renderPage(`${appRoutes.production.supplierCodes}?status=abc&condition=x`)
     const last = state.params.at(-1)
-    expect(last).toMatchObject({ status: [1] })
+    expect(last?.status).toBeUndefined()
     expect(last?.stock_condition).toBeUndefined()
   })
 
-  it('rỗng ở mặc định Chờ duyệt khác rỗng vì bộ lọc', () => {
+  it('an empty list with no filter says there is nothing yet', () => {
     renderPage()
-    expect(screen.getByText('Không có cặp mã nào chờ duyệt.')).toBeInTheDocument()
+    expect(screen.getByText('Chưa có cặp mã nhà cung cấp nào.')).toBeInTheDocument()
   })
 
   it('rỗng vì bộ lọc đọc từ đường dẫn: câu riêng và q đi lên máy chủ', () => {

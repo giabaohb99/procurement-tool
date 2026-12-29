@@ -18,6 +18,7 @@ from app.modules.product.model import Product
 from app.modules.supplier.model import Supplier
 
 from . import write_rules as wr
+from .effective import make_effective
 from .journal import safe_record, write_tx
 from .model import ProductSupplierCode as Pair
 from .unit_factor import collect_pair_warnings
@@ -41,16 +42,16 @@ def _label(db: Session, pair: Pair) -> str:
     return f"{sup.code if sup else pair.supplier_id}: {pair.supplier_item_code or '(không mã)'}"
 
 
-def _finish(db: Session, pair: Pair, user_id: int, summary: str, message: str = "") -> PairResult:
+def _finish(db: Session, pair: Pair, user_id: int, summary: str) -> PairResult:
     """Sau commit: cảnh báo của cặp, nhật ký cấp mã. `summary` dựng TRƯỚC commit (xóa xong không đọc lại được)."""
     product_id = pair.product_id
     warnings = collect_pair_warnings(db, [pair]).get(pair.id, [])
     safe_record(db, user_id, product_id, summary)
-    return PairResult(pair, warnings, message)
+    return PairResult(pair, warnings)
 
 
 def create_pair(db: Session, fields: dict, user_id: int) -> PairResult:
-    """Thêm cặp (trạng thái chờ duyệt). Dòng đầu chưa ngưng của bộ tự thành mặc định; trùng mã bên họ trong bộ thì 400."""
+    """Thêm cặp, có hiệu lực ngay (duoc-CR-922). Dòng đầu chưa ngưng của bộ tự thành mặc định; trùng mã bên họ trong bộ thì 400."""
     data = wr.normalize_fields(fields, wr.CREATE_FIELDS)
     wr.require_item_code(data.get("supplier_item_code", ""))
     for key in ("product_id", "supplier_id"):
@@ -72,6 +73,7 @@ def create_pair(db: Session, fields: dict, user_id: int) -> PairResult:
                     supplier_item_name=data.get("supplier_item_name", ""), supplier_unit_id=unit_id, conversion_factor=factor,
                     stock_condition=condition, is_default=not any(r.status in sc.NOT_STOPPED for r in rows),
                     status=int(sc.SupplierCodeStatus.PENDING), note=data.get("note", ""), created_by=user_id, updated_by=user_id)
+        make_effective(db, pair, user_id)
         db.add(pair)
         flush_or_conflict(db, PAIR_CLASH)
         summary = f"Thêm cặp mã {_label(db, pair)}"
@@ -80,7 +82,7 @@ def create_pair(db: Session, fields: dict, user_id: int) -> PairResult:
 
 
 def update_pair(db: Session, pair_id: int, fields: dict, user_id: int) -> PairResult:
-    """Sửa cặp. Ô then chốt (mã bên họ, đơn vị, hệ số) đổi ở cặp ĐÃ DUYỆT thì cặp về chờ duyệt (quyết 6). Gửi y nguyên: không ghi."""
+    """Sửa cặp. Ô then chốt (mã bên họ, đơn vị, hệ số) đổi ở cặp đang hiệu lực thì vẫn hiệu lực, chỉ kiểm lại trùng mã. Gửi y nguyên: không ghi."""
     data = wr.normalize_fields(fields, wr.EDIT_FIELDS)
     with write_tx(db):
         pair, rows = wr.lock_pair_and_set(db, pair_id)
@@ -104,18 +106,15 @@ def update_pair(db: Session, pair_id: int, fields: dict, user_id: int) -> PairRe
             dup = wr.find_duplicate(rows, data["supplier_item_code"], exclude_id=pair.id)
             if dup is not None:
                 raise HTTPException(400, f"Cặp mã này đã có (id {dup.id}): cùng mã bên họ, mã và tình trạng hàng")
-        reset = pair.status == sc.SupplierCodeStatus.APPROVED and bool(changed & wr.KEY_FIELDS)
         for key in changed:
             setattr(pair, key, data[key])
-        message = ""
-        if reset:
-            pair.status, pair.approved_at, pair.approved_by = int(sc.SupplierCodeStatus.PENDING), None, None
-            message = "Cặp đã về chờ duyệt vì đổi mã bên họ, đơn vị hoặc hệ số"
+        if pair.status == sc.SupplierCodeStatus.APPROVED and changed & wr.KEY_FIELDS:
+            make_effective(db, pair, user_id)
         pair.updated_by = user_id
         flush_or_conflict(db, PAIR_CLASH)
-        summary = f"Sửa cặp mã {_label(db, pair)}" + (" (về chờ duyệt)" if reset else "")
+        summary = f"Sửa cặp mã {_label(db, pair)}"
         commit_or_conflict(db, PAIR_CLASH)
-    return _finish(db, pair, user_id, summary, message)
+    return _finish(db, pair, user_id, summary)
 
 
 def delete_pair(db: Session, pair_id: int, user_id: int) -> None:
@@ -177,16 +176,17 @@ def stop_pair(db: Session, pair_id: int, user_id: int, note: str = "") -> PairRe
 
 
 def reopen_pair(db: Session, pair_id: int, user_id: int) -> PairResult:
-    """Mở lại cặp ngưng (3 -> 1, phải duyệt lại). Mã ngưng hay nhà cung cấp ngưng thì 400 (như đặt mới). Bộ chưa có mặc định thì nhận cờ."""
+    """Mở lại cặp ngưng, có hiệu lực ngay (duoc-CR-922). Mã ngưng hay nhà cung cấp ngưng thì 400 (như đặt mới). Bộ chưa có mặc định thì nhận cờ."""
     with write_tx(db):
         pair, rows = wr.lock_pair_and_set(db, pair_id)
         if pair.status != sc.SupplierCodeStatus.STOPPED:
             raise HTTPException(400, "Chỉ mở lại được cặp đã ngưng")
         wr.get_usable_product(db, pair.product_id)
         wr.get_usable_supplier(db, pair.supplier_id)
-        pair.status, pair.approved_at, pair.approved_by, pair.updated_by = int(sc.SupplierCodeStatus.PENDING), None, None, user_id
+        make_effective(db, pair, user_id)
+        pair.updated_by = user_id
         pair.is_default = not any(r.is_default and r.id != pair.id for r in rows)
         flush_or_conflict(db, PAIR_CLASH)
         summary = f"Mở lại cặp mã {_label(db, pair)}"
         commit_or_conflict(db, PAIR_CLASH)
-    return _finish(db, pair, user_id, summary, "Cặp về chờ duyệt")
+    return _finish(db, pair, user_id, summary)

@@ -12,8 +12,8 @@ export const SUPPLIER_CODE_STOP_NOTE_MAX = 200
 /**
  * Thao tác được phép trên MỘT cặp mã nhà cung cấp theo trạng thái và quyền (duoc-CR-817 phase 03).
  *
- * - Chờ duyệt: sửa, đặt mặc định (khi chưa mặc định), ngưng, xóa; thêm *Duyệt* khi có `product.approve`.
- * - Đã duyệt: như trên trừ duyệt.
+ * - Chờ duyệt (chỉ còn ở cặp thêm trước duoc-CR-922): sửa, đặt mặc định (khi chưa mặc định), ngưng, xóa; thêm *Duyệt* khi có `product.approve`.
+ * - Hiệu lực: như trên trừ duyệt.
  * - Ngưng dùng: chỉ sửa (tên bên họ, ghi chú), mở lại, xóa; không đặt mặc định, không ngưng, không duyệt.
  *
  * Mọi mục trừ *Duyệt* cần `product.write`. Chỉ để ẩn / hiện nút, backend vẫn là chốt chặn.

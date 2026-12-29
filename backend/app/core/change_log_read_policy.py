@@ -46,6 +46,9 @@ READ_GATED_COLUMNS: dict[str, tuple[Gate, frozenset[str]]] = {
 #  Bảng mà thiếu cổng thì BỎ cả dòng thay đổi (mã bên nhà cung cấp, tên nhà cung cấp nằm trong giá trị).
 READ_GATED_TABLES: dict[str, Gate] = {
     "tab_product_supplier_code": _SUPPLIER_CODE_READ,
+    "tab_waste_set": _BOM_READ,
+    "tab_waste_set_item": _BOM_READ,
+    "tab_bom_waste_item": _BOM_READ,
 }
 
 #  Hành động -> (cổng, câu chung thay cho câu gốc). `changed_fields` của dòng hành động vẫn giữ (chỉ là tên trường).

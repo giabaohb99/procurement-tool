@@ -33,10 +33,10 @@ import type { ProductSupplierCode, ProductSupplierCodeListParams } from '../type
 
 /**
  * Màn **Mã nhà cung cấp** (duoc-CR-824, đợt 3b, B13), gộp màn *Duyệt mã nhà cung cấp* của CR-817 (quyết 15): cặp mã của MỌI sản phẩm,
- * mở sẵn ở trạng thái *Chờ duyệt*; đường cũ `/pending` chuyển về đây. Mục menu gác một trong `bom.read`, `supplier.read` (gác điều hướng
+ * mở sẵn ở mọi trạng thái (cặp thêm mới có hiệu lực ngay, duoc-CR-922); đường cũ `/pending` chuyển về đây. Mục menu gác một trong `bom.read`, `supplier.read` (gác điều hướng
  * mặc định mở, nên mục menu là cái gác đường); trang tự kiểm lại vì đường danh sách gác đúng hai khóa đó: thiếu thì báo thiếu quyền và
  * KHÔNG gọi API. Chọn nhiều và *Duyệt* chỉ có khi giữ `product.approve`; *Xuất Excel* cần `bom.export` hoặc `supplier.export`.
- * Phân trang, lọc, xếp tại máy chủ; bộ lọc nằm trên đường dẫn (trạng thái mặc định Chờ duyệt không ghi lên đường dẫn).
+ * Phân trang, lọc, xếp tại máy chủ; bộ lọc nằm trên đường dẫn (giá trị mặc định không ghi lên đường dẫn).
  */
 export function SupplierCodeListPage() {
   const { can } = usePermission()
@@ -55,7 +55,7 @@ export function SupplierCodeListPage() {
   // Ô lọc nhà cung cấp đổ từ danh mục nhà cung cấp: thiếu `supplier.read` thì ẩn ô (còn `bom.read` vẫn xem được danh sách).
   const canFilterSupplier = can('supplier', 'read')
   const { supplierOptions } = useSupplierCodeOptions(canRead && canFilterSupplier)
-  const filtered = Boolean(q || itemCode || supplier || condition !== SUPPLIER_CODE_FILTER_ALL)
+  const filtered = Boolean(q || itemCode || supplier || condition !== SUPPLIER_CODE_FILTER_ALL || status !== SUPPLIER_CODE_FILTER_ALL)
   const statusCodes = status === SUPPLIER_CODE_FILTER_ALL ? undefined : [Number(status)]
 
   //  Bộ tham số lọc + thứ tự, bỏ phân trang: danh sách và nút *Xuất Excel* dùng chung nên xuất đúng thứ đang xem.
@@ -82,7 +82,7 @@ export function SupplierCodeListPage() {
   const header = (
     <PageHeader
       title="Mã nhà cung cấp"
-      description="Mã bên nhà cung cấp ứng với mã của mình, của mọi sản phẩm. Mở sẵn ở các cặp đang chờ duyệt."
+      description="Mã bên nhà cung cấp ứng với mã của mình, của mọi sản phẩm."
       actions={<ExportExcelButton url="/api/product-supplier-codes/export" filename="ma-nha-cung-cap.xlsx" params={filterParams} allowed={canExport} />}
     />
   )
@@ -97,13 +97,8 @@ export function SupplierCodeListPage() {
 
   const baseColumns = buildSupplierCodeColumns({ scope: 'list' })
   const canApprove = can('product', 'approve')
-  //  Rỗng vì bộ lọc khác rỗng vì chưa có gì; mặc định Chờ duyệt rỗng là tin tốt (hết việc), không phải lỗi.
-  const emptyText =
-    status === SUPPLIER_CODE_DEFAULT_STATUS && !filtered
-      ? 'Không có cặp mã nào chờ duyệt.'
-      : filtered
-        ? 'Không có cặp mã nào khớp bộ lọc.'
-        : 'Chưa có cặp mã nhà cung cấp nào.'
+  //  Rỗng vì bộ lọc khác rỗng vì chưa có gì.
+  const emptyText = filtered ? 'Không có cặp mã nào khớp bộ lọc.' : 'Chưa có cặp mã nhà cung cấp nào.'
   const columns: DataTableColumn<ProductSupplierCode>[] = selection.selectionColumn ? [selection.selectionColumn, ...baseColumns] : baseColumns
   const resetFilters = () => {
     setSearch('')
@@ -128,7 +123,7 @@ export function SupplierCodeListPage() {
         emptyMessage={emptyText}
         storageKey="production.supplier-codes"
         onRefresh={() => void refetch()}
-        filtersActive={filtered || status !== SUPPLIER_CODE_DEFAULT_STATUS}
+        filtersActive={filtered}
         onResetFilters={resetFilters}
         sortBy={sortBy}
         sortDir={sortDir}

@@ -18,6 +18,7 @@ from app.modules.product.model import Product
 
 from .explode import explode_bom
 from .formula_view_log import formula_bom_ids_from_lines
+from .material_need_service import calculate_extra
 from .model import Bom
 from .quantity_math import BomExplodeError
 from .serializer import serialize_bom_detail
@@ -47,14 +48,15 @@ def _load_component_names(db: Session, product_ids: set[int]) -> dict[int, str]:
     return {r.id: r.name or "" for r in db.execute(select(Product.id, Product.name).where(Product.id.in_(product_ids)))}
 
 
-def build_bom_sheet(db: Session, bom: Bom, levels: str, qty: Decimal) -> dict:
+def build_bom_sheet(db: Session, bom: Bom, levels: str, qty: Decimal, *, with_waste: bool = False) -> dict:
     """`{mode, qty, bom, lines, warnings, formula_bom_ids, rows}`.
 
     `lines` là dòng thô cho phiếu in; `rows` là dòng phẳng cho Excel (đã dựng sẵn cho cả hai dạng); `formula_bom_ids` là các bản có dòng
-    nguyên liệu, phụ gia trong dữ liệu vừa dựng (để ghi `formula_view`).
+    nguyên liệu, phụ gia trong dữ liệu vừa dựng (để ghi `formula_view`). `with_waste`: số của phần *Tính vật tư* (duoc-CR-924), tức một
+    tầng cũng nhân theo `qty`, và `qty` cộng số làm thêm từ các khoản hao hụt.
     """
     detail = serialize_bom_detail(db, bom)
-    if levels == "1":
+    if levels == "1" and not with_waste:
         rows = [{"level": 1, "parent_code": bom.product_code, "component_code": ln["component_code"],
                  "component_name": ln["component_name"] or ln["component_text"], "role_label": ln["line_role_label"],
                  "qty": ln["qty"], "unit_name": ln["unit_name"], "supplied_by_label": ln["supplied_by_label"],
@@ -63,7 +65,9 @@ def build_bom_sheet(db: Session, bom: Bom, levels: str, qty: Decimal) -> dict:
         return {"mode": "levels_1", "qty": None, "bom": _head(detail), "lines": detail["lines"], "warnings": detail["warnings"],
                 "formula_bom_ids": ids, "rows": rows}
     try:
-        result = explode_bom(db, bom.id, qty, levels=None)
+        if with_waste:
+            qty += calculate_extra(db, bom.id, qty)[0]
+        result = explode_bom(db, bom.id, qty, levels=1 if levels == "1" else None)
     except BomExplodeError as exc:
         raise HTTPException(400, str(exc)) from None
     names = _load_component_names(db, {ln.component_id for ln in result.lines if ln.component_id})
@@ -73,5 +77,5 @@ def build_bom_sheet(db: Session, bom: Bom, levels: str, qty: Decimal) -> dict:
              "qty": ln["qty"], "unit_name": ln["unit_name"], "supplied_by_label": bc.BOM_SUPPLIER_SET.label_of(str(ln["effective_supplied_by"])),
              "loss_pct": None, "note": ""} for ln in lines]
     ids = formula_bom_ids_from_lines((ln["parent_bom_id"], r) for ln in lines for r in ln["line_roles"])
-    return {"mode": "all", "qty": qty, "bom": _head(detail), "lines": lines,
+    return {"mode": "levels_1" if levels == "1" else "all", "qty": qty, "bom": _head(detail), "lines": lines,
             "warnings": result.warnings, "formula_bom_ids": ids, "rows": rows}

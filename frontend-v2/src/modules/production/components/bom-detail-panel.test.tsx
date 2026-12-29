@@ -22,7 +22,7 @@ vi.mock('../hooks/use-formula-view-timing', () => ({
 }))
 vi.mock('./bom-action-bar', () => ({ BomActionBar: () => null }))
 vi.mock('./bom-lines-table', () => ({ BomLinesTable: () => <div>bảng dòng</div> }))
-vi.mock('./bom-explode-panel', () => ({ BomExplodePanel: () => null }))
+vi.mock('./material-need-panel', () => ({ MaterialNeedPanel: () => <div>khối tính vật tư</div> }))
 vi.mock('./product-history-timeline', () => ({ ProductHistoryTimeline: () => <div>khối lịch sử</div> }))
 vi.mock('./bom-view-stats-panel', () => ({ BomViewStatsPanel: ({ bomId }: { bomId: number }) => <div>khối ai xem {bomId}</div> }))
 
@@ -56,10 +56,31 @@ describe('BomDetailPanel: thanh phân đoạn (duoc-CR-839)', () => {
     for (const id of ['bom-sec-info', 'bom-sec-lines', 'bom-sec-explode', 'bom-sec-views', 'bom-sec-history']) expect(document.getElementById(id)).not.toBeNull()
   })
 
+  it('shows the material block to everyone who can read the BOM', () => {
+    render(<BomDetailPanel bomId={7} />)
+    expect(screen.getByText('khối tính vật tư')).toBeInTheDocument()
+  })
+
   it('bản 0 dòng: bỏ Dòng thành phần và Tính vật tư, còn hai phần nên không vẽ thanh', () => {
     state.bom = bom([])
     render(<BomDetailPanel bomId={7} />)
     expect(screen.queryByRole('navigation')).toBeNull()
+  })
+})
+
+describe('BomDetailPanel: why an active version needs a draft revision (CR-926)', () => {
+  it('shows the reason only to someone who could otherwise edit it, and only while an open order uses it', () => {
+    state.bom = { ...bom([9]), in_production: true }
+    const { unmount } = render(<BomDetailPanel bomId={7} />)
+    expect(screen.queryByText(/Đang có đơn sản xuất/)).toBeNull()
+    unmount()
+    state.perms = new Set(['bom.read', 'bom.write', 'bom.approve'])
+    const used = render(<BomDetailPanel bomId={7} />)
+    expect(screen.getByText(/Đang có đơn sản xuất/)).toBeInTheDocument()
+    used.unmount()
+    state.bom = { ...bom([9]), in_production: false }
+    render(<BomDetailPanel bomId={7} />)
+    expect(screen.queryByText(/Đang có đơn sản xuất/)).toBeNull()
   })
 })
 

@@ -162,7 +162,7 @@ def test_warning_names_the_worst_document_of_best_record(fk_db):  # noqa: F811
     p = make_checked_product(fk_db, [(5, -3, {"doc_no": "GIẢ-77"})])
     chk = check_product_legal(fk_db, [p.id], today=TODAY)[p.id]
     assert chk.display == 7 and chk.label == "Hết hạn"
-    for part in ("Thông báo tiếp nhận hợp quy", "GIẢ-77", (TODAY - timedelta(days=3)).strftime("%d/%m/%Y"), "hồ sơ số 1"):
+    for part in ("Thông báo tiếp nhận hợp quy", "GIẢ-77", (TODAY - timedelta(days=3)).strftime("%d/%m/%Y"), "pháp lý Tên thử L9001"):
         assert part in chk.warning, (part, chk.warning)
     soon = check_product_legal(fk_db, [make_checked_product(fk_db, [(2, 10)], code="S", name="Tên thử S").id], today=TODAY)
     assert "sắp hết hạn" in next(iter(soon.values())).warning
@@ -174,7 +174,7 @@ def test_detail_lists_records_documents_and_exclusions(fk_db):  # noqa: F811
     brand = add_brand(fk_db, "A", "Hiệu A")
     p = make_checked_product(fk_db, records=[[(2, -3), (3, 400)], [(2, 90)]], scopes={2: [("brand_id", brand.id)]}, brand_id=None)
     chk = check_product_legal(fk_db, [p.id], today=TODAY, detail=True)[p.id]
-    assert [r["record_no"] for r in chk.records] == [1, 2] and chk.records[0]["state"] == 5 + 0 and len(chk.records[0]["documents"]) == 2
+    assert [r["legal_name"] for r in chk.records] == ["Tên thử L9001"] * 2 and chk.records[0]["legal_name_id"] != chk.records[1]["legal_name_id"] and chk.records[0]["state"] == 5 + 0 and len(chk.records[0]["documents"]) == 2
     assert chk.records[0]["applies"] is True and chk.records[0]["documents"][0]["state_label"]
     assert chk.to_dict()["records"] and "records" not in check_product_legal(fk_db, [p.id], today=TODAY)[p.id].to_dict()
     only_a = add_brand(fk_db, "B", "Hiệu B")
@@ -188,7 +188,7 @@ def test_detail_names_the_deciding_record_cr896(fk_db):  # noqa: F811
     """Hồ sơ 1 hết hạn, 2 và 3 còn hạn: kết luận theo hồ sơ 2 (tốt nhất, số nhỏ hơn). Không `detail` thì không có khóa này."""
     p = make_checked_product(fk_db, records=[[(2, -3)], [(2, 400)], [(2, 500)]])
     out = check_product_legal(fk_db, [p.id], today=TODAY, detail=True)[p.id].to_dict()
-    assert out["decided_record_id"] == next(r["id"] for r in out["records"] if r["record_no"] == 2)
+    assert out["decided_record_id"] == out["records"][1]["id"]
     assert "decided_record_id" not in check_product_legal(fk_db, [p.id], today=TODAY)[p.id].to_dict()
     empty = make_checked_product(fk_db, records=[[]], code="E", name="Tên thử E")
     assert check_product_legal(fk_db, [empty.id], today=TODAY, detail=True)[empty.id].to_dict()["decided_record_id"] is None
@@ -310,7 +310,7 @@ def test_legal_checks_endpoint_and_nothing_is_blocked(fk_db, world, client_as): 
     data = out.json()["data"]
     assert set(data) == {str(expired.id), str(plain.id)}
     chk = data[str(expired.id)]
-    assert chk["display"] == 7 and "GIẢ-9" in chk["warning"] and "hồ sơ số 1" in chk["warning"] and chk["records"][0]["documents"]
+    assert chk["display"] == 7 and "GIẢ-9" in chk["warning"] and "pháp lý Tên thử" in chk["warning"] and chk["records"][0]["documents"]
     assert data[str(plain.id)]["display"] == 1
     # mọi thao tác trên mã có giấy hết hạn đều thành công
     assert c.patch(f"/api/products/{expired.id}", json={"name": "Đổi tên"}).status_code == 200
@@ -338,7 +338,7 @@ def test_legal_checks_validation_and_permission(fk_db, world, client_as):  # noq
 def test_warning_does_not_repeat_giay_prefix():
     """N4: nhãn loại giấy 2 đã mở đầu bằng "Giấy" nên câu không được lặp "Giấy Giấy"."""
     def sentence(doc_type):
-        rec = {"record_no": 1, "documents": [{"state": int(LegalExpiryState.EXPIRING_SOON), "doc_type": doc_type, "doc_no": "GIẢ-1", "valid_to": TODAY}]}
+        rec = {"legal_name": "Tên thử", "documents": [{"state": int(LegalExpiryState.EXPIRING_SOON), "doc_type": doc_type, "doc_no": "GIẢ-1", "valid_to": TODAY}]}
         return legal_check._worst_document_sentence(rec)
     assert sentence(2).startswith("Giấy đăng ký, lưu hành GIẢ-1 sắp hết hạn")
     assert "Giấy Giấy" not in sentence(2)

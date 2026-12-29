@@ -68,6 +68,25 @@ describe('BomActionBar', () => {
     expect(state.toast.mock.calls[0][0]).toContain('Người B')
   })
 
+  it('active bom no open order uses: "Sửa" edits in place, no draft is created and no second edit entry shows', async () => {
+    state.perms = new Set(['read', 'write', 'create', 'approve', 'export'].map((a) => `bom.${a}`))
+    const onEdit = vi.fn()
+    renderBar(bom(3, { in_production: false }), onEdit)
+    expect(screen.queryByRole('button', { name: /Lập bản sửa/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /^Sửa$/ }))
+    expect(onEdit).toHaveBeenCalledTimes(1)
+    expect(state.revise).not.toHaveBeenCalled()
+    await openMenu()
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent?.trim())).toEqual(['Xuất Excel', 'Hết hiệu lực'])
+  })
+
+  it('active bom an open order still uses keeps "Lập bản sửa" and has no "Sửa"', () => {
+    state.perms = new Set(['read', 'write', 'create', 'approve'].map((a) => `bom.${a}`))
+    renderBar(bom(3, { in_production: true }))
+    expect(screen.getByRole('button', { name: /Lập bản sửa/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Sửa$/ })).toBeNull()
+  })
+
   it('draft: "Xóa nháp" sits in the menu, asks first; cancelling deletes nothing; confirming returns to the product tab', async () => {
     state.perms = new Set(['bom.delete', 'bom.write'])
     state.confirm.mockResolvedValueOnce(false)

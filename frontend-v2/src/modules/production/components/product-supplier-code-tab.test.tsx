@@ -65,7 +65,7 @@ describe('ProductSupplierCodeTab', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     state.perms = new Set(['supplier.read'])
-    state.list = { items: [pair(), pair({ id: 2, supplier_item_code: 'B-12', status: 2, status_label: 'Đã duyệt', is_default: false })], total: 2 }
+    state.list = { items: [pair(), pair({ id: 2, supplier_item_code: 'B-12', status: 2, status_label: 'Hiệu lực', is_default: false })], total: 2 }
     state.enabled = []
     state.mutationHookCalls = 0
     state.confirm.mockResolvedValue(true)

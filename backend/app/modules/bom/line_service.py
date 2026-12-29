@@ -1,8 +1,9 @@
 """Lưu dòng định mức theo PHẦN CHÊNH (duoc-CR-814, phase-01 mục 3.3; luật 6, 10, 14, 16).
 
 `save_lines(db, bom_id, lines, user_id)` nhận CẢ BỘ dòng (khuôn `PUT parties` của P3): phần tử có `id` thì sửa theo id (không xóa
-rồi chèn lại: giữ nhật ký từng dòng), không `id` thì thêm, dòng hiện có mà vắng thì xóa (ORM, bộ theo dõi ghi từng dòng). Chỉ bản
-trạng thái 1, 2 (bản đang hiệu lực khóa mọi dòng). Không có gì đổi thì không ghi, không nhật ký.
+rồi chèn lại: giữ nhật ký từng dòng), không `id` thì thêm, dòng hiện có mà vắng thì xóa (ORM, bộ theo dõi ghi từng dòng). Bản nháp,
+chờ duyệt sửa tự do; bản đang hiệu lực chỉ sửa được khi không còn đơn sản xuất mở dùng tới nó (duoc-CR-921). Không có gì đổi thì
+không ghi, không nhật ký.
 
 Thứ tự: khóa tên -> đọc khóa dòng bản rồi các dòng hiện có -> kiểm -> ghi -> `flush_or_conflict` -> kiểm vòng lặp -> commit -> nhật ký
 `bom_change` (số dòng thêm / sửa / bỏ, KHÔNG lượng, KHÔNG mã). Truy vấn tra cứu gom theo từng chiều rồi một câu `IN`, số truy vấn không
@@ -23,6 +24,7 @@ from app.modules.product.model import Product
 
 from .common import NOT_FOUND, fresh_map
 from .cycle_check import check_bom_graph
+from .edit_rules import check_active_edit
 from .line_rules import MAX_LINES, VALUE_FIELDS, check_line, normalize_line
 from .lines_signature import lines_signature, stale_message
 from .model import Bom, BomLine
@@ -98,8 +100,22 @@ def _apply(db: Session, bom: Bom, items: list[dict], existing: dict[int, BomLine
     return changes
 
 
-def save_lines(db: Session, bom_id: int, items: list[dict], user_id: int, expected_signature: str | None = None) -> LineChanges:
-    """Lưu cả bộ dòng của một bản NHÁP / CHỜ DUYỆT. Trả số dòng thêm, sửa, bỏ.
+def _check_editable(db: Session, bom: Bom, items: list[dict], can_edit_active: bool) -> None:
+    """Bản nháp, chờ duyệt: sửa được. Bản hiệu lực: cần quyền duyệt, không còn đơn sản xuất mở, và phải còn ít nhất một dòng."""
+    if bom.status in (bc.BomStatus.DRAFT, bc.BomStatus.PENDING):
+        return
+    if bom.status != bc.BomStatus.ACTIVE:
+        raise HTTPException(400, "Bản đã hết hiệu lực không sửa dòng; hãy lập bản thay từ bản đang hiệu lực")
+    check_active_edit(db, bom, can_edit_active, "dòng")
+    if not items:
+        raise HTTPException(400, "Bản đang hiệu lực phải còn ít nhất một dòng")
+
+
+def save_lines(db: Session, bom_id: int, items: list[dict], user_id: int, expected_signature: str | None = None,
+               *, can_edit_active: bool = False) -> LineChanges:
+    """Lưu cả bộ dòng của một bản. Trả số dòng thêm, sửa, bỏ.
+
+    `can_edit_active`: người lưu có quyền duyệt định mức, tức được sửa thẳng bản đang hiệu lực (xem `_check_editable`).
 
     `expected_signature` có thì so với chữ ký các dòng hiện có SAU khi đã khóa (duoc-CR-824 BE-2); lệch là 409 nêu người sửa cuối.
     """
@@ -107,8 +123,7 @@ def save_lines(db: Session, bom_id: int, items: list[dict], user_id: int, expect
         raise HTTPException(400, f"Một bản định mức tối đa {MAX_LINES} dòng")
     with bom_write_guard(db):
         bom = lock_row(db, Bom, bom_id, NOT_FOUND)
-        if bom.status not in (bc.BomStatus.DRAFT, bc.BomStatus.PENDING):
-            raise HTTPException(400, "Bản đang hiệu lực hoặc đã hết hiệu lực không sửa dòng; hãy lập bản thay")
+        _check_editable(db, bom, items, can_edit_active)
         existing = {line.id: line for line in lock_rows(db, BomLine, BomLine.bom_id == bom.id)}
         if expected_signature and expected_signature != lines_signature(existing.values()):
             raise HTTPException(409, stale_message(resolve_actor(db, bom.updated_by) if bom.updated_by else "", bom.updated_at))

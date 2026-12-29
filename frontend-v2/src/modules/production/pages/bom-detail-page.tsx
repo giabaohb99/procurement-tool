@@ -11,10 +11,10 @@ import { BomDetailPanel } from '../components/bom-detail-panel'
 import { BomEditor } from '../components/bom-editor'
 import { hasFormulaLines, useFormulaViewTiming } from '../hooks/use-formula-view-timing'
 import { useBom } from '../hooks/use-boms'
-import { isBomEditable } from '../utils/bom-actions'
+import { getActiveBomEditState, isBomEditable } from '../utils/bom-actions'
 
 /**
- * Trang một bản định mức (duoc-CR-824): CHẾ ĐỘ XEM (đợt 1a) và CHẾ ĐỘ SỬA (đợt 1b, nháp / chờ duyệt, cần `bom.write`; vào bằng nút *Sửa* hoặc `?edit=1`).
+ * Trang một bản định mức (duoc-CR-824): CHẾ ĐỘ XEM (đợt 1a) và CHẾ ĐỘ SỬA (đợt 1b, nháp / chờ duyệt, cần `bom.write`; bản hiệu lực không có đơn sản xuất mở thì sửa thẳng, CR-921, 926; vào bằng nút *Sửa* hoặc `?edit=1`).
  * Vào chế độ sửa luôn tải lại chi tiết rồi mới khởi state; từ đó dữ liệu truy vấn đổi không đụng vào bản đang gõ (xem `use-bom-editor.ts`).
  * Đầu trang cũ: Thân trang dùng lại `BomDetailPanel` (đầu phiếu, cảnh báo, dòng, bung
  * lượng, lịch sử) nên *Xem công thức* và đo thời lượng (CR-818) tính theo dòng của MÁY CHỦ, không theo bản nháp đang gõ. Nút
@@ -54,9 +54,11 @@ function BomDetailPageContent() {
   const startEdit = useCallback(async () => {
     const fresh = await reload()
     if (!fresh) return
-    if (!isBomEditable(fresh)) return void toast.error('Chỉ sửa được bản nháp hoặc chờ duyệt, hãy lập bản sửa')
+    const activeState = getActiveBomEditState(fresh, can)
+    if (activeState === 'in-production') return void toast.error('Còn đơn sản xuất chưa đóng dùng định mức này, hãy lập bản sửa')
+    if (!isBomEditable(fresh) && activeState === 'none') return void toast.error('Chỉ sửa được bản nháp hoặc chờ duyệt, hãy lập bản sửa')
     setEditing(true)
-  }, [reload])
+  }, [reload, can])
 
   //  `?edit=1` (vừa lập bản mới / bản sửa): vào chế độ sửa đúng một lần khi đã biết bản và quyền.
   const wantsEdit = searchParams.get('edit') === '1'
@@ -67,6 +69,8 @@ function BomDetailPageContent() {
     void startEdit()
   }, [wantsEdit, ready, startEdit])
 
+  //  Đang gõ mà bản vừa có đơn sản xuất thì vẫn giữ biểu mẫu (khỏi mất chữ), máy chủ chặn lúc Lưu.
+  const keepEditor = bom !== undefined && canWrite && (isBomEditable(bom) || getActiveBomEditState(bom, can) !== 'none')
   const backTo = bom ? `${appRoutes.production.productDetail(bom.product_id)}?tab=bom&bom=${bom.id}` : appRoutes.production.products
   return (
     <PageContainer className="max-md:pb-24">
@@ -90,7 +94,7 @@ function BomDetailPageContent() {
       ) : !canRead ? (
         <p className="py-6 text-center text-sm text-muted-foreground">Bạn chưa được cấp quyền xem định mức.</p>
       ) : (
-        editing && bom && canWrite && isBomEditable(bom) ? (
+        editing && bom && keepEditor ? (
           <BomEditor bom={bom} reload={reload} onExit={() => setEditing(false)} timing={timing} />
         ) : (
           <BomDetailPanel bomId={bomId} onEdit={() => void startEdit()} externalTiming={timing} />

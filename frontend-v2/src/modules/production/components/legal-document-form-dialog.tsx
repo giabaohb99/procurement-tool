@@ -57,7 +57,7 @@ export function LegalDocumentFormDialog({ record, document, onCreated, onClose }
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className={LEGAL_DIALOG_CONTENT}>
         <DialogHeader className={LEGAL_DIALOG_HEADER}>
-          <DialogTitle>{document ? 'Sửa giấy' : 'Thêm giấy'} · hồ sơ số {record.record_no}</DialogTitle>
+          <DialogTitle>{document ? 'Sửa giấy' : 'Thêm giấy'}</DialogTitle>
           <DialogDescription>{document ? 'Bản quét nằm ở mục Bản quét trong menu của giấy.' : 'Lưu xong sẽ mở ngay chỗ tải bản quét.'}</DialogDescription>
         </DialogHeader>
         <LegalDocumentFields form={form} onChange={patchForm} supplierLabel={document?.supplier_name || (form.supplier_id ? `#${form.supplier_id}` : '')} />

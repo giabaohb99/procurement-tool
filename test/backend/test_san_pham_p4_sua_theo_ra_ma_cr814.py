@@ -124,8 +124,8 @@ def test_zero_or_missing_factor_is_a_unit_warning_not_an_overflow(fk_db):
             with decimal.localcontext(decimal.Context(prec=60)):
                 res = convert(Decimal(5), a, b)
             assert not res.ok and res.warning == "unit_no_factor" and res.value == 5
-    from app.modules.bom.explode import _WARN_TEXT
-    assert "unit_missing" in _WARN_TEXT
+    from app.modules.bom.explode import WARN_TEXT
+    assert "unit_missing" in WARN_TEXT
 
 
 def test_status_filter_list_has_a_length_cap(api):

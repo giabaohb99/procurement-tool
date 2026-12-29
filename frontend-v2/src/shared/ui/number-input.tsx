@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 import { cn } from '@/shared/utils/cn'
 import { Input } from '@/shared/ui/input'
@@ -61,6 +61,27 @@ export function parseNumberVn(
   return Number(num.toFixed(maxDecimals))
 }
 
+/** Chấm hàng nghìn cho chuỗi ĐANG GÕ: giữ nguyên dấu phẩy và số lẻ gõ dở (`12,` · `12,50`). */
+export function groupTypedNumber(text: string, decimals = true, maxDecimals = DEFAULT_MAX_DECIMALS): string {
+  const [head = '', ...tail] = text.split(',')
+  const whole = head
+    .replace(/\D/g, '')
+    .replace(/^0+(?=\d)/, '')
+    .replace(/\B(?=(\d{3})+$)/g, '.')
+  if (!decimals || tail.length === 0) return whole
+  return `${whole},${tail.join('').replace(/\D/g, '').slice(0, maxDecimals)}`
+}
+
+/** Vị trí con trỏ sau khi chấm lại: đứng sau đúng chừng ấy chữ số / dấu phẩy như trước. */
+function findCaret(text: string, typedCount: number): number {
+  let seen = 0
+  for (let index = 0; index < text.length; index++) {
+    if (seen >= typedCount) return index
+    if (text[index] !== '.') seen++
+  }
+  return text.length
+}
+
 interface NumberInputProps {
   value: number
   onChange: (value: number) => void
@@ -77,6 +98,8 @@ interface NumberInputProps {
   maxDecimals?: number
   /** Chặn TRÊN, kẹp ngay lúc gõ (ô VAT tối đa 99,99). Bỏ trống = không chặn. */
   max?: number
+  /** `true` = tự chấm hàng nghìn NGAY LÚC GÕ (`12.000`), không đợi rời ô (duoc-CR-924). */
+  groupWhileTyping?: boolean
   disabled?: boolean
   placeholder?: string
   className?: string
@@ -90,6 +113,7 @@ export function NumberInput({
   decimals = true,
   maxDecimals = DEFAULT_MAX_DECIMALS,
   max,
+  groupWhileTyping = false,
   disabled,
   placeholder,
   className,
@@ -106,6 +130,13 @@ export function NumberInput({
    */
   const [dirty, setDirty] = useState(false)
 
+  const inputRef = useRef<HTMLInputElement>(null)
+  //  Vật mới mỗi lần gõ: xóa trúng dấu chấm thì chuỗi chấm lại y như cũ, vẫn phải đặt lại con trỏ.
+  const [caret, setCaret] = useState<{ position: number } | null>(null)
+  useLayoutEffect(() => {
+    if (caret) inputRef.current?.setSelectionRange(caret.position, caret.position)
+  }, [caret])
+
   const shown =
     focused && dirty ? raw : formatNumberVn(Number(value) || 0, decimals, maxDecimals)
   const allowed = decimals ? /[^\d.,]/g : /[^\d.]/g
@@ -115,6 +146,7 @@ export function NumberInput({
 
   return (
     <Input
+      ref={inputRef}
       id={id}
       type="text"
       aria-label={ariaLabel}
@@ -139,7 +171,13 @@ export function NumberInput({
         const parsed = parseNumberVn(cleaned, decimals, maxDecimals)
         const next = clamp(parsed)
         //  Vượt trần thì hiện luôn con số đã kẹp, đừng để ô hiện một đằng state một nẻo.
-        setRaw(max != null && parsed > max ? formatNumberVn(next, decimals, maxDecimals) : cleaned)
+        const typed = groupWhileTyping ? groupTypedNumber(cleaned, decimals, maxDecimals) : cleaned
+        const text = max != null && parsed > max ? formatNumberVn(next, decimals, maxDecimals) : typed
+        setRaw(text)
+        if (groupWhileTyping) {
+          const before = event.target.value.slice(0, event.target.selectionStart ?? undefined)
+          setCaret({ position: findCaret(text, before.replace(decimals ? /[^\d,]/g : /\D/g, '').length) })
+        }
         setDirty(true)
         onChange(next)
       }}

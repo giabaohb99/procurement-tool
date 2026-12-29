@@ -107,6 +107,15 @@ export const BOM_SUPPLIER: readonly StatusOption[] = [
   {"value": "3", "label": "Nơi gia công", "sort_order": 3, "is_terminal": false, "is_exception": false},
 ]
 
+/** Cách tính khoản hao hụt */
+export const BOM_WASTE_BASIS: readonly StatusOption[] = [
+  {"value": "1", "label": "Cố định mỗi đợt", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Mỗi đơn vị thành phẩm", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Mỗi thùng", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Mỗi hộp", "sort_order": 4, "is_terminal": false, "is_exception": false},
+  {"value": "5", "label": "% số lượng sản xuất", "sort_order": 5, "is_terminal": false, "is_exception": false},
+]
+
 /** Loại kiêm nhiệm */
 export const CONCURRENT_KIND: readonly StatusOption[] = [
   {"value": "1", "label": "Phòng ban", "sort_order": 1, "is_terminal": false, "is_exception": false},
@@ -821,6 +830,7 @@ export const STOCK_SOURCE_TYPE: readonly StatusOption[] = [
   {"value": "5", "label": "Sự cố", "sort_order": 5, "is_terminal": false, "is_exception": false},
   {"value": "6", "label": "Đối chiếu, kiểm kê", "sort_order": 6, "is_terminal": false, "is_exception": false},
   {"value": "7", "label": "Phiếu kho khác", "sort_order": 7, "is_terminal": false, "is_exception": false},
+  {"value": "8", "label": "Đơn hàng sản xuất", "sort_order": 8, "is_terminal": false, "is_exception": false},
 ]
 
 /** Loại ngăn */
@@ -836,7 +846,7 @@ export const SUB_WAREHOUSE_KIND: readonly StatusOption[] = [
 /** Trạng thái cặp mã nhà cung cấp */
 export const SUPPLIER_CODE_STATUS: readonly StatusOption[] = [
   {"value": "1", "label": "Chờ duyệt", "sort_order": 1, "is_terminal": false, "is_exception": false},
-  {"value": "2", "label": "Đã duyệt", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Hiệu lực", "sort_order": 2, "is_terminal": false, "is_exception": false},
   {"value": "3", "label": "Ngưng dùng", "sort_order": 3, "is_terminal": false, "is_exception": false},
 ]
 
@@ -1171,6 +1181,15 @@ export const BOM_SUPPLIER_CODE = {
   OWN: 1,
   CLIENT: 2,
   PROCESSOR: 3,
+} as const
+
+/** Cách tính khoản hao hụt — khóa → mã gửi lên backend. */
+export const BOM_WASTE_BASIS_CODE = {
+  PER_RUN: 1,
+  PER_UNIT: 2,
+  PER_CARTON: 3,
+  PER_BOX: 4,
+  PERCENT: 5,
 } as const
 
 /** Nguồn lần giao của ĐMH — khóa → mã gửi lên backend. */
@@ -1626,6 +1645,7 @@ export const STOCK_SOURCE_TYPE_CODE = {
   INCIDENT: 5,
   RECON: 6,
   STOCK_DOC: 7,
+  PRODUCTION_ORDER: 8,
 } as const
 
 /** Loại ngăn — khóa → mã gửi lên backend. */
@@ -1855,6 +1875,7 @@ export const STATUS_SETS = {
   bom_qty_basis: BOM_QTY_BASIS,
   bom_status: BOM_STATUS,
   bom_supplier: BOM_SUPPLIER,
+  bom_waste_basis: BOM_WASTE_BASIS,
   concurrent_kind: CONCURRENT_KIND,
   concurrent_status: CONCURRENT_STATUS,
   contract_expiry: CONTRACT_EXPIRY,

@@ -32,6 +32,8 @@ describe('ProductFilesTab', () => {
     expect(screen.getByTestId('product_artwork')).toHaveTextContent('Tệp thiết kế (file in, bản duyệt mẫu)')
     expect(screen.getByTestId('product_certificate')).toHaveTextContent('Tệp chứng nhận')
     expect(state.cards.map((c) => c.entityId)).toEqual([42, 42])
+    //  Mỗi mục chọn sẵn đúng loại của nó, không rơi vào Khác.
+    expect(state.cards.map((c) => c.defaultDocType)).toEqual(['product_design', 'product_certification'])
   })
 
   it('thiếu product.write thì chỉ xem (không tải lên, không xóa)', () => {

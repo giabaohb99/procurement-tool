@@ -14,9 +14,9 @@ describe('describeLegalUsage', () => {
 
   it('says how each kind of goods uses the name', () => {
     const named = { legal_name_id: 5, legal_name: 'ABASBA 50EC' }
-    expect(describeLegalUsage({ ...packaging('Nhãn Thùng'), ...named })).toMatchObject({ nameLabel: 'Nhãn này in tên', summary: 'In tên ABASBA 50EC' })
-    expect(describeLegalUsage({ ...packaging('Hộp'), ...named }).nameLabel).toBe('Hộp này in tên')
-    expect(describeLegalUsage({ item_role: ROLE.SEMI_FINISHED, ...named })).toMatchObject({ nameLabel: 'Ruột này làm theo tên', summary: 'Làm theo tên ABASBA 50EC' })
+    expect(describeLegalUsage({ ...packaging('Nhãn Thùng'), ...named })).toMatchObject({ summary: 'In tên ABASBA 50EC' })
+    expect(describeLegalUsage(packaging('Hộp')).emptyDetail).toMatch(/^Hộp có in tên/)
+    expect(describeLegalUsage({ item_role: ROLE.SEMI_FINISHED, ...named })).toMatchObject({ summary: 'Làm theo tên ABASBA 50EC' })
   })
 })
 
@@ -39,7 +39,6 @@ describe('hasLegalSection', () => {
 
   it('still shows a cap that already has a name or a manual mark, so it can be cleaned up', () => {
     expect(hasLegalSection({ ...packaging('Nắp'), legal_name_id: 5 })).toBe(true)
-    expect(hasLegalSection({ ...packaging('Nắp'), legal_status: 2 })).toBe(true)
-    expect(hasLegalSection({ ...packaging('Nắp'), legal_name_id: null, legal_status: 0, legal_name: 'chữ cũ' })).toBe(false)
+    expect(hasLegalSection({ ...packaging('Nắp'), legal_name_id: null, legal_name: 'chữ cũ' })).toBe(false)
   })
 })

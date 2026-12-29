@@ -28,7 +28,7 @@ def test_only_scoped_records_means_restricted_to_the_union(fk_db):  # noqa: F811
     out = list_allowed_processors(db, [p.id])[p.id]
     assert out.has_records and not out.unrestricted
     assert {x["code"] for x in out.processors} == {"NGC9001", "NGC9002"}
-    assert set(out.processors[0]) == {"supplier_id", "code", "name", "legal_record_id", "record_no", "relation_type",
+    assert set(out.processors[0]) == {"supplier_id", "code", "name", "legal_record_id", "record_no", "legal_name", "relation_type",
                                       "relation_label", "expiry_state", "is_renewing"}
 
 
@@ -149,7 +149,8 @@ def test_allowed_matrix_filters_and_unrestricted_group(matrix, world, client_as)
     get = lambda **p: c.get("/api/allowed-processors", params=p).json()["data"]    # noqa: E731
     assert [i["processor_id"] for i in get(processor_id=b.id)["items"]] == [b.id]
     assert get(legal_name_id=n1.id)["total"] == 1
-    assert get(legal_name_id=n1.id)["unrestricted_records"] == [{"record_id": r2.id, "record_no": 2}]   # hồ sơ 2 không giới hạn
+    assert get(legal_name_id=n1.id)["unrestricted_records"] == []
+    assert get(legal_name_id=r2.legal_name_id)["unrestricted_records"] == [{"record_id": r2.id, "record_no": 1}]
     assert get(legal_name_id=n2.id)["unrestricted_records"] == []
     assert get(relation_type=2)["total"] == 1 and get(name_type=99)["total"] == 0 and get(biz_status=99)["total"] == 0
 

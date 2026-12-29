@@ -1,14 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BomListPage } from './bom-list-page'
 
-const state = vi.hoisted(() => ({ list: vi.fn() }))
+const state = vi.hoisted(() => ({ list: vi.fn(), canCreate: false }))
 
-vi.mock('@/core/authorization/use-permission', () => ({ usePermission: () => ({ can: (e: string, a: string) => e === 'bom' && a === 'read' }) }))
+vi.mock('@/core/authorization/use-permission', () => ({ usePermission: () => ({ can: (e: string, a: string) => e === 'bom' && (a === 'read' || (a === 'create' && state.canCreate)) }) }))
 vi.mock('../api/bom-api', () => ({ bomApi: { list: (...a: unknown[]) => state.list(...a) } }))
 vi.mock('../hooks/use-legal-ref-options', () => ({
   useLegalProcessorOptions: () => ({ options: [{ value: '7', label: 'Nơi gia công A' }], isError: false }),
@@ -39,6 +39,7 @@ const renderPage = (url = '/production/boms') =>
 const lastParams = () => state.list.mock.calls[state.list.mock.calls.length - 1][0]
 
 beforeEach(() => {
+  state.canCreate = false
   state.list.mockReset().mockResolvedValue({ total: 1, items: [bom(1)] })
 })
 
@@ -47,6 +48,16 @@ describe('BomListPage (B05)', () => {
     renderPage()
     expect(await screen.findByText('BDM_TP1_01')).toBeInTheDocument()
     expect(lastParams()).toEqual({ page: 1, page_size: expect.any(Number) })
+  })
+
+  it('people who may create a bom can start one here and pick the product in the dialog', async () => {
+    renderPage()
+    await screen.findByText('BDM_TP1_01')
+    expect(screen.queryByRole('button', { name: 'Lập bản mới' })).not.toBeInTheDocument()
+    state.canCreate = true
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Lập bản mới' }))
+    expect(within(await screen.findByRole('dialog')).getByText('Chọn sản phẩm cần lập định mức')).toBeInTheDocument()
   })
 
   it('"Làm trong nhà" is processor_id=0 and "all" sends nothing', async () => {

@@ -30,7 +30,7 @@ interface BomActionBarProps {
 
 /**
  * Hàng nút của một bản, có thứ bậc: việc chính (Lên hiệu lực, Đặt mặc định, Sửa, Lập bản sửa) nằm sẵn trên thẻ,
- * việc phụ hoặc ít dùng (Sửa ghi chú, Xuất Excel, Hết hiệu lực, Xóa nháp) gom vào menu ba chấm. Nút nào hiện vẫn do
+ * việc phụ hoặc ít dùng (Sửa ghi chú, Xuất Excel, Hết hiệu lực, Xóa nháp) gom vào menu ba chấm. Bản hiệu lực có *Sửa* hoặc *Lập bản sửa*, không có cả hai (duoc-CR-926). Nút nào hiện vẫn do
  * `getBomActions` / `getBomEditActions` quyết theo trạng thái và quyền; backend vẫn chặn thật.
  */
 export function BomActionBar({ bom, onEdit, exportScope }: BomActionBarProps) {

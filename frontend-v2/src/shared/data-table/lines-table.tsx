@@ -82,7 +82,9 @@ export interface LinesTableProps<T> {
   /** Vẽ nội dung một ô. `key` là khóa cột, `index` là vị trí dòng trong mảng. */
   renderCell: (columnKey: string, row: T, index: number) => ReactNode
   /** Tiêu đề bên trái thanh công cụ. */
-  title: ReactNode
+  title?: ReactNode
+  /** Thay CẢ thanh công cụ mặc định (tiêu đề, nút, menu cột) bằng thanh của màn; dành cho bảng ít cột, không cần ẩn hiện cột (duoc-CR-924). */
+  toolbar?: ReactNode
   /** Nút riêng của từng bảng (Thêm dòng, Thêm nhiều…), đặt cạnh tiêu đề. */
   actions?: ReactNode
   emptyMessage: ReactNode
@@ -134,6 +136,7 @@ export function LinesTable<T>({
   rowKey,
   renderCell,
   title,
+  toolbar,
   actions,
   emptyMessage,
   defaultCompact,
@@ -282,7 +285,7 @@ export function LinesTable<T>({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {toolbar ?? <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-semibold text-foreground">{title}</span>
           {actions}
@@ -332,7 +335,7 @@ export function LinesTable<T>({
             onReset={resetLayout}
           />
         </div>
-      </div>
+      </div>}
 
       {/*
         `isolate` tạo ngữ cảnh xếp lớp riêng: `z-index` của cột ghim chỉ so với

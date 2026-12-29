@@ -5,12 +5,14 @@ import { extractErrorMessage } from '@/core/api'
 import { usePermission } from '@/core/authorization/use-permission'
 import { useSingleFlight } from '@/shared/hooks/use-single-flight'
 import { confirm } from '@/shared/ui/confirm-dialog'
+import { formatDate } from '@/shared/utils/format-date'
 import { bomApi } from '../api/bom-api'
 import type { BomSummary } from '../types/bom'
 import { getBomActions } from '../utils/bom-actions'
+import { todayInVietnam } from '../utils/legal-validity'
 import { useBomLifecycle } from './use-boms'
 
-/** Kết quả bung gần nhất: nếu là mọi tầng thì *Xuất Excel* xuất đúng số đó, không thì xuất một tầng. */
+/** Số lượng và mức chi tiết đang xem ở *Tính vật tư*: *Xuất Excel* ra đúng số đó. Trống thì xuất công thức một tầng. */
 export interface BomExportScope {
   levels: '1' | 'all'
   qty: number
@@ -35,18 +37,17 @@ export function useBomLifecycleHandlers(bom: BomSummary, exportScope: BomExportS
   const activate = () =>
     once(async () => {
       const replaced = bom.replaces_bom_id !== null
+      const upcoming = !!bom.valid_from && bom.valid_from.slice(0, 10) > todayInVietnam()
       const ok = await confirm({
         title: 'Lên hiệu lực',
         tone: 'default',
         confirmLabel: 'Lên hiệu lực',
-        message: replaced
-          ? `Bản ${bom.version_no} (${bom.code}) là bản thay: bản cũ sẽ hết hiệu lực và bản này nhận cờ mặc định.`
-          : `Cho bản ${bom.version_no} (${bom.code}) lên hiệu lực?`,
+        message: `Bản ${bom.version_no} (${bom.code}) sẽ có hiệu lực${upcoming ? ` từ ${formatDate(bom.valid_from)}` : ''}.${replaced ? ' Bản cũ vẫn còn hiệu lực.' : ''}`,
       })
       if (!ok) return
       try {
-        await lifecycle.activate.mutateAsync(bom.id)
-        toast.success('Đã lên hiệu lực')
+        const saved = await lifecycle.activate.mutateAsync(bom.id)
+        toast.success(saved.is_default ? 'Đã lên hiệu lực và là bản mặc định' : 'Đã lên hiệu lực. Muốn dùng làm mặc định thì bấm Đặt mặc định')
       } catch (error) {
         toast.error(errorText(error))
       }
@@ -89,7 +90,7 @@ export function useBomLifecycleHandlers(bom: BomSummary, exportScope: BomExportS
     once(async () => {
       setExporting(true)
       try {
-        await bomApi.exportFile(bom, exportScope?.levels === 'all' ? exportScope : { levels: '1' })
+        await bomApi.exportFile(bom, exportScope ?? { levels: '1' })
       } catch (error) {
         toast.error(errorText(error))
       } finally {

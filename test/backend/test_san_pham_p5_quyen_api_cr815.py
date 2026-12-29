@@ -66,10 +66,10 @@ def test_approve_needs_product_approve_and_admin_has_everything(fk_db, world, cl
     pair = add_pair(fk_db, w.p.cht, w.s.a, "A-001")
     writer = pair_client(world, client_as, product=("read", "write"), key="a1")
     assert writer.post(f"{BASE}/approve", json={"ids": [pair.id]}).status_code == 403
-    assert writer.post(f"{BASE}/{pair.id}/stop").status_code == 200                       # ngưng là việc của `write`
     full = pair_client(world, client_as, product=("read", "write", "approve"), key="a2")
-    assert full.post(f"{BASE}/{pair.id}/reopen").status_code == 200
     assert data(full.post(f"{BASE}/approve", json={"ids": [pair.id]}))["approved"] == [pair.id]
+    assert writer.post(f"{BASE}/{pair.id}/stop").status_code == 200                       # ngưng, mở lại là việc của `write`
+    assert data(writer.post(f"{BASE}/{pair.id}/reopen"))["status"] == 2
 
 
 def test_no_new_permission_key_was_added():

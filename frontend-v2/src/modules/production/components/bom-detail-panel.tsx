@@ -6,17 +6,19 @@ import { useBom } from '../hooks/use-boms'
 import type { BomExportScope } from '../hooks/use-bom-lifecycle-handlers'
 import { hasFormulaLines, useFormulaViewTiming } from '../hooks/use-formula-view-timing'
 import type { BomDetail } from '../types/bom'
+import { BOM_IN_PRODUCTION_REASON, getActiveBomEditState } from '../utils/bom-actions'
 import { BomActionBar } from './bom-action-bar'
 import { BomFactGrid } from './bom-fact-grid'
 import { BomNote } from './bom-note'
 import { BomSectionNav, type BomSection } from './bom-section-nav'
-import { BomExplodePanel } from './bom-explode-panel'
 import { BomLinesTable } from './bom-lines-table'
 import { BomDefaultBadge } from './bom-default-badge'
 import { BomStatusBadge } from './bom-status-badge'
+import { BomValidityBadge } from './bom-validity-badge'
 import { BomViewStatsPanel } from './bom-view-stats-panel'
 import { BomWarningList } from './bom-warning-list'
 import { FormulaViewNotice } from './formula-view-notice'
+import { MaterialNeedPanel } from './material-need-panel'
 import { ProductHistoryTimeline } from './product-history-timeline'
 import { ProductTabMessage } from './product-tab-section'
 
@@ -33,7 +35,7 @@ function Body({ bom, onEdit, externalTiming }: { bom: BomDetail; onEdit?: () => 
   // Đo thời lượng xem công thức (duoc-CR-818): theo bom.id, nên tải lại bản sau khi sửa dòng không mở phiên thứ hai.
   const ownTiming = useFormulaViewTiming(bom.id, externalTiming === undefined && hasFormulaLines(bom.lines))
   const timing = externalTiming ?? ownTiming
-  // Kết quả bung gần nhất, để *Xuất Excel* xuất đúng số vừa bung (chỉ khi bung mọi tầng).
+  // Số lượng và mức chi tiết đang xem ở *Tính vật tư*, để *Xuất Excel* ra đúng lượng đó.
   const [exportScope, setExportScope] = useState<BomExportScope | null>(null)
   const warnedLineNos = useMemo(
     () => new Set(bom.warnings.flatMap((w) => (typeof w.line_no === 'number' ? [w.line_no] : []))),
@@ -68,26 +70,32 @@ function Body({ bom, onEdit, externalTiming }: { bom: BomDetail; onEdit?: () => 
               <div className="flex flex-wrap items-center gap-2 text-sm max-md:contents max-md:text-xs">
                 <span className="text-muted-foreground">Bản {bom.version_no}</span>
                 <BomStatusBadge status={bom.status} label={bom.status_label} />
+                <BomValidityBadge bom={bom} />
                 {bom.is_default && <BomDefaultBadge />}
               </div>
             </div>
             <BomActionBar bom={bom} onEdit={onEdit} exportScope={exportScope} />
           </div>
+          {getActiveBomEditState(bom, can) === 'in-production' && <p className="text-xs text-muted-foreground">{BOM_IN_PRODUCTION_REASON}</p>}
           <BomFactGrid bom={bom} />
           <BomNote text={bom.note} />
           <BomWarningList title="Cảnh báo" items={warningItems} />
           {timing && <FormulaViewNotice />}
         </div>
         <div id="bom-sec-lines">
-          <BomLinesTable lines={bom.lines} output={output} warnedLineNos={warnedLineNos} />
+          <BomLinesTable bom={bom} output={output} warnedLineNos={warnedLineNos} />
         </div>
       </section>
 
-      {/* Công cụ phụ của bản gom một thẻ, ngăn bằng vạch: bung thử, ai đã xem, lịch sử. */}
-      <div className="divide-y overflow-hidden rounded-lg border bg-card">
+      {/* Hao hụt và vật tư phải cấp theo số lượng, mở ra là có kết quả (duoc-CR-920, 924). */}
+      {hasLines && (
         <div id="bom-sec-explode">
-          <BomExplodePanel key={bom.id} bom={bom} onScopeChange={setExportScope} className="rounded-none border-0" />
+          <MaterialNeedPanel key={bom.id} bom={bom} onScopeChange={setExportScope} />
         </div>
+      )}
+
+      {/* Công cụ phụ của bản gom một thẻ, ngăn bằng vạch: ai đã xem, lịch sử. */}
+      <div className="divide-y overflow-hidden rounded-lg border bg-card">
         {canSeeViews && (
           <div id="bom-sec-views">
             <BomViewStatsPanel bomId={bom.id} className="rounded-none border-0" />

@@ -77,7 +77,7 @@ def _worst_document_sentence(rec: dict) -> str:
     doc = max(docs, key=lambda d: (d["state"], -(d["valid_to"] or date.max).toordinal()))
     name = lc.LEGAL_DOC_TYPE_SET.label_of(str(doc["doc_type"])) + (f" {doc['doc_no']}" if doc["doc_no"] else "")
     lead = "" if name.startswith("Giấy") else "Giấy "
-    where = f"(hồ sơ số {rec['record_no']})"
+    where = f"(pháp lý {rec['legal_name']})"
     state = doc["state"]
     if state == lc.LegalExpiryState.EXPIRING_SOON:
         return f"{lead}{name} sắp hết hạn ngày {_fmt(doc['valid_to'])} {where}"
@@ -100,7 +100,7 @@ def _drop_processor_contract_docs(check: LegalCheck, legal_status: int, drop_typ
         records.append({**r, "documents": docs, "state": record_state(docs)})
     applying = [r for r in records if r["applies"]]
     best_pool = [r for r in applying if r["state"] > 0]
-    best_rec = min(best_pool, key=lambda r: (r["state"], r["record_no"])) if best_pool else None
+    best_rec = min(best_pool, key=lambda r: (r["state"], r["id"])) if best_pool else None
     if not records:                                                    # nhánh 1: chưa có hồ sơ nào
         display, warning = legal_status, ""
     elif not applying:                                                 # nhánh 2: có hồ sơ mà không hồ sơ nào áp dụng

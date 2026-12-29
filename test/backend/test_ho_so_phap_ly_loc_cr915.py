@@ -8,7 +8,7 @@ from sqlalchemy import event
 
 from app.modules.company.model import Company
 from app.modules.export_log.model import ExportLog
-from app.modules.legal_name.model import LegalRecord, LegalRecordParty, LegalRecordScope
+from app.modules.legal_name.model import LegalNameProduct, LegalRecord, LegalRecordParty, LegalRecordScope
 from san_pham_p3_factory_cr812 import (add_brand, add_doc, add_name, add_product, add_record, add_supplier, client_as,  # noqa: F401
                                        fk_db, legal_client)
 
@@ -60,14 +60,14 @@ def data(fk_db, world, client_as):  # noqa: F811
         LegalRecordParty(legal_record_id=r1.id, party_role=1, party_name="Bên giả Omega"),
         LegalRecordParty(legal_record_id=r1.id, party_role=2, company_id=company.id),
         LegalRecordParty(legal_record_id=r3.id, party_role=1, supplier_id=maker.id))
-    add_product(db, "P1", legal_name_id=a.id, brand_id=brand.id)
-    add_product(db, "P2", legal_name_id=a.id, brand_id=other.id)
+    for p in (add_product(db, "P1", legal_name_id=a.id, brand_id=brand.id), add_product(db, "P2", legal_name_id=a.id, brand_id=other.id)):
+        put(db, LegalNameProduct(product_id=p.id, legal_name_id=r2.legal_name_id))        # r2 ở pháp lý cùng tên (duoc-CR-919)
     return {"c": c, "db": db, "company": company, "brand": brand, "other": other, "maker": maker, "r1": r1.id, "r2": r2.id, "r3": r3.id}
 
 
 def test_one_row_per_record_with_derived_columns(data):
     items = get(data["c"])["items"]
-    assert [i["id"] for i in items] == [data["r1"], data["r2"], data["r3"]]                # tên rồi số hồ sơ
+    assert [i["id"] for i in items] == [data["r1"], data["r2"], data["r3"]]                # tên rồi id
     r1, r2, r3 = items
     assert (r1["state"], r1["nearest_valid_to"]) == (5, (REAL - timedelta(days=30)).isoformat())
     assert (r2["state"], r2["nearest_valid_to"]) == (1, (REAL + timedelta(days=500)).isoformat())
@@ -118,7 +118,7 @@ def test_export_matches_list_and_is_logged(data):
     res = data["c"].get(f"{URL}/export", params={"q": "alpha", "sort_by": "state", "sort_dir": "desc"})
     assert res.status_code == 200, res.text
     rows = [r for r in load_workbook(BytesIO(res.content)).active.iter_rows(values_only=True) if r[0] == "Alpha thử"]
-    assert [r[1] for r in rows] == [1, 2]
+    assert len(rows) == 2 and rows[0][1] == "ALPHA-THỬ" and rows[1][1] != rows[0][1]       # trùng tên, khác mã pháp lý
     assert "Bên cho dùng tên: Bên giả Omega" in rows[0][2] and "Thương hiệu: Hiệu A" in rows[0][10] and rows[1][10] == "Mọi mã mang tên này"
     log = data["db"].query(ExportLog).one()
     assert log.row_count == 2 and "q=alpha" in log.filter_summary and "sort_by=state" in log.filter_summary

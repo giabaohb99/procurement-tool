@@ -22,7 +22,7 @@ interface PurchaseHistoryTableProps {
 const DEFAULT_SORT: { by: string; dir: 'asc' | 'desc' } = { by: 'order_date', dir: 'desc' }
 
 /**
- * Bảng Lịch sử mua hàng, dùng cho tab của mã và tab của nhà cung cấp. Lọc và xếp tại máy chủ (duoc-CR-897): khoảng ngày đặt, đối tác,
+ * Bảng Lịch sử mua hàng, dùng cho tab của mã và tab của nhà cung cấp. Lọc và xếp tại máy chủ (duoc-CR-897): khoảng ngày đặt, khoảng số lượng (đặt hoặc nhận), đối tác,
  * công ty, nguồn; bấm tiêu đề cột Đơn giá để thấy lần mua rẻ nhất hay đắt nhất.
  */
 export function PurchaseHistoryTable({ productCode, supplierCode }: PurchaseHistoryTableProps) {

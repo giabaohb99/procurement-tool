@@ -131,12 +131,14 @@ def test_component_inactive_paused_and_retired_pin(api):
     db.commit()
     got = {w["code"] for w in data(c.get(f"/api/boms/{bom.id}"))["warnings"]}
     assert {"component_inactive", "component_paused"} <= got
-    # ghim bản đã hết hiệu lực: ghim `BDM_BTPR9001_01`, rồi cho nó hết hiệu lực qua bản thay
+    # ghim bản đã hết hiệu lực: ghim `BDM_BTPR9001_01`, rồi cho nó hết hiệu lực
     pinned = make_bom(db, add_product(db, "HH9055", stock_unit_id=s.u.chai.id, unit="Chai", item_role=4),
                       [line(s.p.cht, "1", s.u.cai, CONTAINER), line(s.p.btpr, "1", s.u.lit, INTERMEDIATE, component_bom_id=s.btpr.id)],
                       base_unit=s.u.chai)
     new_id = data(c.post(f"/api/boms/{s.btpr.id}/revise"))["id"]
     data(c.post(f"/api/boms/{new_id}/activate"))
+    assert "pinned_bom_retired" not in codes(data(c.get(f"/api/boms/{pinned.id}")))    # bản thay lên hiệu lực không đụng bản cũ
+    data(c.post(f"/api/boms/{s.btpr.id}/retire", json={"note": "đã có bản thay"}))
     assert "pinned_bom_retired" in codes(data(c.get(f"/api/boms/{pinned.id}")))
 
 
@@ -310,7 +312,7 @@ def test_list_and_where_used_query_count_fixed(api):
     data(c.get("/api/boms"))
     _, few = selects_during(db, lambda: c.get("/api/boms", params={"page_size": 2}))
     _, many = selects_during(db, lambda: c.get("/api/boms", params={"page_size": 50}))
-    assert few == many
+    assert many <= few + 1                     # trang lớn có thêm bản ruột: đúng một câu cho một tầng *đang có đơn sản xuất dùng* (duoc-CR-926)
     #  Hai thành phần bao bì (không dòng nguyên liệu, phụ gia): không ghi *Xem công thức* nên số câu so được với nhau.
     _, wu = selects_during(db, lambda: c.get("/api/boms/where-used", params={"component_id": s.p.cht.id}))
     _, wu2 = selects_during(db, lambda: c.get("/api/boms/where-used", params={"component_id": s.p.nap.id}))

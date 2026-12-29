@@ -1,140 +1,175 @@
-import { ChevronDown, Plus } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Plus } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 
 import { appRoutes } from '@/shared/constants/app-routes'
-import { LEGAL_BIZ_STATUS, LEGAL_BIZ_STATUS_CODE } from '@/shared/constants/statuses'
+import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { Button } from '@/shared/ui/button'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/collapsible'
-import type { LegalCheckRecord, LegalScope } from '../types/legal'
+import { QuickFilterSheet } from '@/shared/ui/quick-filter-sheet'
+import { SearchField } from '@/shared/ui/search-field'
+import type { SortDir } from '@/shared/utils/compare-sort-values'
+import { useClientPagination } from '../hooks/use-client-pagination'
+import type { LegalCheckRecord, LegalNameDetail } from '../types/legal'
+import { buildLegalFilterOptions, filterProductLegalRows, NO_LEGAL_FILTER, sortProductLegalRows } from '../utils/filter-product-legal-rows'
+import { ALL } from '../utils/filter-supplier-codes'
 import { todayInVietnam } from '../utils/legal-validity'
-import { describeExclusion, describeLegalRecord, needsReview } from '../utils/product-legal-summary'
-import { ExpiryStateBadge } from './legal-state-badge'
+import { buildProductLegalRows, type ProductLegalRow } from '../utils/product-legal-rows'
+import { FilterPick } from './bom-list-filter-fields'
+import { ExpiryStateBadge, LegalBlank } from './legal-state-badge'
 import { ProductLegalDocumentList } from './product-legal-document-list'
+import { ProductLegalRowMenu } from './product-legal-row-menu'
+
+/** Pháp lý được nhắc tới khi bấm một nút: `label` là tên kèm bên được dùng tên. */
+export interface LegalNameRef {
+  id: number
+  label: string
+}
 
 interface ProductLegalRecordListProps {
-  legalNameId: number
-  /** Hồ sơ máy lấy để kết luận: luôn mở, đứng đầu. */
+  /** Hồ sơ có giấy tờ tốt nhất: luôn đứng đầu bảng. */
   decided: LegalCheckRecord | undefined
   others: LegalCheckRecord[]
-  /** Công ty được dùng tên theo id hồ sơ; chưa tải xong hoặc chưa ghi thì vắng mặt. */
-  companyByRecord: Map<number, string>
-  /** Phạm vi đã khai theo id hồ sơ, để nói hồ sơ không áp dụng thì dành cho ai. */
-  scopesByRecord: Map<number, LegalScope[]>
-  /** Có khi người xem được tạo hồ sơ; không có thì không vẽ nút *Thêm hồ sơ*. */
-  onAdd?: () => void
+  /** Mọi pháp lý đang gắn trên mã; chưa tải xong hoặc lỗi thì trống, các hồ sơ vẫn hiện theo kết quả kiểm. */
+  names: LegalNameDetail[]
+  /** Có khi người xem được gắn / bỏ pháp lý. */
+  onAttach?: () => void
+  onRemove?: (name: LegalNameRef) => void
+  /** Có khi người xem được tạo hồ sơ. */
+  onAddRecord?: (name: LegalNameRef) => void
 }
 
-/** Tình trạng kinh doanh chỉ đáng nói khi KHÁC *Đang kinh doanh*. */
-function getStoppedLabel(record: LegalCheckRecord): string {
-  if (record.biz_status === LEGAL_BIZ_STATUS_CODE.IN_BUSINESS) return ''
-  return LEGAL_BIZ_STATUS.find((o) => o.value === String(record.biz_status))?.label ?? ''
-}
+const hrefOf = (row: ProductLegalRow) => `${appRoutes.production.legalNameDetail(row.id)}${row.recordId ? `#record-${row.recordId}` : ''}`
+const refOf = (row: ProductLegalRow): LegalNameRef => ({ id: row.id, label: [row.name, row.company, row.code].filter(Boolean).join(' · ') })
 
-function RecordLink({ legalNameId, record }: { legalNameId: number; record: LegalCheckRecord }) {
+function NameCell({ row }: { row: ProductLegalRow }) {
   return (
-    <Link to={`${appRoutes.production.legalNameDetail(legalNameId)}#record-${record.id}`} className="shrink-0 text-sm text-primary hover:underline">
-      Mở hồ sơ số {record.record_no}
-    </Link>
+    <div className="space-y-1">
+      <Link to={hrefOf(row)} aria-label={`Mở pháp lý ${refOf(row).label}`} className="font-medium text-primary hover:underline" onClick={(e) => e.stopPropagation()}>{row.name}</Link>
+      {row.code && <div className="text-xs text-muted-foreground">{row.code}</div>}
+    </div>
   )
 }
 
-function RecordName({ record, company, children }: { record: LegalCheckRecord; company: string | undefined; children?: ReactNode }) {
-  const stopped = getStoppedLabel(record)
+function StateCell({ row }: { row: ProductLegalRow }) {
   return (
-    <span className="block [overflow-wrap:anywhere]">
-      <span className="font-medium">{company || `Hồ sơ số ${record.record_no}`}</span>
-      {company && <span className="text-muted-foreground"> · hồ sơ số {record.record_no}</span>}
-      {stopped && <span className="text-warning"> · {stopped}</span>}
-      {children}
-    </span>
+    <div className="space-y-1">
+      {row.stateNote ? <span className="text-muted-foreground">{row.stateNote}</span> : <ExpiryStateBadge state={row.state} label={row.stateLabel} />}
+      {row.stopped && <div className="text-xs text-warning">{row.stopped}</div>}
+    </div>
   )
+}
+
+/** Hồ sơ KHÔNG dùng được chỉ ghi nó dành cho ai, không bày giấy: nhãn xanh *Còn hạn* của giấy đó từng làm người đọc tưởng mã đã có giấy. */
+function PapersCell({ row, today }: { row: ProductLegalRow; today: string }) {
+  if (row.exclusion) return <span className="text-muted-foreground">{row.exclusion}</span>
+  if (!row.recordId) return <LegalBlank />
+  return <ProductLegalDocumentList documents={row.documents} today={today} />
 }
 
 /**
- * Hồ sơ của tên pháp lý đang gắn trên mã (duoc-CR-896). Hồ sơ dùng để kết luận mở sẵn thành bảng giấy tờ; hồ sơ khác gập lại còn một câu
- * nêu đích danh giấy có vấn đề. Hồ sơ KHÔNG áp dụng chỉ còn một dòng nói nó dành cho ai, không bày giấy: nhãn xanh *Còn hạn* của giấy không
- * dùng được từng làm người đọc tưởng mã đã có giấy. Tên công ty đứng trước số hồ sơ: một tên có nhiều hồ sơ phần lớn vì cấp cho nhiều công ty.
+ * Bảng các pháp lý đang gắn trên mã (duoc-CR-919): mỗi pháp lý một dòng, ô giấy tờ hiện giấy cần để ý nhất. Bấm dòng mở trang pháp lý.
+ * Ô tìm và ba ô lọc chạy tại trình duyệt vì mọi pháp lý của mã đã nạp đủ; giữ ở state vì địa chỉ trang đã mang `tab`.
  */
-export function ProductLegalRecordList({ legalNameId, decided, others, companyByRecord, scopesByRecord, onAdd }: ProductLegalRecordListProps) {
+export function ProductLegalRecordList({ decided, others, names, onAttach, onRemove, onAddRecord }: ProductLegalRecordListProps) {
+  const navigate = useNavigate()
   const today = todayInVietnam()
-  const usable = others.filter((r) => r.applies)
-  const excluded = others.filter((r) => !r.applies)
-  const total = others.length + (decided ? 1 : 0)
-  const reviewCount = usable.filter(needsReview).length
-  return (
+  const [keyword, setKeyword] = useState('')
+  const [values, setValues] = useState(NO_LEGAL_FILTER)
+  const [sort, setSort] = useState<{ by: string; dir: SortDir }>({ by: '', dir: 'asc' })
+  const rows = buildProductLegalRows(decided, others, names)
+  const options = buildLegalFilterOptions(rows)
+  const filterCount = Object.values(values).filter((v) => v !== ALL).length
+  const isFiltering = filterCount > 0 || keyword.trim() !== ''
+  const shownRows = sortProductLegalRows(filterProductLegalRows(rows, keyword, values), sort.by, sort.dir)
+  const { pageRows, pagination } = useClientPagination(shownRows, 'pháp lý', { filterKey: JSON.stringify([keyword, values, sort]) })
+  const clearFilters = () => {
+    setKeyword('')
+    setValues(NO_LEGAL_FILTER)
+  }
+
+  const hasActions = Boolean(onRemove) || (Boolean(onAddRecord) && rows.some((r) => r.canAddRecord))
+  const renderActions = (row: ProductLegalRow) => (
+    <ProductLegalRowMenu
+      label={refOf(row).label}
+      href={hrefOf(row)}
+      onAddRecord={onAddRecord && row.canAddRecord ? () => onAddRecord(refOf(row)) : undefined}
+      onRemove={onRemove && (() => onRemove(refOf(row)))}
+    />
+  )
+  const columns: DataTableColumn<ProductLegalRow>[] = [
+    { key: 'name', header: 'Tên pháp lý', width: 220, wrap: true, hideable: false, sortable: true, cell: (r) => <NameCell row={r} /> },
+    { key: 'company', header: 'Bên được dùng tên', width: 220, wrap: true, sortable: true, cell: (r) => r.company || <LegalBlank /> },
+    { key: 'papers', header: 'Giấy tờ', width: 380, wrap: true, sortable: true, cell: (r) => <PapersCell row={r} today={today} /> },
+    { key: 'state', header: 'Tình trạng', width: 170, wrap: true, sortable: true, cell: (r) => <StateCell row={r} /> },
+  ]
+  if (hasActions) {
+    columns.push({ key: 'actions', header: 'Thao tác', width: 90, hideable: false, cell: renderActions })
+  }
+
+  const attachButton = onAttach && (
+    <Button type="button" size="sm" className="max-md:h-8" onClick={onAttach}>
+      <Plus className="size-4" />
+      Thêm pháp lý
+    </Button>
+  )
+  const renderSearch = (className: string) => (
+    <SearchField value={keyword} onChange={setKeyword} placeholder="Tìm tên, bên được dùng tên, số giấy" placeholderShort="Tìm pháp lý…" aria-label="Tìm pháp lý đang gắn" className={className} />
+  )
+  const renderFilters = (stacked: boolean) => (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-t pt-4">
-        <div className="min-w-0 flex-1 basis-64 space-y-0.5">
-          <h4 className="text-sm font-semibold">Hồ sơ giấy tờ ({total})</h4>
-          <p className="text-xs text-muted-foreground">
-            {total > 1 ? 'Máy lấy hồ sơ tốt nhất trong các hồ sơ áp dụng cho mã này để báo ở trên.' : 'Một tên có thể có nhiều hồ sơ, ví dụ mỗi công ty được dùng tên có một bộ giấy riêng.'}
-          </p>
-        </div>
-        {onAdd && (
-          <Button type="button" size="sm" variant="outline" onClick={onAdd}>
-            <Plus className="size-4" />
-            Thêm hồ sơ
-          </Button>
-        )}
-      </div>
-      {decided && (
-        <section className="space-y-2">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
-            <h4 className="min-w-0">
-              <RecordName record={decided} company={companyByRecord.get(decided.id)}>
-                {total > 1 && <span className="ml-2 rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">Máy đang dựa vào</span>}
-              </RecordName>
-            </h4>
-            <RecordLink legalNameId={legalNameId} record={decided} />
-          </div>
-          <ProductLegalDocumentList documents={decided.documents} />
-        </section>
-      )}
-      {usable.length > 0 && (
-        <section className="space-y-1 border-t pt-4">
-          <h4 className="text-sm font-semibold">
-            {decided ? `${usable.length} hồ sơ khác cũng áp dụng cho mã này` : 'Hồ sơ áp dụng cho mã này'}
-            {reviewCount > 0 && <span className="font-normal text-warning"> · {reviewCount} cần xem lại</span>}
-          </h4>
-          <ul className="divide-y text-sm">
-            {usable.map((r) => (
-              <li key={r.id}>
-                <Collapsible defaultOpen={!decided && usable.length === 1}>
-                  <CollapsibleTrigger className="group -mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-md px-2 py-2.5 text-left hover:bg-muted/50">
-                    <span className="min-w-0 flex-1 space-y-0.5">
-                      <RecordName record={r} company={companyByRecord.get(r.id)} />
-                      <span className="block text-xs text-muted-foreground [overflow-wrap:anywhere]">{describeLegalRecord(r, today)}</span>
-                    </span>
-                    <ExpiryStateBadge state={r.state} label={r.state_label} />
-                    <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" />
-                  </CollapsibleTrigger>
-                  <CollapsibleContent className="space-y-2 pb-3 pt-1">
-                    <ProductLegalDocumentList documents={r.documents} />
-                    <RecordLink legalNameId={legalNameId} record={r} />
-                  </CollapsibleContent>
-                </Collapsible>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {excluded.length > 0 && (
-        <section className="space-y-1 border-t pt-4">
-          <h4 className="text-sm font-semibold">Hồ sơ không dùng cho mã này</h4>
-          <ul className="divide-y text-sm">
-            {excluded.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5">
-                <span className="min-w-0 space-y-0.5">
-                  <RecordName record={r} company={companyByRecord.get(r.id)} />
-                  <span className="block text-muted-foreground [overflow-wrap:anywhere]">{describeExclusion(r, scopesByRecord.get(r.id))}</span>
-                </span>
-                <RecordLink legalNameId={legalNameId} record={r} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <FilterPick stacked={stacked} label="Tình trạng" value={values.state} onChange={(state) => setValues((v) => ({ ...v, state }))} options={options.state} />
+      <FilterPick stacked={stacked} label="Loại giấy" value={values.docType} onChange={(docType) => setValues((v) => ({ ...v, docType }))} options={options.docType} />
+      <FilterPick stacked={stacked} label="Bên được dùng tên" value={values.company} onChange={(company) => setValues((v) => ({ ...v, company }))} options={options.company} width="md:w-60" />
     </>
+  )
+
+  return (
+    <div className="space-y-3">
+      <h4 className="text-sm font-semibold">Pháp lý đang gắn ({rows.length})</h4>
+      <DataTable
+        toolbarClassName="mb-3 gap-2"
+        toolbar={
+          <>
+            <div className="flex min-w-0 max-w-md flex-1 basis-64">{renderSearch('w-full')}</div>
+            <div className="order-last flex basis-full flex-wrap items-center gap-2">{renderFilters(false)}</div>
+          </>
+        }
+        toolbarEnd={attachButton}
+        mobileToolbar={
+          <div className="flex items-center gap-2">
+            {renderSearch('h-8')}
+            <QuickFilterSheet activeCount={filterCount} onClearAll={clearFilters} iconOnly triggerClassName="size-8 [&_svg]:size-3.5">{renderFilters(true)}</QuickFilterSheet>
+            {attachButton}
+          </div>
+        }
+        filtersActive={isFiltering}
+        onResetFilters={clearFilters}
+        columns={columns}
+        rows={pageRows}
+        pagination={pagination}
+        sortBy={sort.by}
+        sortDir={sort.dir}
+        onSortChange={(by, dir) => setSort({ by, dir })}
+        getRowId={(r) => r.id}
+        idColumn={false}
+        storageKey="production.product-legal-names"
+        onRowClick={(r) => void navigate(hrefOf(r))}
+        getRowHref={hrefOf}
+        emptyMessage={isFiltering ? 'Không có pháp lý nào khớp bộ lọc.' : 'Chưa có dữ liệu pháp lý.'}
+        mobileCard={(r) => (
+          <div className="space-y-2 text-sm">
+            <div className="flex items-start justify-between gap-2">
+              <NameCell row={r} />
+              <div className="flex shrink-0 items-start gap-1">
+                <StateCell row={r} />
+                {hasActions && renderActions(r)}
+              </div>
+            </div>
+            {r.company && <div className="text-xs text-muted-foreground">{r.company}</div>}
+            <PapersCell row={r} today={today} />
+          </div>
+        )}
+      />
+    </div>
   )
 }

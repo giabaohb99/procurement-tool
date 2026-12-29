@@ -13,19 +13,20 @@ from app.modules.company.model import Company
 from app.modules.product.model import Product, ProductBrand
 from app.modules.supplier.model import Supplier
 
+from .lessee_names import load_lessee_names
 from .legal_state import doc_state_value, read_legal_warn_days, today_and_warn_until
-from .model import LegalDocument, LegalName, LegalRecord, LegalRecordParty, LegalRecordScope
+from .model import LegalDocument, LegalName, LegalNameProduct, LegalRecord, LegalRecordParty, LegalRecordScope
 
 
 def _date(value) -> str | None:
     return value.isoformat() if value else None
 
 
-def name_out(row: LegalName, record_count: int = 0, product_count: int = 0) -> dict:
+def name_out(row: LegalName, record_count: int = 0, product_count: int = 0, lessee_names: str = "") -> dict:
     return {"id": row.id, "code": row.code, "name": row.name, "category": row.category,
             "category_label": lc.LEGAL_CATEGORY_SET.label_of(str(row.category)),
             "active_ingredient": row.active_ingredient, "note": row.note, "is_active": row.is_active,
-            "record_count": record_count, "product_count": product_count,
+            "record_count": record_count, "product_count": product_count, "lessee_names": lessee_names,
             "created_at": row.created_at, "updated_at": row.updated_at}
 
 
@@ -110,20 +111,26 @@ def record_out(r: LegalRecord, parties: list, documents: list, scopes: list, tod
 
 
 def serialize_names(db: Session, rows: list[LegalName]) -> list[dict]:
-    """Danh sách: hai truy vấn gom (số hồ sơ, số mã) bất kể số tên."""
+    """Danh sách: ba truy vấn gom (số hồ sơ, số mã, bên được dùng tên) bất kể số tên."""
     ids = [r.id for r in rows]
     rec_counts = dict(db.query(LegalRecord.legal_name_id, func.count(LegalRecord.id))
                       .filter(LegalRecord.legal_name_id.in_(ids)).group_by(LegalRecord.legal_name_id).all()) if ids else {}
-    prod_counts = dict(db.query(Product.legal_name_id, func.count(Product.id))
-                       .filter(Product.legal_name_id.in_(ids)).group_by(Product.legal_name_id).all()) if ids else {}
-    return [name_out(r, int(rec_counts.get(r.id, 0)), int(prod_counts.get(r.id, 0))) for r in rows]
+    prod_counts = dict(db.query(LegalNameProduct.legal_name_id, func.count(LegalNameProduct.id))
+                       .filter(LegalNameProduct.legal_name_id.in_(ids)).group_by(LegalNameProduct.legal_name_id).all()) if ids else {}
+    lessees = load_lessee_names(db, ids)
+    return [name_out(r, int(rec_counts.get(r.id, 0)), int(prod_counts.get(r.id, 0)), lessees.get(r.id, "")) for r in rows]
 
 
 def serialize_name_detail(db: Session, row: LegalName, warn_days: int | None = None) -> dict:
-    """Một tên kèm hồ sơ, bên, giấy tờ (cả giấy ngưng), phạm vi: năm truy vấn cố định. Mỗi giấy và hồ sơ kèm `state` (tình trạng hạn)
+    """Một tên kèm hồ sơ, xem `serialize_name_details`."""
+    return serialize_name_details(db, [row], warn_days)[0]
+
+
+def serialize_name_details(db: Session, rows: list[LegalName], warn_days: int | None = None) -> list[dict]:
+    """Các tên kèm hồ sơ, bên, giấy tờ (cả giấy ngưng), phạm vi: số truy vấn cố định bất kể số tên. Mỗi giấy và hồ sơ kèm `state` (tình trạng hạn)
     theo ngưỡng `warn_days` (mặc định đọc sổ cấu hình MỘT lần)."""
     today, warn_until = today_and_warn_until(read_legal_warn_days() if warn_days is None else warn_days)
-    records = db.query(LegalRecord).filter(LegalRecord.legal_name_id == row.id).order_by(LegalRecord.record_no, LegalRecord.id).all()
+    records = db.query(LegalRecord).filter(LegalRecord.legal_name_id.in_([r.id for r in rows])).order_by(LegalRecord.id).all()
     ids = [r.id for r in records]
     groups: dict[str, dict[int, list]] = {}
     for key, model in (("parties", LegalRecordParty), ("documents", LegalDocument), ("scopes", LegalRecordScope)):
@@ -132,11 +139,12 @@ def serialize_name_detail(db: Session, row: LegalName, warn_days: int | None = N
             for item in db.query(model).filter(model.legal_record_id.in_(ids)).order_by(model.id).all():
                 bucket[item.legal_record_id].append(item)
         groups[key] = bucket
-    out = serialize_names(db, [row])[0]
+    out = serialize_names(db, rows)
     flat = {k: [i for items in groups[k].values() for i in items] for k in groups}
     names = load_name_maps(db, flat["parties"], flat["scopes"], flat["documents"])
-    out["records"] = [record_out(r, groups["parties"][r.id], groups["documents"][r.id], groups["scopes"][r.id], today, warn_until, names)
-                      for r in records]
+    for item in out:
+        item["records"] = [record_out(r, groups["parties"][r.id], groups["documents"][r.id], groups["scopes"][r.id], today, warn_until, names)
+                           for r in records if r.legal_name_id == item["id"]]
     return out
 
 

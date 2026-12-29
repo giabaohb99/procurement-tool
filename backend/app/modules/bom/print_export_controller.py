@@ -52,15 +52,16 @@ def print_bom(bom_id: int, levels: Literal["1", "all"] = _Levels, qty: Decimal =
 
 @router.get("/{bom_id}/export")
 def export_bom(bom_id: int, levels: Literal["1", "all"] = _Levels, qty: Decimal = _Qty,
+               with_waste: bool = Query(False, description="Ra đúng số của phần Tính vật tư: nhân theo qty kể cả một tầng, qty cộng số làm thêm từ các khoản hao hụt"),
                db: Session = Depends(get_db), user=Depends(require("bom", "export"))):
     """Xuất Excel một bản định mức (một tầng hoặc mọi tầng), tên tệp `dinh-muc-<mã bản>`.
 
     Quyền `bom.export` VÀ `bom.read`. Ghi `tab_export_log` (mã bản, số tầng, lượng) và dấu *Xem công thức* khi có dòng nguyên liệu, phụ gia.
     """
     bom = _bom_for(db, user, bom_id, "export")
-    sheet = build_bom_sheet(db, bom, levels, qty)
+    sheet = build_bom_sheet(db, bom, levels, qty, with_waste=with_waste)
     response = xlsx_response(f"dinh-muc-{safe_file_stem(bom.code)}", COLUMNS, sheet["rows"], "Dinh muc")
-    summary = f"bản={bom.code}; tầng={'1' if levels == '1' else 'tất cả'}" + (f"; lượng={qty}" if levels == "all" else "")
+    summary = f"bản={bom.code}; tầng={'1' if levels == '1' else 'tất cả'}" + (f"; lượng={sheet['qty']}" if sheet["qty"] is not None else "")
     db.add(ExportLog(entity="bom", fmt="xlsx", row_count=len(sheet["rows"]), filename=response_filename(response),
                      file_size=len(response.body), file_id=0, filter_summary=summary, created_by=user.id, updated_by=user.id))
     db.commit()

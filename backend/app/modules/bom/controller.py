@@ -50,6 +50,7 @@ def list_bom_headers(
     is_revision: bool | None = Query(None, description="true: chỉ bản thay của bản khác; false: chỉ bản gốc"),
     updated_from: date | None = Query(None, description="Sửa từ ngày này (gồm ngày đó), YYYY-MM-DD"),
     updated_to: date | None = Query(None, description="Sửa đến hết ngày này, YYYY-MM-DD; sau updated_from"),
+    waste_set_id: int | None = Query(None, description="Chỉ bản đang dùng bộ hao hụt này"),
     sort_by: str | None = Query(None, description="updated_at (mặc định, giảm dần), code, product_code, status, valid_from, version_no"),
     sort_dir: str | None = Query(None, description="asc hoặc desc"),
     pg: dict = Depends(pagination),
@@ -60,12 +61,13 @@ def list_bom_headers(
     Quyền `bom.read`. Xếp tại máy chủ (ô trống xuống cuối, khóa phụ id); khóa xếp lạ là 422. Số truy vấn cố định bất kể số dòng.
     Bốn lọc nâng cao (duoc-CR-824): `item_role` (loại mã của sản phẩm), `has_unnamed_lines`, `is_revision`, khoảng ngày sửa
     `updated_from` / `updated_to` (khoảng ngược là 422). Không gửi thì không lọc.
+    `in_production` của mỗi dòng cùng nghĩa với chi tiết: bản hiệu lực còn đơn hàng sản xuất chưa đóng dùng tới (duoc-CR-926).
     """
     query = apply_scope(db.query(Bom), Bom, "bom", user, get_perm_profile(db, user), "read")
     query = apply_filters(query, product_id=product_id, statuses=status, processor_id=processor_id, purpose=purpose,
                           company_id=company_id, is_default=is_default, q=q, item_role=item_role,
                           has_unnamed_lines=has_unnamed_lines, is_revision=is_revision, updated_from=updated_from,
-                          updated_to=updated_to)
+                          updated_to=updated_to, waste_set_id=waste_set_id)
     return success(list_boms(db, query, sort_by, sort_dir, pg["offset"], pg["limit"]))
 
 
@@ -151,12 +153,15 @@ def create_bom(data: BomCreate, db: Session = Depends(get_db), user=Depends(requ
 
 @router.patch("/{bom_id}")
 def update_bom(bom_id: int, data: BomUpdate, db: Session = Depends(get_db), user=Depends(require("bom", "write"))):
-    """Sửa đầu phiếu theo trạng thái: nháp sửa mọi cột (trừ mã, số bản); hiệu lực chỉ `note`, `valid_to`; hết hiệu lực chỉ `note`.
+    """Sửa đầu phiếu theo trạng thái: nháp sửa mọi cột (trừ mã, số bản); hết hiệu lực chỉ `note`.
 
-    Quyền `bom.write`. Cột bị khóa là 400 nêu tên cột; bản thay không đổi được nơi làm, mục đích, công ty (lập bản mới hẳn nếu cần).
+    Quyền `bom.write`. Bản đang hiệu lực: `note`, `valid_to` sửa được luôn; cột khác cần thêm `bom.approve` (thiếu là 403) và không còn
+    đơn hàng sản xuất chưa đóng nào dùng mã này hay thành phẩm chứa nó (còn thì 400, hãy lập bản thay), cùng điều kiện với sửa dòng.
+    Bản hiệu lực và bản thay không đổi được nơi làm, mục đích, công ty (400, lập bản mới hẳn nếu cần).
     """
     _scoped_or_404(db, user, bom_id, "write")
-    bom = header_service.update_header(db, bom_id, data.model_dump(exclude_unset=True), user.id)
+    bom = header_service.update_header(db, bom_id, data.model_dump(exclude_unset=True), user.id,
+                                       can_edit_active=user_has_permission(db, user, "bom", "approve"))
     return success(serialize_bom_detail(db, bom), "Đã cập nhật")
 
 
@@ -173,16 +178,17 @@ def delete_bom(bom_id: int, db: Session = Depends(get_db), user=Depends(require(
 
 @router.put("/{bom_id}/lines")
 def save_bom_lines(bom_id: int, data: BomLinesSave, db: Session = Depends(get_db), user=Depends(require("bom", "write"))):
-    """Lưu CẢ BỘ dòng của một bản nháp theo phần chênh: có `id` thì sửa, không `id` thì thêm, dòng cũ vắng mặt thì bỏ.
+    """Lưu CẢ BỘ dòng của một bản theo phần chênh: có `id` thì sửa, không `id` thì thêm, dòng cũ vắng mặt thì bỏ.
 
     Quyền `bom.write`. Tối đa 200 dòng. Chặn vòng lặp (mã chứa chính nó, trực tiếp hay qua nhiều tầng) và chuỗi quá 10 tầng: 400
-    nêu chuỗi mã. Bản đang hiệu lực không sửa dòng, hãy lập bản thay. Gửi lại y nguyên thì không ghi gì.
+    nêu chuỗi mã. Bản đang hiệu lực sửa được khi có thêm quyền `bom.approve` (thiếu là 403) và không còn đơn hàng sản xuất chưa đóng nào
+    dùng mã này hay thành phẩm chứa nó (còn thì 400, hãy lập bản thay). Bản hết hiệu lực là 400. Gửi lại y nguyên thì không ghi gì.
     `expected_signature` (tùy chọn) = `lines_signature` của chi tiết lúc mở bản: dòng đã bị người khác sửa từ đó thì 409 câu mở đầu
     *Nháp này vừa được <người> sửa lúc <HH:MM dd/MM>…* (khác 409 *Đang có người khác lưu*); không gửi thì không kiểm.
     """
     bom_row = _scoped_or_404(db, user, bom_id, "write")
     changes = line_service.save_lines(db, bom_id, [i.model_dump(exclude_unset=True) for i in data.items], user.id,
-                                     data.expected_signature)
+                                     data.expected_signature, can_edit_active=user_has_permission(db, user, "bom", "approve"))
     db.refresh(bom_row)
     detail = serialize_bom_detail(db, bom_row)
     detail["changes"] = {"added": changes.added, "updated": changes.updated, "removed": changes.removed}

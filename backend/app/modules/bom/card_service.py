@@ -21,7 +21,7 @@ from app.modules.allowed_processor.service import list_allowed_processors
 from app.modules.catalog.model import Unit
 from app.modules.legal_name.legal_check import check_product_legal
 from app.modules.legal_name.legal_state import read_legal_warn_days
-from app.modules.legal_name.model import LegalName
+from app.modules.legal_name.model import LegalName, LegalNameProduct
 from app.modules.product.model import Product, ProductBrand
 from app.modules.supplier.model import Supplier
 
@@ -33,7 +33,9 @@ from .serializer import serialize_bom_detail
 def _product_header(db: Session, product: Product) -> dict:
     brand = db.execute(select(ProductBrand.name).where(ProductBrand.id == product.brand_id)).scalar() if product.brand_id else ""
     unit = db.execute(select(Unit.name).where(Unit.id == product.stock_unit_id)).scalar() if product.stock_unit_id else ""
-    legal = db.execute(select(LegalName.name).where(LegalName.id == product.legal_name_id)).scalar() if product.legal_name_id else ""
+    names = db.execute(select(LegalName.name).join(LegalNameProduct, LegalNameProduct.legal_name_id == LegalName.id)
+                       .where(LegalNameProduct.product_id == product.id).order_by(LegalNameProduct.id)).scalars()
+    legal = ", ".join(dict.fromkeys(names))              # nhiều pháp lý trùng tên thì in một lần
     return {"id": product.id, "code": product.code, "name": product.name, "brand_id": product.brand_id, "brand_name": brand or "",
             "stock_unit_id": product.stock_unit_id, "stock_unit_name": unit or "", "item_role": product.item_role,
             "item_role_label": ITEM_ROLE_SET.label_of(str(product.item_role)), "legal_name_id": product.legal_name_id,

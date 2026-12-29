@@ -102,6 +102,21 @@ describe('ProductBomTab', () => {
     expect(menuNames()).toEqual(['Xem chi tiết', 'Lập bản sửa', 'Sửa ghi chú', 'In phiếu', 'Xuất Excel', 'Hết hiệu lực'])
   })
 
+  it('edits an active version in place when no open order uses it, and says why when one does', async () => {
+    state.perms = new Set(['read', 'write', 'create', 'approve'].map((a) => `bom.${a}`))
+    state.items = [bom({ in_production: false }), bom({ id: 2, code: 'BDM_X_02', version_no: 2, in_production: true })]
+    renderTab()
+    await openMenu('BDM_X_02')
+    expect(menuNames()).toEqual(['Xem chi tiết', 'Lập bản sửa', 'Sửa ghi chú', 'Hết hiệu lực'])
+    expect(screen.getByText(/Đang có đơn sản xuất/)).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    await openMenu('BDM_X_01')
+    expect(menuNames()).toEqual(['Xem chi tiết', 'Sửa', 'Hết hiệu lực'])
+    expect(screen.queryByText(/Đang có đơn sản xuất/)).toBeNull()
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Sửa' }))
+    expect(screen.getByTestId('where')).toHaveTextContent('/production/boms/1?edit=1')
+  })
+
   it('leaves a reader with nothing but opening the version', async () => {
     renderTab()
     await openMenu('BDM_X_02')

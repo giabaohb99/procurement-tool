@@ -36,7 +36,7 @@ def revise_bom(bom_id: int, db: Session = Depends(get_db), user=Depends(require(
     """Lập bản thay NHÁP từ một bản đang hiệu lực (chép đầu phiếu và mọi dòng, giữ ghim và mã cùng ruột).
 
     Quyền `bom.create`. Đã có bản thay đang mở thì TRẢ bản đó (200), không lập thêm; lập mới trả 201. Chỉ từ bản đang hiệu lực: bản nháp
-    hoặc hết hiệu lực là 400. Bản thay giữ nguyên nơi làm, mục đích, công ty của bản bị thay.
+    hoặc hết hiệu lực là 400. Bản nguồn đã từng có bản thay lên hiệu lực thì bản mới không ghi `replaces_bom_id`. Bản thay giữ nguyên nơi làm, mục đích, công ty của bản bị thay.
     """
     _guard(db, user, bom_id, "create")
     result = lifecycle_service.revise_bom(db, bom_id, user.id)
@@ -45,8 +45,9 @@ def revise_bom(bom_id: int, db: Session = Depends(get_db), user=Depends(require(
 
 @router.post("/{bom_id}/activate")
 def activate_bom(bom_id: int, db: Session = Depends(get_db), user=Depends(require("bom", "approve"))):
-    """Cho bản nháp lên hiệu lực. Bản thay đẩy bản cũ sang hết hiệu lực và nhận cờ mặc định của nó (hoặc của bộ chưa có mặc định).
+    """Cho bản nháp lên hiệu lực; chỉ thành mặc định khi bộ (nơi làm, mục đích, công ty) chưa có bản mặc định.
 
+    Bản cũ mà nó thay vẫn còn hiệu lực, không bị đổi gì. Bản đã quá *Hiệu lực đến* là 400.
     Quyền `bom.approve`. Kiểm lại vòng lặp và trần 10 tầng; thành phần đã ngưng chỉ cảnh báo, không chặn.
     """
     _guard(db, user, bom_id, "approve")

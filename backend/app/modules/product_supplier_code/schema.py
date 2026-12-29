@@ -24,7 +24,7 @@ Factor = Annotated[Decimal, Field(gt=0, le=FACTOR_MAX, max_digits=18, decimal_pl
 
 
 class PairCreate(BaseModel):
-    """Thêm một cặp mã (vào chờ duyệt). `supplier_item_code` trống là 400 (duoc-CR-914). `stock_condition` chỉ 1 (thường), 2 (lỗi), 3 (thu hồi); không gửi là 1."""
+    """Thêm một cặp mã (hiệu lực ngay). `supplier_item_code` trống là 400 (duoc-CR-914). `stock_condition` chỉ 1 (thường), 2 (lỗi), 3 (thu hồi); không gửi là 1."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -39,7 +39,7 @@ class PairCreate(BaseModel):
 
 
 class PairUpdate(BaseModel):
-    """Sửa cặp: chỉ cột được gửi mới đổi. Cặp ĐÃ DUYỆT đổi mã bên họ, đơn vị hay hệ số thì về chờ duyệt."""
+    """Sửa cặp: chỉ cột được gửi mới đổi."""
 
     model_config = ConfigDict(extra="forbid")
 

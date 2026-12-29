@@ -5,11 +5,11 @@ import { useNavigate } from 'react-router-dom'
 import { usePermission } from '@/core/authorization/use-permission'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { Button } from '@/shared/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu'
 import { useBomEditHandlers } from '../hooks/use-bom-edit-handlers'
 import { useBomLifecycleHandlers } from '../hooks/use-bom-lifecycle-handlers'
 import type { BomSummary } from '../types/bom'
-import type { BomActionKey, BomEditActionKey } from '../utils/bom-actions'
+import { BOM_IN_PRODUCTION_REASON, getActiveBomEditState, type BomActionKey, type BomEditActionKey } from '../utils/bom-actions'
 import { BomMetaDialog } from './bom-meta-dialog'
 import { BomPrintDialog } from './bom-print-dialog'
 import { BomRetireDialog } from './bom-retire-dialog'
@@ -58,6 +58,9 @@ export function BomRowMenu({ bom, onDeleted }: BomRowMenuProps) {
             <DropdownMenuItem onSelect={() => void edit.doRevise()}>
               <FilePlus2 /> Lập bản sửa
             </DropdownMenuItem>
+          )}
+          {has('revise') && getActiveBomEditState(bom, can) === 'in-production' && (
+            <DropdownMenuLabel className="max-w-56 pt-0 text-xs font-normal text-muted-foreground">{BOM_IN_PRODUCTION_REASON}</DropdownMenuLabel>
           )}
           {has('editMeta') && (
             <DropdownMenuItem onSelect={() => setDialog('meta')}>

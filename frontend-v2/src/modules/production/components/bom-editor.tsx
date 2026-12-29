@@ -30,7 +30,7 @@ interface BomEditorProps {
 }
 
 /**
- * Biểu mẫu SỬA một bản nháp / chờ duyệt (duoc-CR-824, đợt 1b): đầu phiếu, cảnh báo của máy chủ, bảng dòng (khổ 390 là danh sách thẻ),
+ * Biểu mẫu SỬA một bản (duoc-CR-824, đợt 1b), kể cả bản hiệu lực sửa thẳng (CR-926): đầu phiếu, cảnh báo của máy chủ, bảng dòng (khổ 390 là danh sách thẻ),
  * hộp dòng, thanh Lưu dính đáy. KHÔNG có `<form>` bao trang. Nơi gọi đặt `key` theo `bom.id` để đổi bản thì khởi lại state.
  */
 export function BomEditor({ bom, reload, onExit, timing }: BomEditorProps) {

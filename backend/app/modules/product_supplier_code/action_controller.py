@@ -29,7 +29,7 @@ def _scoped_or_404(db: Session, user, pair_id: int) -> ProductSupplierCode:
 
 @router.post("/approve")
 def approve_product_supplier_codes(data: PairApprove, db: Session = Depends(get_db), user=Depends(require("product", "approve"))):
-    """Duyệt một hay nhiều cặp mã (tối đa 500), CẢ LÔ HOẶC KHÔNG GÌ. Chỉ cặp đã duyệt mới dùng để đổi mã bên họ ra mã của mình.
+    """Duyệt một hay nhiều cặp mã còn CHỜ DUYỆT từ trước duoc-CR-922 (tối đa 500), CẢ LÔ HOẶC KHÔNG GÌ. Chỉ cặp đã duyệt mới dùng để đổi mã bên họ ra mã của mình.
 
     Quyền `product.approve`. Cặp đã duyệt từ trước thì bỏ qua (đếm); cặp đã ngưng là 400; id không có hay ngoài phạm vi cùng một câu 400 *Không có cặp mã id N*, cả lô không ghi gì. Mã bên họ đã trỏ sang mã khác
     (cặp đã duyệt cùng nhà cung cấp, mã bên họ, tình trạng), hay hai cặp trong lô cùng mã bên họ mà khác mã, là 400 liệt kê tối đa
@@ -41,7 +41,7 @@ def approve_product_supplier_codes(data: PairApprove, db: Session = Depends(get_
     result = approve_service.approve_pairs(db, data.ids, user.id, allowed)
     return success({"approved": result.approved, "skipped": result.skipped,
                     "approved_count": len(result.approved), "skipped_count": len(result.skipped)},
-                   f"Đã duyệt {len(result.approved)} cặp" + (f", bỏ qua {len(result.skipped)} cặp đã duyệt" if result.skipped else ""))
+                   f"Đã duyệt {len(result.approved)} cặp" + (f", bỏ qua {len(result.skipped)} cặp đang hiệu lực" if result.skipped else ""))
 
 
 @router.post("/{pair_id}/set-default")
@@ -70,7 +70,7 @@ def stop_product_supplier_code(pair_id: int, data: PairStop | None = None, db: S
 
 @router.post("/{pair_id}/reopen")
 def reopen_product_supplier_code(pair_id: int, db: Session = Depends(get_db), user=Depends(require("product", "write"))):
-    """Mở lại cặp đã ngưng: về CHỜ DUYỆT (phải duyệt lại). Bộ chưa có mặc định thì cặp này nhận cờ.
+    """Mở lại cặp đã ngưng, có HIỆU LỰC ngay. Mã bên họ đang hiệu lực cho một mã khác là 400. Bộ chưa có mặc định thì cặp này nhận cờ.
 
     Quyền `product.write`. Mã hay nhà cung cấp đã ngưng dùng là 400 (như thêm mới). Chỉ cặp đã ngưng mới mở lại được.
     """

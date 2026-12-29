@@ -2,6 +2,7 @@
 import pytest
 
 from app.modules.purchase_history.model import PurchaseHistory
+from app.modules.purchase_order.model import PurchaseOrder
 from san_pham_p4_api_cr814 import client_as, data, fk_db  # noqa: F401
 
 FULL = (("product", ("read",)), ("supplier", ("read",)))
@@ -49,7 +50,7 @@ def test_sorting_covers_every_column_and_keeps_blanks_last(world, client_as, his
     assert _prices(c, sort_by="price", sort_dir="asc") == [50, 100, 200, 300]
     assert _prices(c, sort_by="order_date", sort_dir="asc") == [300, 100, 200, 50]
     assert _prices(c, sort_by="partner", sort_dir="desc")[0] == 100
-    for key in ("po_code", "unit", "qty_order", "vat", "amount", "company_name", "khoa_la"):
+    for key in ("po_code", "unit", "qty_order", "vat", "amount", "company_name", "misa_code", "khoa_la"):
         assert len(_prices(c, sort_by=key, sort_dir="asc")) == 4
 
 
@@ -77,3 +78,47 @@ def test_options_hold_only_values_present_in_this_history(world, client_as, hist
     by_supplier = data(c.get("/api/suppliers/A/purchase-history/filters"))
     assert [(o["value"], o["count"]) for o in by_supplier["partners"]] == [("SP1", 3), ("SP2", 1)]
     assert _prices(c, "/api/suppliers/A/purchase-history", partner_code="SP2") == [10]
+
+
+def test_quantity_range_is_inclusive_and_validated(world, client_as, history, fk_db):  # noqa: F811
+    for row in fk_db.query(PurchaseHistory):
+        row.qty_order = row.price * 10
+    fk_db.commit()
+    c = _client(world, client_as, FULL)
+    assert _prices(c, qty_from=1000) == [200, 100, 300]
+    assert _prices(c, qty_to=1000) == [100, 50]
+    assert _prices(c, qty_from=1000, qty_to="2000.5") == [200, 100]
+    assert _prices(c, "/api/suppliers/A/purchase-history", qty_from=100, qty_to=500) == [10, 50]
+    for params in ({"qty_from": -1}, {"qty_to": -1}, {"qty_from": "x"}, {"qty_to": "NaN"}, {"qty_from": "1" * 30}):
+        assert c.get(URL, params=params).status_code == 422
+    reversed_range = c.get(URL, params={"qty_from": 5, "qty_to": 4})
+    assert reversed_range.status_code == 422 and "Khoảng số lượng không hợp lệ" in reversed_range.text
+
+
+def test_quantity_range_can_use_the_received_quantity(world, client_as, history, fk_db):  # noqa: F811
+    """Lọc theo SL nhận đọc số trong `extra`; dòng không có số này (nạp từ Excel, `extra` rỗng) không khớp, cũng không làm hỏng truy vấn."""
+    for row in fk_db.query(PurchaseHistory):
+        row.qty_order = 5000
+        row.extra = {200: '{"qty_received": 20.5}', 100: '{"qty_received": 0}', 300: "", 50: '{"note": "x"}'}.get(int(row.price), "")
+    fk_db.commit()
+    c = _client(world, client_as, FULL)
+    assert _prices(c, qty_field="received", qty_from=20) == [200]
+    assert _prices(c, qty_field="received", qty_to="20.5") == [200, 100]
+    assert _prices(c, qty_field="received") == [200, 100, 300, 50]
+    assert _prices(c, qty_from=20) == [200, 100, 300, 50]
+    assert c.get(URL, params={"qty_field": "khac"}).status_code == 422
+
+
+def test_misa_code_follows_the_order_and_sorts_blank_last(world, client_as, history, fk_db):  # noqa: F811
+    """Mã MISA đọc từ ĐMH đang có (nhập lại sau khi chốt vẫn đúng); không có đơn hay chưa nhập mã thì trống và xếp cuối."""
+    orders = [PurchaseOrder(code="PO-2", misa_code="DMH2"), PurchaseOrder(code="PO-3", misa_code="DMH1"), PurchaseOrder(code="PO-4", misa_code="")]
+    fk_db.add_all(orders)
+    fk_db.flush()
+    for order in orders:
+        fk_db.query(PurchaseHistory).filter(PurchaseHistory.po_code == order.code).update({"po_id": order.id, "extra": '{"misa_code": "CU"}'})
+    fk_db.commit()
+    c = _client(world, client_as, FULL)
+
+    def codes(sort_dir):
+        return [r["misa_code"] for r in data(c.get(URL, params={"sort_by": "misa_code", "sort_dir": sort_dir}))["items"]]
+    assert codes("asc") == ["DMH1", "DMH2", "", ""] and codes("desc") == ["DMH2", "DMH1", "", ""]

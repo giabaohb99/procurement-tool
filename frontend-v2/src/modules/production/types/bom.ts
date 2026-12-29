@@ -47,6 +47,8 @@ export interface BomSummary {
   line_count: number
   /** Số dòng chưa có mã thành phần (không tính dòng nơi gia công lo). */
   unnamed_line_count: number
+  /** Bản hiệu lực còn đơn hàng sản xuất chưa đóng dùng tới: không sửa thẳng được (duoc-CR-921, 926). Bản không ở hiệu lực luôn false. */
+  in_production?: boolean
   created_at: string
   updated_at: string
   /** Người sửa cuối (id, 0 = hệ thống); `updated_by_name` chỉ có ở chi tiết một bản (duoc-CR-824, BE-2). */
@@ -167,6 +169,8 @@ export interface BomListParams {
   /** Khoảng ngày sửa, `yyyy-mm-dd`, gồm cả hai đầu. */
   updated_from?: string
   updated_to?: string
+  /** Chỉ bản đang dùng bộ hao hụt này (duoc-CR-924). */
+  waste_set_id?: number
   sort_by?: string
   sort_dir?: 'asc' | 'desc'
   page?: number
@@ -185,6 +189,8 @@ export interface BomCreatePayload {
   base_qty?: string
   base_unit_id?: number | null
   density?: string | null
+  valid_from?: string | null
+  valid_to?: string | null
   note?: string
 }
 

@@ -188,7 +188,7 @@ export function DocumentAttachmentsCard({
   //  Tệp đang xem trước trên popup (nút "Xem" của từng dòng).
   const [previewFile, setPreviewFile] = useState<AttachmentFile | null>(null)
   const { data: files, isLoading, isError } = usePurchaseRequestAttachments(entity, entityId)
-  const { data: documentTypes } = useDocumentTypes()
+  const { data: documentTypes } = useDocumentTypes(entity)
   const upload = useUploadPurchaseRequestAttachments(entity, entityId)
   const remove = useDeletePurchaseRequestAttachment(entity, entityId)
   const isNew = entityId <= 0

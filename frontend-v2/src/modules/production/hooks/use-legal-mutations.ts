@@ -58,9 +58,7 @@ export function useLegalMutations() {
     createDocument: useMutation(options((v: { recordId: number; body: LegalDocumentCreate }) => legalApi.createDocument(v.recordId, v.body))),
     updateDocument: useMutation(options((v: { id: number; body: LegalDocumentPatch }) => legalApi.updateDocument(v.id, v.body))),
     removeDocument: useMutation(options((id: number) => legalApi.removeDocument(id))),
-    linkProducts: useMutation(options((v: { productIds: number[]; legalNameId: number | null }) => legalApi.linkProducts(v.productIds, v.legalNameId))),
-    changeLegalStatus: useMutation(
-      options((v: { productId: number; legalStatus: number; note: string }) => legalApi.changeProductLegalStatus(v.productId, v.legalStatus, v.note)),
-    ),
+    linkProducts: useMutation(options((v: { productIds: number[]; legalNameId: number }) => legalApi.linkProducts(v.productIds, v.legalNameId))),
+    unlinkProduct: useMutation(options((v: { productId: number; legalNameId: number }) => legalApi.unlinkProduct(v.productId, v.legalNameId))),
   }
 }

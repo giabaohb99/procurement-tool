@@ -111,11 +111,11 @@ export function AllowedProcessorPage() {
   ].filter((c) => c !== null)
   const unrestrictedNote = unrestricted.length > 0 && (
     <div className="basis-full rounded-md md:order-last border border-dashed bg-muted/40 px-3 py-2 text-sm" role="note">
-      <p className="font-medium">Hồ sơ không giới hạn nơi làm</p>
-      <p className="text-xs text-muted-foreground">Các hồ sơ này của tên đang lọc chưa ghi nơi gia công nào, nên nơi nào cũng làm được.</p>
+      <p className="font-medium">Pháp lý này không giới hạn nơi làm</p>
+      <p className="text-xs text-muted-foreground">Hồ sơ chưa ghi nơi gia công nào, nên nơi nào cũng làm được.</p>
       <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
         {unrestricted.map((u) => (
-          <Link key={u.record_id} to={`${appRoutes.production.legalNameDetail(f.values.legalName)}#record-${u.record_id}`} className="text-primary hover:underline">Hồ sơ số {u.record_no}</Link>
+          <Link key={u.record_id} to={`${appRoutes.production.legalNameDetail(f.values.legalName)}#record-${u.record_id}`} className="text-primary hover:underline">Mở hồ sơ</Link>
         ))}
       </p>
     </div>
