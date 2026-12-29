@@ -127,9 +127,11 @@ Phần (1), gõ thẳng số lô trên dòng phiếu: lưu phiếu nhập (và d
 
 Phần (3), bảng phiếu và bảng ĐMH có trang: đường `GET /api/stock/items/{mã}/moves` trả từng trang của bảng phiếu (mặc định 10 dòng), mới nhất trước, xếp được theo ngày, số phiếu, số nhập, số xuất; cột *Tồn sau* luôn tính theo thứ tự thời gian, không phụ thuộc cách xếp, bằng một câu cộng nhóm nên không nạp cả sổ (đo trên MySQL với 50.000 dòng sổ của một mã: khoảng 130 đến 210 ms mỗi trang, đường chi tiết cũ khoảng 3,5 giây). Đường `GET /api/stock/items/{mã}/purchase-orders` trả mọi dòng ĐMH của mã có trang, lọc theo Ngày đặt, xếp theo Ngày đặt, Số đơn, Còn về; người thiếu quyền nhận cờ ẩn thẻ. Đường chi tiết mã nhận `with_moves=0`, `with_orders=0` để bỏ hai khối đó; không gửi thì như cũ.
 
-Còn: sắp xếp, lọc ngày ở Số seri; lọc Nhập gần nhất và sắp xếp ở Tồn kho, Kho tổng; dữ liệu thử đủ ca.
+Phần (4): Kho tổng xếp được theo cột của từng kho vật lý, kho không có hàng nằm cuối cả hai chiều. Tồn kho lọc theo ngày nhập gần nhất (tính cả hai đầu) ở cả cách xem mỗi mã và cách xem kho con; cách xem mỗi mã có thêm cột ngày nhập gần nhất của mã.
 
-Mã nguồn: `backend/app/modules/stock/item_lots.py`, `backend/app/modules/stock/item_moves.py`, `backend/app/modules/stock/item_detail.py`, `backend/app/modules/stock/warehouse_controller.py` (ba đường), `backend/app/modules/stock/lot_service.py`, `backend/app/modules/stock/doc_service.py`, `backend/app/modules/stock/schema.py`, `backend/app/modules/stock/controller.py`, `backend/app/modules/stock/lot_controller.py` (một đường), `test/backend/test_cac_lo_cua_ma_lo_hang_dot1.py`, `test/backend/test_go_so_lo_tren_phieu_lo_hang_dot1.py`, `test/backend/test_go_so_lo_dong_thoi_mysql.py`, `test/backend/test_bang_phieu_dmh_co_trang_lo_hang_dot1.py`.
+Còn: sắp xếp, lọc ngày ở Số seri; dữ liệu thử đủ ca.
+
+Mã nguồn: `backend/app/modules/stock/item_lots.py`, `backend/app/modules/stock/item_moves.py`, `backend/app/modules/stock/item_detail.py`, `backend/app/modules/stock/stock_matrix.py`, `backend/app/modules/stock/warehouse_controller.py` (ba đường), `backend/app/modules/stock/lot_service.py`, `backend/app/modules/stock/doc_service.py`, `backend/app/modules/stock/schema.py`, `backend/app/modules/stock/controller.py`, `backend/app/modules/stock/lot_controller.py` (một đường), `test/backend/test_cac_lo_cua_ma_lo_hang_dot1.py`, `test/backend/test_go_so_lo_tren_phieu_lo_hang_dot1.py`, `test/backend/test_go_so_lo_dong_thoi_mysql.py`, `test/backend/test_bang_phieu_dmh_co_trang_lo_hang_dot1.py`, `test/backend/test_xep_cot_kho_loc_nhap_gan_nhat_lo_hang_dot1.py`.
 Commit: commit kế.
 Deploy: chưa.
 
