@@ -134,7 +134,7 @@ export function StockItemMovesCard({
             ? 'opening'
             : `${line.move.id ?? `${line.move.doc_id ?? line.move.doc_code}-${line.index}`}`
         }
-        rowClassName={(line) => (line.kind === 'opening' ? 'odd:bg-muted/50 even:bg-muted/50 font-semibold' : undefined)}
+        rowClassName={(line) => (line.kind === 'opening' ? 'odd:bg-muted even:bg-muted font-semibold' : undefined)}
         isLoading={isLoading}
         isError={isError}
         errorMessage={isError ? extractErrorMessage(error) : undefined}

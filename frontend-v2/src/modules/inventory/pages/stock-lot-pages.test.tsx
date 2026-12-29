@@ -171,12 +171,14 @@ describe('Trang một lô (plan 261229 mục 3.2, dữ liệu mẫu)', () => {
     expect(within(total).getByText('200')).toBeInTheDocument()
     expect(within(total).getByText('không gồm Chờ hủy, Giữ hộ')).toBeInTheDocument()
     //  Nền dòng Tổng khai cả odd / even / hover nên sọc của bảng không đè, dù dòng Tổng rơi vào hàng chẵn hay lẻ.
-    for (const token of ['odd:bg-sky-50', 'even:bg-sky-50', 'hover:bg-sky-50', 'dark:odd:bg-sky-950/40', 'dark:even:bg-sky-950/40']) {
-      expect(total.className.split(' ')).toContain(token)
+    const tokens = total.className.split(' ')
+    for (const token of ['odd:bg-sky-50', 'even:bg-sky-50', 'hover:bg-sky-50']) expect(tokens).toContain(token)
+    for (const variant of ['dark:odd:', 'dark:even:', 'dark:hover:']) {
+      expect(tokens.some((token) => token.startsWith(`${variant}bg-`))).toBe(true)
     }
-    for (const token of ['odd:bg-card', 'even:bg-row-stripe', 'hover:bg-row-hover']) {
-      expect(total.className.split(' ')).not.toContain(token)
-    }
+    for (const token of ['odd:bg-card', 'even:bg-row-stripe', 'hover:bg-row-hover']) expect(tokens).not.toContain(token)
+    //  Nền hàng phải đục (ô cột ghim lấy nền của hàng): không lớp nền nào có alpha kiểu `/40`.
+    expect(tokens.filter((token) => token.includes('bg-') && token.includes('/'))).toEqual([])
     const scrapBalance = screen.getByText('Chờ hủy', { exact: true }).closest('tr')!
     expect(within(scrapBalance).getByText('không tính vào tồn')).toBeInTheDocument()
     expect(within(scrapBalance).getByText('10')).toBeInTheDocument()
