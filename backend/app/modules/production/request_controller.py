@@ -166,7 +166,7 @@ def meta_bom_lookup(q: str = Query("", max_length=100), product_id: int | None =
     Chỉ trả mã bảng và mã hàng, không lộ nội dung định mức. Mã chưa có vẫn gõ tay được (máy chỉ nhắc ở màn)."""
     from .dept_service import dept_lookup
 
-    return success(dept_lookup(db, "bom", q, product_id))
+    return success(dept_lookup(db, user, "bom", q, product_id))
 
 
 @router.get("/meta/requesters")
