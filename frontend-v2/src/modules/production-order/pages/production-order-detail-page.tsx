@@ -95,7 +95,8 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
   const { can } = usePermission()
   const canPrint = can(PRODUCTION_ENTITY.order, 'print')
   //  Thẻ Công nợ chỉ vẽ cho người có quyền đơn giá; người khác không thấy đơn giá, tiền (plan điều 25, mục 11).
-  const canSeePrice = can(PRODUCTION_ENTITY.price, 'read')
+  //  Quyền xét theo công ty của chính đơn này nên lấy cờ máy chủ, không chỉ xét người dùng có khóa hay không.
+  const canSeePrice = order.actions.can_view_price ?? can(PRODUCTION_ENTITY.price, 'read')
   //  Một cờ cho mọi thao tác ghi: `disabled` chưa kịp đổi giữa hai cú bấm đúp.
   const busyRef = useRef(false)
   const { actions } = order
