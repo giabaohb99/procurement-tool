@@ -317,9 +317,10 @@ Chỗ giống nhau, đã đúng chuẩn:
 | L01–L03 | Agent 5 (đã rà đạt 2d92d4890) | Agent 2 (đã rà đạt 2f140bfe8) | Điều 59 |
 | L04, L05 (bốn ô trên dòng đơn, kết quả đồng bộ về yêu cầu) | Agent 5 | Agent 2 (yêu cầu), Agent 6 (đơn) | Điều 59 bản 0.10, plan 0.13; ca T54, T55, T65, Q43–Q48 |
 | L07 | | Agent 2 | Ô chọn có gõ tìm từ danh mục định mức |
-| L08, L24 | Agent 5 | | Máy chủ đặt ngày lập, ngày đơn |
-| L09 | Agent 5 | Agent 2 | Nhắc, không chặn |
-| L11, L12, L13, L14 | Agent 5 | Agent 6 | |
+| L08, L24 | Agent 3 (A1 chuyển từ Agent 5) | | Máy chủ đặt ngày lập, ngày đơn |
+| L09 | Agent 3 (A1 chuyển từ Agent 5) | Agent 2 | Nhắc, không chặn |
+| L11, L12 | Agent 5 | Agent 6 | |
+| L13, L14 | Agent 3 (A1 chuyển từ Agent 5) | Agent 6 | |
 | L15, L16, L18, L20, L22 | Agent 3 (đã rà đạt 162cd870a) | Agent 6 (L16 khung ngày đủ) | |
 | L17, L23 | | Agent 6 | |
 | L19 | Agent 3 | Agent 6 | Nhắc khi ghi lần nhập lúc đơn chưa đủ duyệt |
@@ -327,6 +328,7 @@ Chỗ giống nhau, đã đúng chuẩn:
 | L26, L28 | | Agent 2, Agent 6 | Phần đơn đã rà đạt c6609f749 |
 | L27 | | Agent 2 | |
 | L30 | | Agent 6 | Đã có chữ *Tự lưu* (c6609f749) |
+| Điều 71 (không phải mã L) | Agent 3 (A1 chuyển từ Agent 5) | Agent 2 | Ca T74, T75, NL07 |
 | Điều 69 (không phải mã L) | Agent 3, cùng lượt điều 66: tự ghi *Duyệt* khi *Lưu và duyệt*, trừ khối Nguyên liệu; bỏ *Chờ duyệt* khỏi `state_options` | Agent 6 | Ca T70 i |
 
 Hai lỗi phát hiện khi rà, đã có người làm:
