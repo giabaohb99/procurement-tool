@@ -8,20 +8,26 @@ from decimal import Decimal
 
 from pydantic import BaseModel, Field
 
+from app.core.production_codes import ProductionRequestKind
+
 
 class RequestLineIn(BaseModel):
     id: int | None = None
     product_id: int
     qty_carton: Decimal = Field(ge=0, max_digits=18, decimal_places=3)
+    #  Plan điều 59: số chai, gói là số gốc. Có thì máy chủ lưu đúng số này và tính số thùng; không có thì tính từ số thùng.
+    qty: Decimal | None = Field(None, ge=0, max_digits=18, decimal_places=3)
     pack_size: int = Field(ge=0, le=1_000_000)   # nháp được 0 (mã chưa có quy cách); gửi duyệt đòi từ 1
     need_date: date | None = None
     wish_processor_id: int | None = None
-    request_kind: str = Field("", max_length=50)
+    #  1 Mới, 2 Xử lý (`ProductionRequestKind`); chữ hay số khác trả 422.
+    request_kind: ProductionRequestKind = ProductionRequestKind.NEW
     bdm_btp_code: str = Field("", max_length=50)
     label_plan_ref: str = Field("", max_length=100)
     semi_plan_ref: str = Field("", max_length=100)
     other_material_note: str = Field("", max_length=500)
     customer_material_note: str = Field("", max_length=500)
+    #  Plan điều 59 bản 0.10: lập và sửa BỎ QUA hai ô này (ghi trên dòng đơn hàng); nhận để màn cũ gửi lên không lỗi.
     label_approval: int = Field(0, ge=0, le=1)
     packaging_survey: int = Field(0, ge=0, le=1)
     min_sale_price: Decimal | None = Field(None, ge=0, max_digits=18, decimal_places=4)

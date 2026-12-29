@@ -21,6 +21,13 @@ class ProductionRequestStatus(IntEnum):
     CANCELLED = 70      # đã hủy
 
 
+class ProductionRequestKind(IntEnum):
+    """Loại yêu cầu của dòng — cột `tab_production_request_line.request_kind` (plan điều 59)."""
+
+    NEW = 1             # Mới
+    REWORK = 2          # Xử lý: xử lý lại hàng sự cố (sheet YÊU CẦU XỬ LÝ LẠI)
+
+
 class RequestBlockedFlag(IntEnum):
     """Bit của cột `tab_production_request.blocked_mask`: các trạng thái đang vướng của đơn liên kết, cộng lại."""
 
@@ -158,6 +165,10 @@ PRODUCTION_REQUEST_STATUS_LABELS = {
     ProductionRequestStatus.RETURNED: "Bị trả lại",
     ProductionRequestStatus.CANCELLED: "Đã hủy",
 }
+PRODUCTION_REQUEST_KIND_LABELS = {
+    ProductionRequestKind.NEW: "Mới",
+    ProductionRequestKind.REWORK: "Xử lý",
+}
 REQUEST_BLOCKED_FLAG_LABELS = {
     RequestBlockedFlag.PAUSED: "Tạm ngưng",
     RequestBlockedFlag.LEGAL: "Bổ sung Pháp lý",
@@ -242,6 +253,7 @@ def _set(name: str, title: str, labels: dict, *, terminal: frozenset = frozenset
 PRODUCTION_REQUEST_STATUS_SET = _set(
     "production_request_status", "Trạng thái yêu cầu sản xuất", PRODUCTION_REQUEST_STATUS_LABELS,
     terminal=frozenset({ProductionRequestStatus.COMPLETED, ProductionRequestStatus.CANCELLED}))
+PRODUCTION_REQUEST_KIND_SET = _set("production_request_kind", "Loại yêu cầu sản xuất", PRODUCTION_REQUEST_KIND_LABELS)
 REQUEST_BLOCKED_FLAG_SET = _set("production_request_blocked", "Yêu cầu đang vướng", REQUEST_BLOCKED_FLAG_LABELS)
 PRODUCTION_ORDER_STATUS_SET = _set("production_order_status", "Trạng thái đơn hàng sản xuất",
                                    PRODUCTION_ORDER_STATUS_LABELS, terminal=CLOSED_ORDER_STATUSES)

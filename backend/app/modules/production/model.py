@@ -72,7 +72,8 @@ class ProductionRequestLine(Base, AuditMixin):
     qty: Mapped[Decimal] = mapped_column(QTY, default=ZERO)
     need_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     wish_processor_id: Mapped[int | None] = _fk("tab_supplier.id", nullable=True, index=True)
-    request_kind: Mapped[str] = mapped_column(String(50), default="")      # tạm là ô chữ: Mới / Xử lý
+    #  `ProductionRequestKind`: 1 Mới, 2 Xử lý (plan điều 59; migration sxdh839 đổi từ ô chữ).
+    request_kind: Mapped[int] = mapped_column(SmallInteger, default=1, server_default="1")
     bdm_btp_code: Mapped[str] = mapped_column(String(50), default="")
     label_plan_ref: Mapped[str] = mapped_column(String(100), default="")
     semi_plan_ref: Mapped[str] = mapped_column(String(100), default="")

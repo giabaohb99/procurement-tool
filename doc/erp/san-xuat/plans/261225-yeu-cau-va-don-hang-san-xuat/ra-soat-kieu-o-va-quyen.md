@@ -5,6 +5,7 @@
 | 0.1 | 29/12/2026 | Agent 4 (Quản lý kiểm thử), A1 giao | Rà lần đầu trên erp-v2 6afcf2001, chỉ đọc mã và màn, chưa bấm dev | bao-CR-810 |
 | 0.2 | 29/12/2026 | Agent 4 (Quản lý kiểm thử), A1 giao | Theo plan 0.11 (điều 59 bản 0.10, điều 60, 61): ghi chỗ đã chốt; thêm mục 6 ô sửa ở bảng, popup hay trang; mục 7 so với Đơn mua hàng của Thu mua, thêm L25–L30 | bao-CR-810 |
 | 0.3 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | Chủ dự án chốt L05, L21 (plan 0.13) | bao-CR-810 |
+| 0.4 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | Ghi A1 chốt L25–L30 (mục 7.1) | bao-CR-810 |
 
 ## 1. Vì sao có tệp này
 
@@ -289,6 +290,17 @@ Sau điều 60, mọi dòng ở bảng này phải sửa được ngay trên tra
 | L28 | Nhỏ | Xóa dòng | Tích chọn nhiều dòng rồi xóa, có hỏi xác nhận | Nút X từng dòng, không hỏi | Không rõ | Chốt một cách cho cả ERP; ít nhất phải hỏi khi dòng đã lưu |
 | L29 | Ghi để biết | Nút mở dòng ở chế độ chỉ xem | Hình cây viết cả khi chỉ xem | Điều 60 đổi sang hình con mắt | Điều 60 chủ ý | Thu mua nên đổi theo, hoặc ghi lý do |
 | L30 | Vừa | Cách lưu trên một trang | Một nút *Lưu* cho cả ô mở sau khi duyệt (ô nằm trong popup, đi đường lưu chung) | Thẻ thông tin đơn **tự lưu** khi rời ô chữ hoặc chọn ngày; ô khác chờ nút *Lưu* | Có một phần: ngày mốc cần ghi nhanh | Điều 60 ghi *không tự lưu ngầm*. Khi đơn còn nháp, ba ngày mốc và hai ô chữ phải đi chung nút *Lưu*. Sau khi gửi, nếu giữ tự lưu thì ô phải ghi rõ *Tự lưu khi rời ô* và báo đã lưu |
+
+### 7.1 A1 chốt L25–L30 (29/12)
+
+| Mã | Chốt | Người làm |
+|---|---|---|
+| L25 | Làm. Máy khách gửi kèm `updated_at` đã đọc khi lưu; khác số đang lưu thì máy chủ trả 409, màn giữ chữ đang gõ và cho tải lại | Agent 5 máy chủ; Agent 2 màn Yêu cầu; Agent 6 màn Đơn |
+| L26 | Thứ tự nút theo Thu mua: *Lưu* đứng cuối, sát mép phải | Agent 2, Agent 6 |
+| L27 | Thêm gập, mở thẻ cho trang chi tiết Yêu cầu | Agent 2 |
+| L28 | Giữ nút X từng dòng; dòng đã lưu thì hỏi trước khi xóa, dòng mới thêm chưa lưu thì không hỏi | Agent 2, Agent 6 |
+| L29 | Đợt này không sửa Thu mua | |
+| L30 | Đơn nháp: mọi ô đi chung nút *Lưu*, không tự lưu. Sau khi gửi: giữ tự lưu, ô ghi rõ *Tự lưu* và báo đã lưu | Agent 6 |
 
 Chỗ giống nhau, đã đúng chuẩn:
 - Chỉ sửa được khi *Nháp* hoặc *Bị trả lại* và có quyền.

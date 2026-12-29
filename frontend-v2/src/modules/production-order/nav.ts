@@ -1,5 +1,5 @@
 import { Activity, ClipboardList, PackageCheck } from 'lucide-react'
-import type { RouteObject } from 'react-router-dom'
+import { redirect, type RouteObject } from 'react-router-dom'
 
 import type { ModuleNavItem } from '@/app/router/module-definition'
 import { appRoutes } from '@/shared/constants/app-routes'
@@ -64,8 +64,9 @@ export const productionOrderRoutes: RouteObject[] = [
     lazy: async () => ({ Component: (await import('./pages/production-order-form-page')).ProductionOrderFormPage }),
   },
   {
+    //  Không còn trang sửa riêng (plan điều 60): đường cũ mở thẳng trang chi tiết để link đã gửi không hỏng.
     path: `${appRoutes.production.orders}/:id/edit`,
-    lazy: async () => ({ Component: (await import('./pages/production-order-form-page')).ProductionOrderFormPage }),
+    loader: ({ params }) => redirect(appRoutes.production.orderDetail(params.id ?? '')),
   },
   {
     path: `${appRoutes.production.orders}/:id`,
