@@ -56,7 +56,13 @@ function withCurrent(options: LookupOption[], id: number | null, name = ''): Loo
 /** Gõ rồi trả về đúng số cũ thì coi như chưa đổi gì: nút Lưu mờ lại, rời trang không hỏi (Agent 4 rà T56 b). */
 function sameValues(a: OrderDraftValues, b: OrderDraftValues): boolean {
   const content = ({ lines, ...head }: OrderDraftValues) =>
-    JSON.stringify([head.companyId, head.processorId, head.note, lines.map((line) => [line.key, toOrderLineInput(line)])])
+    JSON.stringify([
+      head.companyId,
+      head.processorId,
+      head.note,
+      //  Đơn giá ghi riêng vì giá bị xóa trắng thì không có trong gói gửi lên.
+      lines.map((line) => [line.key, line.unit_price, toOrderLineInput(line)]),
+    ])
   return content(a) === content(b)
 }
 
@@ -172,6 +178,9 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
           lines: values.lines.map(toOrderLineInput),
           ...(version !== undefined && { content_version: version }),
         },
+        clearedPriceLineIds: (order?.lines ?? [])
+          .filter((saved) => Number(saved.unit_price) > 0 && values.lines.some((line) => line.id === saved.id && line.unit_price === 0))
+          .map((saved) => saved.id),
       })
     } catch (error) {
       if (isStaleDocument(error)) setStale(true)

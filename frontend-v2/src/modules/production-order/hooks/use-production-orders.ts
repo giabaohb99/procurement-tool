@@ -148,6 +148,8 @@ export function useProductionOrder(id: number | null) {
 interface SaveOrderVariables {
   id: number | null
   input: OrderSaveInput
+  /** Dòng vừa bị xóa trắng đơn giá: lưu cả đơn không gửi giá là giữ giá cũ, nên xóa phải đi đường đơn giá. */
+  clearedPriceLineIds?: number[]
 }
 
 /**
@@ -158,7 +160,11 @@ export function useSaveProductionOrder() {
   const queryClient = useQueryClient()
   const invalidate = useInvalidateWaiting()
   return useMutation({
-    mutationFn: ({ id, input }: SaveOrderVariables) => saveProductionOrder(id, input),
+    mutationFn: async ({ id, input, clearedPriceLineIds = [] }: SaveOrderVariables) => {
+      const result = await saveProductionOrder(id, input)
+      if (id !== null) for (const lineId of clearedPriceLineIds) await patchLinePrice(id, lineId, { unit_price: null })
+      return result
+    },
     onSuccess: (result, { id }) => {
       toast.success(id === null ? `Đã tạo đơn ${result.code}` : `Đã lưu đơn ${result.code}`)
       showWarnings(result.warnings)
@@ -406,9 +412,8 @@ export function useReceivingList(id: number) {
 }
 
 /** Thẻ Công nợ nơi gia công; chỉ gọi khi thẻ mở và người xem có quyền đơn giá. */
-export function useOrderPayables(id: number, enabled = true) {
+export function useOrderPayables(id: number) {
   return useQuery({
-    enabled,
     queryKey: queryKeys.productionOrder.card(id, 'payables'),
     queryFn: () => getOrderPayables(id),
   })
@@ -422,7 +427,11 @@ export function usePatchLinePrice(id: number) {
     onSuccess: (result) => {
       toast.success('Đã lưu đơn giá')
       showWarnings(result.warnings)
-      return queryClient.invalidateQueries({ queryKey: queryKeys.productionOrder.card(id, 'payables') })
+      //  Đơn giá nằm ở dòng của gói chính, công nợ tính theo: làm mới cả hai.
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.productionOrder.detail(id) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.productionOrder.card(id, 'payables') }),
+      ])
     },
     onError: (error) => {
       if (error instanceof MockApiError) toast.error(extractErrorMessage(error))

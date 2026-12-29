@@ -169,6 +169,7 @@ function toDetailLine(order: MockOrder, line: MockOrderLine): OrderDetailLine {
     request_code: source?.request.code ?? '',
     wish_processor_name: source ? mockName(db.processors, source.line.wish_processor_id) : '',
     need_date: source?.line.need_date ?? null,
+    unit_price: line.unit_price == null ? null : line.unit_price.toFixed(4),
     label_approval: line.checks?.label_approval ?? 0,
     packaging_survey: line.checks?.packaging_survey ?? 0,
     label_plan_ref: line.checks?.label_plan_ref ?? '',
@@ -380,7 +381,10 @@ export async function mockSaveOrder(id: number | null, input: OrderSaveInput): P
         product_id: line.product_id,
         qty_ordered: Number(line.qty_ordered),
         qty_sample: Number(line.qty_sample) || 0,
-        note: '',
+        note: line.note ?? '',
+        pack_size: line.pack_size,
+        checks: pickChecks(line),
+        unit_price: line.unit_price !== undefined ? Number(line.unit_price) : null,
         depts: emptyDepts(),
       })),
       receipts: [],
@@ -416,7 +420,8 @@ export async function mockSaveOrder(id: number | null, input: OrderSaveInput): P
       qty_sample: Number(line.qty_sample) || 0,
       note: line.note ?? '',
       pack_size: line.pack_size,
-      checks: old?.checks,
+      checks: { ...old?.checks, ...pickChecks(line) },
+      unit_price: line.unit_price !== undefined ? Number(line.unit_price) : old?.unit_price,
       depts: old?.depts ?? emptyDepts(),
     }
   })
@@ -798,6 +803,12 @@ export async function mockReceivingList(orderId: number): Promise<ReceivingList>
     ],
     items,
   }
+}
+
+/** Các ô nhãn, vật tư có trong gói gửi lên; ô không gửi thì giữ số đang lưu. */
+function pickChecks(line: Partial<OrderLineChecks>): Partial<OrderLineChecks> {
+  const { label_approval, packaging_survey, label_plan_ref, semi_plan_ref } = line
+  return JSON.parse(JSON.stringify({ label_approval, packaging_survey, label_plan_ref, semi_plan_ref })) as Partial<OrderLineChecks>
 }
 
 export async function mockPatchLineChecks(orderId: number, lineId: number, patch: Partial<OrderLineChecks>) {

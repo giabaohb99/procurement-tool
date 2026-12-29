@@ -106,6 +106,7 @@ function OrderForm({
 }) {
   const navigate = useNavigate()
   const { user } = useAuth()
+  const { can } = usePermission()
   const draft = useOrderDraft(null, prefill)
   const { attachForm } = draft
   const [savedId, setSavedId] = useState<number | null>(null)
@@ -213,7 +214,10 @@ function OrderForm({
           owner={<PlainField label="Người phụ trách">{user?.full_name}</PlainField>}
           companyHint={prefill ? 'Điền sẵn theo yêu cầu, sửa được.' : undefined}
         />
-        <OrderDraftLinesCard draft={draft} />
+        <OrderDraftLinesCard
+          draft={draft}
+          price={{ show: can(PRODUCTION_ENTITY.price, 'read'), edit: can(PRODUCTION_ENTITY.price, 'read') && can(PRODUCTION_ENTITY.price, 'write') }}
+        />
       </div>
     </PageContainer>
   )

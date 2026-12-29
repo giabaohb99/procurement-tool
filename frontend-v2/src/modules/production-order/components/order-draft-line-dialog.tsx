@@ -8,6 +8,7 @@ import { Textarea } from '@/shared/ui/textarea'
 import { useHasChanged } from '@/shared/hooks/use-has-changed'
 import { packText, typeBottles, typeCartons, typePackSize, type OrderLineDraft } from '../utils/order-line-draft'
 import { FieldGroup } from './detail-fields'
+import { DraftCheckFields } from './order-line-checks'
 import { CatalogSection, RequestInfoSection } from './order-line-sections'
 
 /**
@@ -18,12 +19,14 @@ import { CatalogSection, RequestInfoSection } from './order-line-sections'
 export function OrderDraftLineDialog({
   line,
   lineNumber,
+  canEditPrice,
   onApply,
   onClose,
 }: {
   /** Dòng đang mở; null là đóng. */
   line: OrderLineDraft | null
   lineNumber: number
+  canEditPrice: boolean
   onApply: (line: OrderLineDraft) => void
   onClose: () => void
 }) {
@@ -34,12 +37,12 @@ export function OrderDraftLineDialog({
   if (!draft) return null
 
   const unit = draft.unit_name.toLowerCase() || 'chai, gói'
-  const number = (id: string, label: string, value: number, onChange: (value: number) => void, decimals = true) => (
+  const number = (id: string, label: string, value: number, onChange: (value: number) => void, decimals = true, maxDecimals?: number) => (
     <div className="min-w-0">
       <Label className="mb-1.5" htmlFor={id}>
         {label}
       </Label>
-      <NumberInput id={id} value={value} decimals={decimals} onChange={onChange} />
+      <NumberInput id={id} value={value} decimals={decimals} maxDecimals={maxDecimals} onChange={onChange} />
     </div>
   )
 
@@ -60,7 +63,7 @@ export function OrderDraftLineDialog({
           <DialogDescription>Ghi vào dòng xong vẫn phải bấm Lưu ở đầu trang.</DialogDescription>
         </DialogHeader>
 
-        <FieldGroup title="Số lượng" className="lg:grid-cols-4">
+        <FieldGroup title={canEditPrice ? 'Số lượng và giá' : 'Số lượng'} className={canEditPrice ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}>
           {number('draft-line-carton', 'Thùng', draft.qty_carton, (value) => setDraft(typeCartons(draft, value)))}
           {number('draft-line-pack', `Quy cách (${unit} một thùng)`, draft.pack_size, (value) => setDraft(typePackSize(draft, value)), false)}
           <div className="min-w-0">
@@ -68,6 +71,12 @@ export function OrderDraftLineDialog({
             <p className="mt-1 text-xs text-muted-foreground">{packText(draft.qty_ordered, draft.pack_size)}</p>
           </div>
           {number('draft-line-sample', `Mẫu Lab (${unit})`, draft.qty_sample, (value) => setDraft({ ...draft, qty_sample: value }))}
+          {canEditPrice &&
+            number('draft-line-price', 'Đơn giá gia công', draft.unit_price, (value) => setDraft({ ...draft, unit_price: value }), true, 4)}
+        </FieldGroup>
+
+        <FieldGroup title="Nhãn và vật tư bao bì" aside="Chưa có thì để sau, ghi được bất cứ lúc nào" className="lg:grid-cols-4">
+          <DraftCheckFields values={draft.checks} editable={draft.can_set_checks} onChange={(checks) => setDraft({ ...draft, checks })} />
         </FieldGroup>
 
         <FieldGroup title="Ghi chú của Sản xuất" className="sm:grid-cols-1">

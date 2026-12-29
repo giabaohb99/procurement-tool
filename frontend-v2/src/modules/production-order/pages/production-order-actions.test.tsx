@@ -104,14 +104,13 @@ describe('M12 hộp thoại của chi tiết đơn (dữ liệu mẫu)', () => {
     const long = 'x'.repeat(600)
     const target = getMockDb().orders.find((o) => o.receipts.some((r) => !r.is_cancelled && r.kind !== 5) && !o.closed && !o.manual)!
     const { user } = openPage(target.id)
-    await user.click(await screen.findByRole('button', { name: 'Đổi trạng thái' }))
+    await user.click(await screen.findByRole('button', { name: /^Đổi trạng thái, đang là/ }))
     let dialog = await screen.findByRole('dialog')
-    await user.click(within(dialog).getByRole('combobox', { name: 'Trạng thái mới' }))
-    await user.click(await screen.findByRole('option', { name: 'Kiểm tra nhãn' }))
+    await user.click(await within(dialog).findByRole('radio', { name: /^Kiểm tra nhãn/ }))
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: long } })
-    await user.click(within(dialog).getByRole('button', { name: 'Ghi' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu' }))
     expect(await within(dialog).findByText('Lý do tối đa 500 ký tự')).toBeInTheDocument()
-    await user.click(within(dialog).getByRole('button', { name: 'Bỏ qua' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Đóng' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
     await user.click(screen.getByRole('button', { name: 'Đóng đơn' }))
@@ -215,7 +214,7 @@ describe('M12 hộp thoại của chi tiết đơn (dữ liệu mẫu)', () => {
     const before = order(50).owner_id
     await user.click(await screen.findByRole('combobox', { name: 'Người phụ trách' }))
     const other = getMockDb().users.find((u) => (u.id === 2 || u.id === 3) && u.id !== before)!
-    await user.click(await screen.findByRole('button', { name: new RegExp(other.name) }))
+    await user.click((await screen.findAllByRole('button', { name: new RegExp(other.name) })).at(-1)!)
     await waitFor(() => expect(order(50).owner_id).toBe(other.id))
   })
 

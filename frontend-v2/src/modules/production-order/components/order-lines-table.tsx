@@ -6,7 +6,6 @@ import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatMoney, formatUnitPrice } from '@/shared/utils/format-money'
-import { useOrderPayables } from '../hooks/use-production-orders'
 import type { OrderDetailLine } from '../types/production-order'
 import { formatQty } from '../utils/format-qty'
 import { packText } from '../utils/order-line-draft'
@@ -57,8 +56,6 @@ interface OrderLinesTableProps {
 
 /** Bảng *Sản phẩm* của đơn đã gửi duyệt: số để đọc nhanh; sửa số đặt và ghi lần nhập ở popup dòng. */
 export function OrderLinesTable({ orderId, lines, onOpenLine, canEditLine = false, showPrice = false, canEditPrice = false }: OrderLinesTableProps) {
-  const { data: payables } = useOrderPayables(orderId, showPrice)
-  const prices = new Map((payables?.lines ?? []).map((line) => [line.order_line_id, line.unit_price]))
   const columns = [
     ...BASE_COLUMNS.slice(0, 3),
     ...(showPrice ? PRICE_COLUMNS : []),
@@ -92,18 +89,14 @@ export function OrderLinesTable({ orderId, lines, onOpenLine, canEditLine = fals
         //  Dòng từ yêu cầu mà máy chủ chưa trả ngày thì để trống, không nói là không có.
         return line.request_line_id == null ? <span className="text-muted-foreground">Không có</span> : null
       case 'unit_price': {
-        const price = prices.get(line.id) ?? null
-        //  Chưa đọc xong giá thì chưa vẽ ô gõ, kẻo ô trống bị hiểu là chưa có giá.
-        if (!payables) return null
+        const price = line.unit_price ?? null
         if (canEditPrice) {
           return <LinePriceInput orderId={orderId} lineId={line.id} label={`Đơn giá gia công ${line.product_code}`} price={price} />
         }
         return price == null ? <span className="text-muted-foreground">Chưa có</span> : formatUnitPrice(price)
       }
-      case 'subtotal': {
-        const price = prices.get(line.id)
-        return price == null ? null : formatMoney(Number(price) * Number(line.qty_ordered))
-      }
+      case 'subtotal':
+        return line.unit_price == null ? null : formatMoney(Number(line.unit_price) * Number(line.qty_ordered))
       case 'qty_produced':
       case 'qty_invoiced':
         return <span className="tabular-nums">{formatQty(line[key])}</span>

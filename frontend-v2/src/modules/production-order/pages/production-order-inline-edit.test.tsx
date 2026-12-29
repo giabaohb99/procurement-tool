@@ -44,6 +44,7 @@ import { ProductionOrderDetailPage } from './production-order-detail-page'
 DATA_SOURCE.order = 'mock'
 DATA_SOURCE.approval = 'mock'
 DATA_SOURCE.receipt = 'mock'
+DATA_SOURCE.payable = 'mock'
 
 const routes = appRoutes.production
 const order = (id: number) => getMockDb().orders.find((row) => row.id === id)!
@@ -354,6 +355,25 @@ describe('Popup dòng của đơn nháp', () => {
     fireEvent.click(saveButton())
     await waitFor(() => expect(order(50).lines[0].qty_ordered).toBe(222))
     expect(order(50).lines[0]).toMatchObject({ qty_sample: 3, note: 'in nhãn mới' })
+  })
+
+  it('đơn giá và bốn ô nhãn ghi được khi còn nháp, lưu cùng cả đơn; xóa trắng đơn giá là bỏ giá (điều 67)', async () => {
+    openPage(routes.orderDetail(50))
+    type(await screen.findByRole('textbox', { name: 'Đơn giá gia công dòng 1' }), '1250')
+    expect(screen.getByText(/^Tạm tính trước thuế/)).toBeInTheDocument()
+    const dialog = await openLine(1)
+    expect(within(dialog).getByRole('textbox', { name: 'Đơn giá gia công' })).toHaveValue('1.250')
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Đã dự trù nhãn (mã yêu cầu)' }), { target: { value: 'NH-12' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Ghi vào dòng' }))
+    await closed()
+    fireEvent.click(saveButton())
+    await waitFor(() => expect(order(50).lines[0]).toMatchObject({ unit_price: 1250, checks: { label_plan_ref: 'NH-12' } }))
+    await waitFor(() => expect(saveButton()).toHaveAttribute('aria-disabled', 'true'))
+
+    type(await screen.findByRole('textbox', { name: 'Đơn giá gia công dòng 1' }), '')
+    expect(saveButton()).toHaveAttribute('aria-disabled', 'false')
+    fireEvent.click(saveButton())
+    await waitFor(() => expect(order(50).lines[0].unit_price).toBeNull())
   })
 
   it('Đóng thì bỏ những gì vừa gõ trong hộp, mở lại thấy số của bảng', async () => {

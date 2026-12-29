@@ -110,6 +110,7 @@ export interface OrderPrefillLine {
   wish_processor_name: string
   /** Số chưa lên đơn của dòng yêu cầu, đã trừ mọi đơn (kể cả đơn đang sửa). */
   qty_remaining: string
+  category_name?: string
   need_date?: string | null
   request_info?: OrderRequestInfo | null
 }
@@ -122,7 +123,9 @@ export interface OrderPrefill {
   lines: OrderPrefillLine[]
 }
 
-export interface OrderSaveLineInput {
+export interface OrderSaveLineInput extends Partial<OrderLineChecks> {
+  /** Không gửi là giữ giá đang lưu. */
+  unit_price?: string
   /** Có khi sửa dòng đã có; dòng không gửi lên là bỏ. */
   id?: number
   request_line_id: number | null
@@ -207,6 +210,8 @@ export type OrderLineCheckKey = keyof OrderLineChecks
 
 export interface OrderDetailLine extends Partial<OrderLineChecks> {
   request_info?: OrderRequestInfo | null
+  /** Chỉ có khi người xem có quyền đơn giá; null là chưa có giá. */
+  unit_price?: string | null
   /** Ô người xem sửa được trong bốn ô trên; rỗng là chỉ xem. */
   can_set_checks?: OrderLineCheckKey[]
   id: number
