@@ -292,7 +292,7 @@ describe('Hai người cùng sửa một đơn nháp (L25)', () => {
     expect(screen.queryByText(/vừa có người khác sửa/)).toBeNull()
   })
 
-  it('mốc gửi kèm: chỉ mốc nhảy (vừa ghi lần nhập kho) thì gửi mốc mới; nội dung đổi thì giữ mốc cũ', async () => {
+  it('gửi kèm số phiên bản lúc BẮT ĐẦU gõ, không phải số mới nhất trang vừa tải lại', async () => {
     const { client } = openPage(routes.orderDetail(50))
     const key = queryKeys.productionOrder.detail(50)
     await qtyBox(1)
@@ -302,16 +302,13 @@ describe('Hai người cùng sửa một đơn nháp (L25)', () => {
         client.setQueryData(key, (now: object | undefined) => ({ ...now, ...patch }))
         await new Promise((resolve) => setTimeout(resolve, 20))
       })
-    await put({ updated_at: 't1' })
+    await put({ content_version: 3 })
     type(await qtyBox(1), '321')
-    await put({ updated_at: 't2' })
+    await put({ content_version: 4, note: 'người khác sửa ghi chú' })
     api.save.mockRejectedValue(stale)
     fireEvent.click(saveButton())
-    await waitFor(() => expect(api.save.mock.calls.at(-1)![1]).toMatchObject({ updated_at: 't2' }))
-    await put({ updated_at: 't3', note: 'người khác sửa ghi chú' })
-    await screen.findByText(/vừa có người khác sửa/)
-    fireEvent.click(saveButton())
-    await waitFor(() => expect(api.save.mock.calls.at(-1)![1]).toMatchObject({ updated_at: 't1' }))
+    await waitFor(() => expect(api.save.mock.calls.at(-1)![1]).toMatchObject({ content_version: 3 }))
+    expect(await screen.findByText(/vừa có người khác sửa/)).toBeInTheDocument()
   })
 })
 

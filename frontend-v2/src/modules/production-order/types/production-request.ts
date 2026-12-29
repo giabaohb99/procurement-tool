@@ -21,6 +21,9 @@ export interface ProductionRequestListItem {
   blocked_statuses: number[]
   requester_id: number
   requester_name: string
+  /** Dự kiến có hàng muộn nhất của các dòng (plan điều 71) và ngày yêu cầu sẵn kho của chính dòng đó, để ghi sớm / muộn. */
+  expected_date?: string | null
+  expected_need_date?: string | null
 }
 
 export interface ProductionRequestList extends PaginatedResult<ProductionRequestListItem> {
@@ -67,7 +70,23 @@ export interface RequestLineSyncTexts {
   semi_plan_text?: string
 }
 
-export interface ProductionRequestLine extends RequestLineExtras, RequestLineSyncTexts {
+/**
+ * Ngày đồng bộ từ các đơn của dòng, máy tính lúc đọc, bỏ đơn đã hủy (plan điều 62). Mỗi ngày là ngày muộn nhất trong các
+ * đơn; `null` là chưa có. Máy chủ cũ chưa trả thì màn ẩn cột, ẩn timeline.
+ */
+export interface RequestLineSyncDates {
+  sent_date?: string | null
+  material_ready_date?: string | null
+  expected_date?: string | null
+  last_received_date?: string | null
+  /** Số đơn còn hiệu lực của dòng; 0 là chưa lên đơn. */
+  order_count?: number
+  /** Số đơn đã có ngày dự kiến: ít hơn `order_count` thì ghi *1/2 đơn có ngày*. */
+  expected_date_count?: number
+}
+
+export interface ProductionRequestLine
+  extends RequestLineExtras, RequestLineSyncTexts, RequestLineSyncDates {
   id: number
   line_no: number
   /** Chữ của `request_kind`; máy chủ cũ chưa trả. */
@@ -133,8 +152,13 @@ export interface ProductionRequestDetail {
   lines: ProductionRequestLine[]
   /** Nhắc không chặn, chỉ có ở kết quả lưu và gửi duyệt. `no_flow`: chưa khai luồng duyệt nên chưa gửi được. */
   warnings?: { code: string; message: string }[]
-  /** Mốc lưu gần nhất (L25): gửi lại khi lưu, máy chủ thấy lệch thì 409. Máy chủ cũ chưa trả thì không gửi. */
-  updated_at?: string
+  /** Ngày giờ lập tới giây (plan điều 63); máy chủ cũ chưa trả thì đầu trang chỉ ghi ngày lập. */
+  created_at?: string
+  /**
+   * Số phiên bản nội dung (L25, hợp đồng 0.8 mục 2): chỉ tăng khi lưu cả phiếu. Gửi lại khi lưu, máy chủ thấy lệch thì 409
+   * `stale_document`. Máy chủ cũ chưa trả thì không gửi.
+   */
+  content_version?: number
 }
 
 /** Một dòng đơn hàng sản xuất làm cho yêu cầu này. `order_id` không có khi người xem không mở được đơn. */
@@ -206,8 +230,8 @@ export interface ProductionRequestInput {
   /** `true`: lưu rồi gửi duyệt trong cùng một lượt. */
   submit: boolean
   lines: ProductionRequestLineInput[]
-  /** `updated_at` đọc lúc tải (L25); lập mới thì không có. */
-  updated_at?: string
+  /** `content_version` đọc lúc bắt đầu sửa (L25); lập mới thì không có. */
+  content_version?: number
 }
 
 export interface RequestOption {

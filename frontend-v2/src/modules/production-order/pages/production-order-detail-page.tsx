@@ -126,9 +126,9 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
     if (saved) draft.reset()
     return saved !== null
   }
-  const submitVersion = async (updatedAt: string | undefined) => {
+  const submitVersion = async (version: number | undefined) => {
     try {
-      await submit.mutateAsync(updatedAt)
+      await submit.mutateAsync(version)
     } catch (error) {
       if (isStaleDocument(error)) draft.markStale()
     }
@@ -139,7 +139,7 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
     const saved = await draft.submitSave()
     if (!saved) return
     draft.reset()
-    await submitVersion(saved.updated_at)
+    await submitVersion(saved.content_version)
   }
 
   const queryClient = useQueryClient()

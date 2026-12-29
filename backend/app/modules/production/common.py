@@ -124,6 +124,36 @@ def lock_fresh(db: Session, model, ids) -> None:
         db.query(model.id).filter(model.id.in_(wanted)).order_by(model.id).with_for_update().all()
 
 
+STALE_MESSAGE = "Phiếu vừa có người khác lưu. Tải lại trang để xem bản mới rồi sửa lại"
+
+
+class StaleDocument(FieldErrors):
+    """Plan điều 61 L25: màn cầm bản cũ. 409, mã `stale_document`. Kế thừa `FieldErrors` để mọi chỗ đang bắt lỗi theo ô (lùi giao
+    dịch rồi trả) bắt luôn lỗi này."""
+
+    status_code = 409
+
+    def __init__(self):
+        super().__init__([{"field": "content_version", "message": STALE_MESSAGE}])
+
+    def response(self):
+        return error(STALE_MESSAGE, code="stale_document", status_code=409)
+
+
+def check_fresh(row, sent: int | None) -> None:
+    """Plan điều 61 L25: Lưu, Gửi duyệt nhận `content_version` màn đọc lúc tải; khác số đang lưu thì 409 `stale_document`, không
+    đổi gì. Không gửi thì không kiểm (màn cũ, gọi API tay). Nơi gọi khóa hàng (`lock_fresh`, `lock_order_tree`) trước khi gọi để
+    hai lượt đi lần lượt và lượt sau đọc số mới."""
+    if sent is not None and int(row.content_version or 1) != int(sent):
+        raise StaleDocument()
+
+
+def bump_content(row) -> None:
+    """Nội dung sửa được của phiếu vừa đổi (lưu cả phiếu, sửa đầu đơn, sửa dòng, ngày mốc): tăng `content_version`. Ghi lần nhập,
+    duyệt, tính lại trạng thái không tăng, nên màn không bị 409 vì việc không đụng tới chữ người dùng đang gõ."""
+    row.content_version = type(row).content_version + 1   # câu UPDATE cộng tại chỗ: hai lượt không khóa vẫn không mất lượt nào
+
+
 def lock_order_tree(db: Session, order_ids) -> None:
     """Như `lock_fresh` cho đơn, nhưng khóa các DÒNG của đơn trước rồi mới khóa đầu đơn: cùng chiều với ghi sổ lần nhập (khóa
     dòng, lần nhập, phiếu kho, rồi ghi đầu đơn ở `refresh_order`; thiết kế dữ liệu mục 6). Tách, sửa cả đơn, đóng, mở lại,

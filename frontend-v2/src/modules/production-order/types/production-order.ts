@@ -142,8 +142,8 @@ export interface OrderSaveInput {
   lines: OrderSaveLineInput[]
   /** Chỉ gửi khi đổi người phụ trách. */
   owner_id?: number
-  /** Mốc của bản đơn đã đọc (A1 chốt L25); khác mốc máy chủ đang giữ thì bị trả 409. */
-  updated_at?: string
+  /** Số phiên bản nội dung lúc bắt đầu sửa (A1 chốt L25); lệch số máy chủ đang giữ thì bị trả 409. */
+  content_version?: number
 }
 
 export interface OrderSaveResult {
@@ -152,7 +152,7 @@ export interface OrderSaveResult {
   warnings?: { code: string; message: string }[]
   /** Chỉ khi sửa: đổi nơi gia công hoặc công ty làm bảy bộ phận duyệt lại từ đầu. */
   approval_reset?: boolean
-  updated_at?: string
+  content_version?: number
 }
 
 /* ---------- Gói chính của trang chi tiết (mục 6.4) ---------- */
@@ -283,8 +283,8 @@ export interface ProductionOrderDetail {
   created_at?: string
   /** Ngày nhận về kho công ty gần nhất; khác `last_receipt_date` (nhập kho cuối ở nơi gia công). */
   last_return_date?: string | null
-  /** Mốc của bản đơn; gửi lại nguyên văn khi lưu. Máy chủ cũ chưa trả. */
-  updated_at?: string
+  /** Tăng mỗi lần nội dung sửa được đổi; gửi lại khi lưu, gửi duyệt. Máy chủ cũ chưa trả. */
+  content_version?: number
   lines: OrderDetailLine[]
   actions: OrderActions
 }

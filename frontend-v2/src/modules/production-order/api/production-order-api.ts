@@ -144,10 +144,10 @@ export async function copyProductionOrder(id: number): Promise<CopyResult> {
   return { ...created, message: `Đã nhân bản thành đơn nháp ${created.code}` }
 }
 
-/** `updatedAt`: mốc của bản đơn đang xem, để không gửi duyệt nhầm bản người khác vừa sửa (A1 chốt L25). */
-export async function submitProductionOrder(id: number, updatedAt?: string): Promise<OrderMutationResult> {
+/** `version`: số phiên bản của bản đơn đang xem, để không gửi duyệt nhầm bản người khác vừa sửa (A1 chốt L25). */
+export async function submitProductionOrder(id: number, version?: number): Promise<OrderMutationResult> {
   if (isMock('order')) return mockSubmitOrder(id)
-  return apiPost<OrderMutationResult>(`${BASE}/${id}/submit`, updatedAt ? { updated_at: updatedAt } : {})
+  return apiPost<OrderMutationResult>(`${BASE}/${id}/submit`, version === undefined ? {} : { content_version: version })
 }
 
 /**

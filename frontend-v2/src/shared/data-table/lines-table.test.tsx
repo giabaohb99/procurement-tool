@@ -64,7 +64,12 @@ describe('LinesTable defaultColor', () => {
   it('lets the color the user picked win over the default', () => {
     localStorage.setItem(
       `erp.table.${STORAGE_KEY}`,
-      JSON.stringify({ hiddenColumns: [], columnWidths: {}, columnOrder: [], columnColors: { final: 'green' } }),
+      JSON.stringify({
+        hiddenColumns: [],
+        columnWidths: {},
+        columnOrder: [],
+        columnColors: { final: 'green' },
+      }),
     )
     renderTable()
     expect(headerCellOf('Quyết toán').style.backgroundImage).toContain(GREEN)
@@ -116,10 +121,40 @@ describe('LinesTable selection column', () => {
     const first = screen.getByRole('checkbox', { name: 'Chọn dòng 1' })
     expect(first).toBeDisabled()
     expect(first.closest('td')).toHaveAttribute('title', 'Dòng đã khóa')
-    expect(screen.getByRole('checkbox', { name: 'Chọn dòng 2' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('checkbox', { name: 'Chọn dòng 2' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
     expect(screen.getByRole('checkbox', { name: 'Chọn dòng 2' }).closest('tr')).toHaveAttribute(
       'data-state',
       'selected',
     )
+  })
+})
+
+describe('LinesTable renderSubRow (Sản xuất plan điều 71)', () => {
+  it('draws a full-width strip under the rows that have one; row and strip share the stripe colour', () => {
+    render(
+      <LinesTable
+        columns={COLUMNS}
+        rows={[{ id: 1 }, { id: 2 }, { id: 3 }]}
+        storageKey="test-sub-row"
+        rowKey={(row) => row.id}
+        renderCell={(key, row) => <span>{`${key}-${row.id}`}</span>}
+        renderSubRow={(row) => (row.id === 2 ? null : <span>{`strip-${row.id}`}</span>)}
+        title="Bảng thử"
+        emptyMessage="Trống"
+      />,
+    )
+    const strip = screen.getByText('strip-1').closest('td')!
+    expect(strip).toHaveAttribute('colspan', String(COLUMNS.length))
+    expect(screen.queryByText('strip-2')).not.toBeInTheDocument()
+    const firstRow = screen.getByText('plain-1').closest('tr')!
+    const stripRow = strip.closest('tr')!
+    const secondRow = screen.getByText('plain-2').closest('tr')!
+    expect(firstRow.className).toContain('even:bg-card')
+    expect(stripRow.className).toContain('even:bg-card')
+    expect(secondRow.className).toContain('odd:bg-row-stripe')
+    expect(screen.getByText('strip-3').closest('tr')!.className).toContain('odd:bg-card')
   })
 })

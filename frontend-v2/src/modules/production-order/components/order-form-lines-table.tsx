@@ -195,7 +195,7 @@ export function OrderFormLinesTable({
         storageKey="production-order-form-lines-v2"
         rowKey={(line) => line.key}
         renderCell={renderCell}
-        renderRowNote={(line) =>
+        renderSubRow={(line) =>
           line.request_line_id != null && <RequestNote line={line} processorName={hintContext.processorName} />
         }
         title={`Danh sách sản phẩm (${lines.length} dòng)`}
@@ -255,7 +255,7 @@ function RequestNote({ line, processorName }: { line: OrderLineDraft; processorN
     ['Yêu cầu khác', info?.note],
   ]
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1">
+    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs whitespace-normal">
       <b>{line.request_code}</b>
       {line.qty_available != null && (
         <NoteItem label="Còn chờ lên đơn">

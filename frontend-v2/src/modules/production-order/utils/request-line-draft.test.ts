@@ -4,7 +4,9 @@ import type { ProductionRequestLine } from '../types/production-request'
 
 import {
   applyProduct,
+  boxText,
   cartonRemainderText,
+  expectedCountText,
   duplicateRequestLine,
   emptyRequestLine,
   leadDays,
@@ -117,6 +119,16 @@ describe('dòng yêu cầu đang gõ', () => {
       expect(line.qty_source).toBe('carton')
       expect(setPackSize(line, 20)).toMatchObject({ qty_carton: 5, qty: 100 })
     })
+  })
+
+  it('dòng phụ theo thùng: chia hết, lẻ, chưa có quy cách; đếm đơn có ngày', () => {
+    expect(boxText(240, 20)).toBe('12 thùng x 20')
+    expect(boxText(250, 20)).toBe('12 thùng lẻ 10')
+    expect(boxText(250, 0)).toBe('chưa có quy cách')
+    expect(expectedCountText({ order_count: 2, expected_date_count: 1 })).toBe('1/2 đơn có ngày')
+    expect(expectedCountText({ order_count: 2, expected_date_count: 2 })).toBe('')
+    expect(expectedCountText({ order_count: 1, expected_date_count: 0 })).toBe('')
+    expect(expectedCountText({})).toBe('')
   })
 
   it('số ngày sản xuất qua năm mới, bằng 0, âm và thiếu ngày', () => {

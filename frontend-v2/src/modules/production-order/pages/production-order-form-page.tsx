@@ -127,7 +127,7 @@ function OrderForm({
       if (thenSubmit) {
         setSubmitting(true)
         //  Gửi duyệt hỏng thì đơn vẫn đã lưu: sang chi tiết để sửa và gửi lại, lỗi máy chủ đã được báo.
-        await submitProductionOrder(saved.id, saved.updated_at).then(
+        await submitProductionOrder(saved.id, saved.content_version).then(
           () => toast.success(`Đã gửi duyệt ${saved.code}`),
           () => undefined,
         )

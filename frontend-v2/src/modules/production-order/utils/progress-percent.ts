@@ -16,9 +16,3 @@ export function averageLinePercent(lines: { done: number; total: number; skipped
   const sum = valid.reduce((acc, line) => acc + Math.min(100, Math.max(0, (line.done / line.total) * 100)), 0)
   return Math.round(sum / valid.length)
 }
-
-/** Phần trăm của một số trên một số, làm tròn; không có tổng thì 0. Vượt 100 vẫn ghi số thật. */
-export function percentOf(value: string | number, total: string | number): number {
-  const target = Number(total)
-  return target > 0 ? Math.max(0, Math.round((Number(value) / target) * 100)) : 0
-}

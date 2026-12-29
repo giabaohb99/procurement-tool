@@ -40,7 +40,15 @@ class RequestIn(BaseModel):
     request_date: date
     note: str = Field("", max_length=500)
     submit: bool = False
+    #  Plan điều 61 L25: `content_version` màn đọc lúc tải; khác số đang lưu thì 409 `stale_document`. Không gửi thì không kiểm.
+    content_version: int | None = Field(None, ge=1)
     lines: list[RequestLineIn] = Field(default_factory=list, max_length=200)
+
+
+class FreshIn(BaseModel):
+    """Thân tùy chọn của Gửi duyệt (plan điều 61 L25): `content_version` màn đọc lúc tải."""
+
+    content_version: int | None = Field(None, ge=1)
 
 
 class ReasonIn(BaseModel):
@@ -66,6 +74,7 @@ class OrderIn(BaseModel):
     processor_id: int
     order_date: date
     note: str = Field("", max_length=500)
+    content_version: int | None = Field(None, ge=1)   # plan điều 61 L25, như `RequestIn`
     lines: list[OrderLineIn] = Field(default_factory=list, max_length=200)
 
 

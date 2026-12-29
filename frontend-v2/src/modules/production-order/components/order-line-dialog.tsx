@@ -5,7 +5,6 @@ import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Label } from '@/shared/ui/label'
 import { NumberInput } from '@/shared/ui/number-input'
-import { Progress } from '@/shared/ui/progress'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { Textarea } from '@/shared/ui/textarea'
 import { cn } from '@/shared/utils/cn'
@@ -16,12 +15,12 @@ import type { OrderDatesPatch, OrderLinePackage, ProductionOrderDetail } from '.
 import { formatQty } from '../utils/format-qty'
 import { hasLineChecks } from '../utils/order-line-checks'
 import { packText } from '../utils/order-line-draft'
-import { percentOf } from '../utils/progress-percent'
 import { AutoSaveMark, FieldGroup, PlainField } from './detail-fields'
 import { MilestoneTimeline, type Milestone } from './milestone-timeline'
 import { OrderDateInput } from './order-date-input'
 import { OrderLineCheckFields } from './order-line-checks'
 import { CatalogSection, RequestInfoSection } from './order-line-sections'
+import { ProgressBar } from './progress-bars'
 import { ProductionReceiptEditor, type ProductionReceiptEditorHandle } from './production-receipt-editor'
 
 interface OrderLineDialogProps {
@@ -130,9 +129,9 @@ function LineBody({
         aside={Number(line.qty_produced) > 0 && <Badge variant="outline">{PRODUCE_LABEL[line.produce_label]}</Badge>}
         className="sm:grid-cols-1"
       >
-        <ProgressLine label="Đã sản xuất" value={line.qty_produced} total={line.qty_sent} />
-        <ProgressLine label="Có hóa đơn" value={line.qty_invoiced} total={line.qty_sent} />
-        <ProgressLine label="Đã nhận về" value={line.qty_received} total={line.qty_ordered} />
+        <ProgressBar label="Đã sản xuất" value={line.qty_produced} max={line.qty_sent} />
+        <ProgressBar label="Có hóa đơn" value={line.qty_invoiced} max={line.qty_sent} />
+        <ProgressBar label="Đã nhận về" value={line.qty_received} max={line.qty_ordered} />
       </FieldGroup>
 
       <FieldGroup title="Số lượng" className="lg:grid-cols-3">
@@ -267,24 +266,6 @@ function receivedNote(line: OrderLinePackage): string | undefined {
   return Number(line.qty_received) > 0
     ? `${formatQty(line.qty_received)}/${formatQty(line.qty_ordered)} ${line.unit_name.toLowerCase()}`
     : undefined
-}
-
-/** Một dòng tiến độ: tên, thanh, số trên số và phần trăm; đủ 100% thì thanh xanh lá. */
-function ProgressLine({ label, value, total }: { label: string; value: string; total: string }) {
-  const percent = percentOf(value, total)
-  return (
-    <div className="grid grid-cols-[7rem_1fr_auto] items-center gap-3 text-sm">
-      <span className="text-muted-foreground">{label}</span>
-      <Progress
-        value={Math.min(100, percent)}
-        aria-label={label}
-        className={cn('h-2', percent >= 100 && '[&_[data-slot=progress-indicator]]:bg-emerald-600')}
-      />
-      <span className="min-w-36 text-right tabular-nums">
-        {formatQty(value)}/{formatQty(total)} · {percent}%
-      </span>
-    </div>
-  )
 }
 
 /** *Ghi chú của Sản xuất* cho riêng dòng này (điều 61, L23): tự lưu khi rời ô. */
