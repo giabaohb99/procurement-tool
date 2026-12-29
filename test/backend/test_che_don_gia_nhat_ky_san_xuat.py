@@ -72,3 +72,27 @@ def test_put_don_ghi_don_gia_cung_bi_che_o_nhat_ky(sx):
     assert any(r["message"] == "Đơn giá gia công dòng 1 (SXA01): (trống) -> 1.234" for r in shown)
     hidden = data(sx.client_as(coordinator(sx.world, "a2")).get("/api/audit-logs", params=params))
     assert not any("1.234" in (r["message"] or "") or "1234" in (r["message"] or "") for r in hidden)
+
+
+OLD_COMBINED = "Dòng 1 (SXA01): Đơn giá gia công: (trống) → 1.234; Dự trù nhãn: (trống) → NH-12"
+
+
+def test_cau_gia_kieu_cu_gop_nhieu_thay_doi_chi_che_doan_gia(sx):
+    """Câu lịch sử đã ghi trên dev trước eca5d17bf (A1 29/12): che đoạn đơn giá, phần còn lại vẫn đọc được; ô tìm không ra."""
+    _rid, (lid,) = _approved_request(sx)
+    oid = _create_order(sx, [lid])["id"]
+    sx.db.add(AuditLog(entity="production_order", entity_id=oid, action="update", message=OLD_COMBINED, created_by=0))
+    sx.db.commit()
+    cv = coordinator(sx.world, "a2")
+    cv2 = coordinator(sx.world, "a3")
+    sx.world.grant("a3", "production_price", "company", actions=("read", "write"))
+    params = {"entity": "production_order", "entity_id": oid}
+    hidden = data(sx.client_as(cv).get("/api/audit-logs", params=params))
+    row = next(r for r in hidden if r["message"].startswith("Dòng 1 (SXA01)"))
+    assert row["message"] == ("Dòng 1 (SXA01): Đơn giá gia công: (không đủ quyền xem số tiền); Dự trù nhãn: (trống) → "
+                              "NH-12")
+    assert data(sx.client_as(cv).get("/api/audit-logs", params={**params, "search": "1.234"})) == []
+    shown = data(sx.client_as(cv2).get("/api/audit-logs", params=params))
+    assert any(r["message"] == OLD_COMBINED for r in shown)
+    assert pol.audit_message_for_viewer("update", "Đơn giá gia công: 5 → 6", frozenset()) == \
+        "Đơn giá gia công: (không đủ quyền xem số tiền)"
