@@ -1,10 +1,11 @@
-import { CircleAlert, ListOrdered, Loader2 } from 'lucide-react'
+import { CircleAlert, ExternalLink, ListOrdered, Loader2 } from 'lucide-react'
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { extractErrorMessage } from '@/core/api'
 import { usePermission } from '@/core/authorization/use-permission'
+import { appRoutes } from '@/shared/constants/app-routes'
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
 import { Button } from '@/shared/ui/button'
 import { DatePicker } from '@/shared/ui/date-picker'
@@ -30,6 +31,8 @@ interface StockLotDialogProps {
   /** Lô đang mở; `null` là đóng. */
   lotId: number | null
   onClose: () => void
+  /** Nút *Mở trang lô* (màn Lô hàng, plan 261229). Tắt khi hộp mở ngay trên trang lô. */
+  showPageLink?: boolean
 }
 
 /**
@@ -37,14 +40,14 @@ interface StockLotDialogProps {
  * tiết). Người có `stock.write` sửa số lô, ngày sản xuất, hạn dùng, nơi làm ra, số CAS, ghi chú Lab, *Dùng được*, ghi chú; người
  * khác chỉ xem. Đổi số lô trùng lô đã có thì máy chủ báo hướng gộp bằng phiếu *Đổi lô, gộp lô*, câu bày ngay trong hộp.
  */
-export function StockLotDialog({ lotId, onClose }: StockLotDialogProps) {
+export function StockLotDialog({ lotId, onClose, showPageLink = true }: StockLotDialogProps) {
   const { data: lot, isLoading, isError, error } = useStockLot(lotId)
   return (
     <Dialog open={lotId !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent closeLabel="Đóng" className="sm:max-w-2xl">
         {lot && lot.id === lotId ? (
           //  Khóa theo lô: mở lô khác thì ô nhập dựng lại từ đầu, không mang số đang gõ của lô trước.
-          <LotForm key={lot.id} lot={lot} onClose={onClose} />
+          <LotForm key={lot.id} lot={lot} onClose={onClose} showPageLink={showPageLink} />
         ) : (
           <>
             <DialogHeader>
@@ -100,7 +103,7 @@ function initialForm(lot: StockLot): LotFormState {
   }
 }
 
-function LotForm({ lot, onClose }: { lot: StockLot; onClose: () => void }) {
+function LotForm({ lot, onClose, showPageLink }: { lot: StockLot; onClose: () => void; showPageLink: boolean }) {
   const ids = useId()
   const { can } = usePermission()
   const editable = can('stock', 'write')
@@ -230,6 +233,14 @@ function LotForm({ lot, onClose }: { lot: StockLot; onClose: () => void }) {
         </div>
       )}
       <DialogFooter>
+        {showPageLink && (
+          <Button asChild variant="ghost" className={cn(!ledgerUrl && 'sm:mr-auto')}>
+            <Link to={appRoutes.inventory.stockLot(lot.id)} onClick={onClose}>
+              <ExternalLink className="size-4" />
+              Mở trang lô
+            </Link>
+          </Button>
+        )}
         {ledgerUrl && (
           <Button asChild variant="ghost" className="sm:mr-auto">
             <Link to={ledgerUrl} onClick={onClose}>

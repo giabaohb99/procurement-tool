@@ -177,4 +177,4 @@ Màn hình dựng trước bằng dữ liệu mẫu theo mục 6. Muốn đổi 
 7. **Phiếu kho của lô** theo cùng luật với *Phiếu kho của mã này*, chỉ thêm điều kiện lô. *Tồn sau* là tồn của lô trên các kho người xem thấy. Phiếu chuyển giữa hai kho hiện hai dòng.
 8. **Lúc tạo lô.** Tạo lúc lưu nháp. Xóa nháp, hoặc đổi dòng sang lô khác, thì máy xóa lô cũ khi nó chưa có dòng sổ và không còn dòng phiếu, lần nhận nào trỏ tới. Có chỗ khác vừa dùng thì để yên, không báo lỗi.
 9. **Xuất Excel** sang KB05 chỉ mang theo Kho, Công ty, Mã hàng, Số lô; tên nút là *Xem và xuất ở KB05*. Không thêm ô lọc cho KB05 đợt này.
-10. **Các lô của mã này:** mỗi dòng là một lô ở một kho vật lý. Dòng *Chưa ghi lô* và dòng Tổng nằm ở chân bảng, trang nào cũng thấy. `sort` của `lot-list`: `exp_date` (mặc định), `-exp_date`, `lot_no`, `-lot_no`, `product_code`, `qty`, `-qty`.
+10. **Các lô của mã này:** mỗi dòng là một lô ở một kho vật lý. Dòng *Chưa ghi lô* và dòng Tổng nằm ở chân bảng, trang nào cũng thấy. `sort` của `lot-list`: mười giá trị, năm cột của mục 5.2, mỗi cột tăng và giảm (thêm dấu trừ): `exp_date` (mặc định), `lot_no`, `product_code`, `mfg_date`, `qty`.

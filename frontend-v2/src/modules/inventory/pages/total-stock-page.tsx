@@ -340,6 +340,9 @@ function buildColumns({
       header,
       width: Math.max(110, estimateHeaderWidth(header, false)),
       align: 'right',
+      //  Cột số xếp được, bấm lần đầu là số lớn trước (plan 261229 bản 0.3 mục 5.2). Máy chủ xếp trên toàn bộ, ô trống xuống cuối.
+      sortable: true,
+      sortDescFirst: true,
       cell: item((r) => <QtyCell value={pick(r) as never} />),
       ...extra,
     }) satisfies DataTableColumn<MatrixLine>
@@ -380,6 +383,7 @@ function buildColumns({
       header: 'Tên hàng',
       width: 240,
       wrap: true,
+      sortable: true,
       //  Ghim Mã + Tên hàng bên trái, Kho tổng bên phải: 20 cột kho thì phải cuộn ngang (A1 chốt sau lần soát 14/12/2026).
       defaultPinned: true,
       cell: (line) =>
@@ -429,6 +433,8 @@ function buildColumns({
       header: 'Lỗi (số lượng)',
       width: 110,
       align: 'right',
+      sortable: true,
+      sortDescFirst: true,
       cell: item((r) => <QtyCell value={r.defect_qty} className={BAD_CELL_CLASS} />),
     },
     {
@@ -437,6 +443,8 @@ function buildColumns({
       headerContent: <TwoLineHeader label="Chờ hủy" note="không tính" />,
       width: 100,
       align: 'right',
+      sortable: true,
+      sortDescFirst: true,
       cell: item((r) => <QtyCell value={r.scrap_qty} className={OFF_CELL_CLASS} />),
     },
     {
@@ -447,6 +455,9 @@ function buildColumns({
       ),
       width: 120,
       align: 'right',
+      //  Thiếu quyền ĐMH thì cột trống, xếp không có nghĩa.
+      sortable: canSeeIncoming,
+      sortDescFirst: true,
       cell: item((r) => <IncomingCell value={r.incoming_qty} unconverted={r.incoming_unconverted} hidden={!canSeeIncoming} />),
     },
     {
@@ -454,6 +465,8 @@ function buildColumns({
       header: 'Mức tối thiểu',
       width: 110,
       align: 'right',
+      sortable: true,
+      sortDescFirst: true,
       cell: item((r) => <MinQtyCell row={r} />),
     },
     {
