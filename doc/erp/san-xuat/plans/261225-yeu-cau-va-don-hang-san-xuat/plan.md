@@ -10,6 +10,7 @@
 | 0.6 | 25/12/2026 | NSU209 (A1 Điều phối) | Thêm hai tài liệu đi kèm: thiết kế dữ liệu, chia việc song song và điều kiện xong. Ô Mới hoặc Xử lý giữ lại, tạm là ô chữ | Cấp số khi bắt đầu lập trình |
 | 0.7 | 26/12/2026 | NSU209 (A1 Điều phối) | Đã giao cổng 1. A1 chốt các điểm agent nêu khi rà (mục 15), sửa bản mẫu lên 1.0; đổi phân công theo ý chủ dự án: màn hình dựng trước bằng dữ liệu mẫu, tài liệu chức năng để sau, mẫu in làm bản cơ bản | Cấp số khi bắt đầu lập trình |
 | 0.8 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 59: sửa kiểu ô và quyền của dòng yêu cầu theo góp ý khi chủ dự án bấm thử | bao-CR-810 |
+| 0.9 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 60: sửa thẳng trên trang chi tiết, bỏ nút Sửa; xếp lại popup dòng | bao-CR-810 |
 
 Trạng thái kế hoạch: **bản mẫu màn hình đã được chủ dự án duyệt ngày 25/12/2026**; chờ chủ dự án cho bắt đầu cổng 1 (thiết kế chi tiết). Chưa agent nào được lập trình theo bản này.
 
@@ -475,6 +476,13 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
     - ***Loại yêu cầu* là ô chọn** *Mới* hoặc *Xử lý*, bắt buộc, mặc định *Mới*, không có lựa chọn trống. Cột đổi sang mã số theo luật trạng thái chung (1 Mới, 2 Xử lý); dữ liệu cũ: chữ *Xử lý* thành 2, còn lại thành 1.
     - ***Trạng thái NCC duyệt nhãn* và *Khảo sát VTBB*:** yêu cầu mới luôn là *Chưa duyệt*, *Chưa khảo sát*. Người lập và trưởng phòng Kinh doanh **chỉ xem**, máy chủ bỏ qua giá trị họ gửi và giữ số đang lưu. Người đổi được: bộ phận Vật tư bao bì, Chuyên viên và Quản lý sản xuất; đổi ở chi tiết dòng của yêu cầu, từ lúc yêu cầu đã gửi duyệt cho tới khi hoàn thành, không phụ thuộc yêu cầu còn sửa được hay không. Mỗi lần đổi ghi lịch sử thao tác: ai, lúc nào, từ gì sang gì. Người được đổi là A1 đề xuất theo tài liệu 11 (Vật tư bao bì phụ trách khảo sát), chờ chủ dự án xác nhận.
     - Hai ô này vẫn chỉ để theo dõi, không chặn lên đơn hay gửi duyệt.
+60. **Sửa thẳng trên trang chi tiết** (chủ dự án góp ý ngày 29/12: phải bấm *Sửa* mới sửa được, mở popup dòng thì ngày sẵn kho và nơi gia công đề xuất cũng không sửa được). Phiếu Yêu cầu mua hàng của ERP vốn sửa thẳng trên trang chi tiết; hai chứng từ sản xuất làm theo đúng cách đó:
+    - **Nháp, Bị trả lại** và người xem có quyền sửa: trang chi tiết mở ra là sửa được ngay, không còn nút *Sửa*. Thẻ Thông tin chung và bảng sản phẩm là ô nhập; có nút *Thêm SP*, xóa dòng, nhân bản dòng. Có thay đổi chưa lưu thì nút *Lưu* sáng; rời trang thì hỏi. *Gửi duyệt* tự lưu trước rồi gửi. Không tự lưu ngầm.
+    - Trạng thái khác, hoặc người không có quyền sửa: chỉ xem như hiện nay. Đơn hàng sản xuất giữ nguyên các ô sửa được sau khi gửi (ngày mốc, số đặt, lần nhập).
+    - Đường dẫn sửa cũ mở thẳng trang chi tiết để link đã gửi không hỏng. Trang tạo mới dùng chung đúng bộ ô với trang chi tiết.
+    - **Popup dòng:** mọi ô sửa được ở bảng thì sửa được cả trong popup, gồm số thùng, quy cách, số chai, ngày yêu cầu sẵn kho, nơi gia công đề xuất. Xếp thành bốn nhóm có tiêu đề: *Số lượng và ngày*; *Thông tin thêm*; *Lấy từ danh mục sản phẩm* (chỉ đọc, chữ thường, không vẽ thành ô xám); *Bên Sản xuất cập nhật* (duyệt nhãn, khảo sát, theo điều 59). Nhóm tiến độ chỉ hiện khi yêu cầu đã duyệt.
+    - Ở chế độ chỉ xem, nút mở dòng là hình con mắt, không dùng hình cây viết. Ô trống ở chế độ chỉ xem ghi *Chưa ghi*, không để khung xám rỗng.
+    - Yêu cầu còn nháp thì ẩn thẻ *Đơn hàng sản xuất liên kết* và *Nhập kho*, vì chưa thể có gì; duyệt xong mới hiện.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
