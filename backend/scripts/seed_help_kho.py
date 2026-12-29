@@ -688,6 +688,7 @@ TREE["children"].extend([
 <li><strong>Phiếu kho của mã này</strong>: ngày, số phiếu, lý do, nhập, xuất, tồn sau, phiếu mới nhất ở trên. Ô ngày ngay trên bảng chọn kỳ cần xem, để trống là từ đầu tháng tới hôm nay. Dòng <strong>Tồn đầu kỳ</strong> nằm cuối trang cuối.</li>
 <li><strong>Đơn mua hàng có mã này</strong> (người có quyền xem ĐMH): đặt, đã nhận, còn về, phiếu nhập kho. Đơn đã đóng có nhãn <em>Hoàn thành</em>, <em>Tạm ngưng</em> hoặc <em>Hủy đơn</em> và <strong>Còn về</strong> là 0. Xem tại một kho thì <strong>Còn về</strong> chỉ tính phần giao về kho đó; đơn giao nhiều kho có dòng nhỏ như <em>40 về kho khác</em>. Hàng nhận trước khi kho dùng sổ kho thì ghi <em>đã nhận, chưa có phiếu kho</em>.</li>
 </ul>
+{figure("lo-cua-ma-va-phieu.webp", "Chi tiết mã LHDEMO04: thẻ Các lô của mã này có dòng Chưa ghi lô 7 và Tổng 89; bảng Phiếu kho 10 dòng một trang, ô ngày ngay trên bảng")}
 
 <h2>Đổi trang, sắp xếp, lọc theo ngày ở các bảng</h2>
 <ul>
@@ -979,6 +980,7 @@ TREE["children"].extend([
 <li>Lúc bấm Lưu mà máy báo <em>số lô … đã có ở nơi làm ra khác, chọn đúng lô</em> là vì người khác vừa ghi lô cùng số trên phiếu nháp của họ. Phiếu chưa lưu; chọn lô ngay ở dòng đó rồi lưu lại.</li>
 <li>Phiếu điều chỉnh: dòng tăng gõ số lô như phiếu nhập, dòng giảm chỉ chọn lô đang có hàng.</li>
 </ul>
+{figure("lo-go-thang-phieu-nhap.webp", "Ô Lô ở phiếu nhập, từ trên xuống: lô đã có, trùng số với nơi khác, gần giống lô L-0512, lô mới")}
 
 <h2>Dòng không đổi lô được</h2>
 <p>Ô Lô chỉ xem ở dòng theo ĐMH (lô ghi lúc nhận hàng), dòng trả nhà cung cấp và dòng kiểm kê. Phiếu đã xác nhận thì ô Lô chỉ xem.</p>
@@ -1335,6 +1337,7 @@ TREE["children"].extend([
 <li>Bấm tên cột <strong>Số lô</strong>, <strong>Mã hàng</strong>, <strong>Ngày sản xuất</strong>, <strong>Hạn dùng</strong>, <strong>Tồn</strong> để sắp xếp. Mặc định lô có hạn dùng gần nhất ở trên, lô chưa ghi hạn ở cuối.</li>
 </ul>
 <p>Cột <strong>Đang ở</strong> ghi tên kho; lô nằm ở nhiều kho thì ghi <em>2 kho</em>, rê chuột để thấy từng kho có bao nhiêu.</p>
+{figure("lo-danh-sach.webp", "Màn Lô hàng lọc mã LHDEMO01: bốn ô số ở trên, mỗi lô một dòng, lô hết hạn chữ đỏ, sắp hết hạn chữ cam, lô ở nhiều kho ghi 2 kho")}
 
 <h2>Muốn biết gì thì làm thế nào</h2>
 <table>
@@ -1359,6 +1362,7 @@ TREE["children"].extend([
 <tr><td><strong>Lịch sử thao tác</strong></td><td>Ai sửa gì ở lô, lúc nào</td></tr>
 </tbody>
 </table>
+{figure("lo-trang-mot-lo.webp", "Trang lô LHD-CO-HUY: thẻ Đang ở đâu có 45 ở ngăn Dùng được và 5 ở ngăn Chờ hủy ghi không tính vào tồn, dòng Tổng 45")}
 <p>Người có quyền sửa tồn kho thấy nút <strong>Sửa</strong> ở đầu trang, mở hộp Chi tiết lô; các ô trong hộp xem {ref(LO, "bài ô Lô")}.</p>
 
 <h2>Xuất Excel</h2>
