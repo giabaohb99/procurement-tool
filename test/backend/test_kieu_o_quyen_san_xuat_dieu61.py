@@ -20,7 +20,7 @@ from app.modules.production.common import FieldErrors
 from app.modules.production.dept_seed import ensure_production_depts
 from app.modules.production.model import ProductionOrder, ProductionOrderLine, ProductionReceipt
 from app.modules.production.schema import ReceiptBatchIn
-from san_xuat_factory import ORDER_URL, client_as, data, field_errors, sx  # noqa: F401
+from san_xuat_factory import ORDER_URL, client_as, data, field_errors, sx  # noqa: F401, F811
 from test_don_hang_san_xuat_lat_c import _approved_request, _create_order, _order, _parallel_order_flow
 from test_dong_bo_lan_nhap_san_xuat_lat_d import build_world
 

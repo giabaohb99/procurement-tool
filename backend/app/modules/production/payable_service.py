@@ -174,25 +174,37 @@ ACTIVE_REQUEST_STATUSES = ("draft", "submitted", "approved", "paid")
 
 
 def card(db: Session, order: ProductionOrder) -> dict:
+    """Gói thẻ Công nợ nơi gia công (hợp đồng 8.1; điều 64 thêm `split`, trường mới của `entries`, `unpriced_lines`,
+    `has_content`). Không đổi cách tính tiền."""
+    from sqlalchemy import func
+
+    from app.modules.catalog.model import Unit
+    from app.modules.employee.model import Employee
     from app.modules.payable.model import Payable
     from app.modules.stock.model import StockDoc
+    from app.modules.user.model import User
 
     from .common import dec
 
-    lines = (db.query(ProductionOrderLine).filter(ProductionOrderLine.order_id == order.id)
-             .order_by(ProductionOrderLine.line_no).all())
+    line_rows = (db.query(ProductionOrderLine, Unit.name).outerjoin(Unit, Unit.id == ProductionOrderLine.unit_id)
+                 .filter(ProductionOrderLine.order_id == order.id).order_by(ProductionOrderLine.line_no).all())
+    lines = [ln for ln, _ in line_rows]
+    units = {ln.id: name or "" for ln, name in line_rows}
     line_by_id = {ln.id: ln for ln in lines}
-    rows = (db.query(Payable, ProductionReceipt, StockDoc.code)
+    rows = (db.query(Payable, ProductionReceipt, StockDoc.code, func.coalesce(Employee.full_name, User.email))
             .join(ProductionReceipt, ProductionReceipt.id == Payable.ref_id)
             .outerjoin(StockDoc, StockDoc.id == ProductionReceipt.stock_doc_id)
+            .outerjoin(User, User.id == ProductionReceipt.created_by)
+            .outerjoin(Employee, Employee.id == User.employee_id)
             .filter(Payable.source_type == SOURCE, Payable.ref_type == REF_TYPE,
                     ProductionReceipt.order_id == order.id)
             .order_by(ProductionReceipt.doc_date, ProductionReceipt.id).all())
-    payable_ids = [p.id for p, _, _ in rows]
-    requests, requested_ids, requested = _requests_of(db, order, payable_ids)
+    totals = {p.id: _cents(p.total) for p, _, _, _ in rows}
+    requests, requested_ids, requested, per_payable, pending_of = _requests_of(db, order, totals)
     entries = []
     kept_any = False
-    for p, receipt, doc_code in rows:
+    split = {"paid": ZERO, "pending": ZERO, "unrequested": ZERO}
+    for p, receipt, doc_code, creator in rows:
         line = line_by_id.get(receipt.order_line_id)
         remaining = float(p.total or 0) - float(p.paid_amount or 0)
         #  Plan điều 50: khoản đã có đề nghị hoặc đã trả thì giữ số khi lần nhập bị bỏ hoặc đơn giá đổi; cờ báo số đang ghi
@@ -201,6 +213,13 @@ def card(db: Session, order: ProductionOrder) -> dict:
         expected = _money((receipt.posted_qty or ZERO) * price) if price is not None else 0.0
         kept = abs(float(p.amount or 0) - expected) > 0.005
         kept_any = kept_any or kept
+        #  Điều 64: ba phần không chồng nhau của khoản, cộng lại đúng `total`.
+        total = totals[p.id]
+        paid_part = min(max(_cents(p.paid_amount), ZERO), total)
+        pending_part = min(pending_of.get(p.id, ZERO), total - paid_part)
+        parts = {"paid": paid_part, "pending": pending_part, "unrequested": total - paid_part - pending_part}
+        for key, value in parts.items():
+            split[key] += value
         entries.append({
             "payable_id": p.id, "date": receipt.doc_date, "stock_doc_code": doc_code or "",
             "product_code": line.product_code if line else "", "qty": dec(receipt.posted_qty),
@@ -209,40 +228,58 @@ def card(db: Session, order: ProductionOrder) -> dict:
             "total": dec(Decimal(str(p.total or 0))),
             "not_requested": remaining > 0.005 and p.id not in requested_ids,
             "kept": kept, "expected_amount": dec(Decimal(str(expected))),
+            "invoice_no": receipt.invoice_no or "", "creator_name": creator or "",
+            **{key: dec(value) for key, value in parts.items()},
+            "payment_requests": per_payable.get(p.id, []),
         })
-    payable = sum(float(p.total or 0) for p, _, _ in rows)
-    paid = sum(float(p.paid_amount or 0) for p, _, _ in rows)
+    payable = sum(float(p.total or 0) for p, _, _, _ in rows)
+    paid = sum(float(p.paid_amount or 0) for p, _, _, _ in rows)
+    unpriced = [{"order_line_id": ln.id, "product_code": ln.product_code, "qty": dec(ln.qty_produced),
+                 "unit_name": units[ln.id]}
+                for ln in lines if ln.unit_price is None and (ln.qty_produced or ZERO) > 0]
     return {
         "vat_rate": dec(vat_rate_of(db, order)),
         "payable": dec(Decimal(str(round(payable, 2)))), "requested": dec(Decimal(str(round(requested, 2)))),
         "paid": dec(Decimal(str(round(paid, 2)))), "remaining": dec(Decimal(str(round(payable - paid, 2)))),
+        "split": {key: dec(value) for key, value in split.items()},
         "lines": [{"order_line_id": ln.id, "product_code": ln.product_code,
                    "unit_price": dec(ln.unit_price) if ln.unit_price is not None else None} for ln in lines],
         "entries": entries, "entries_total": dec(Decimal(str(round(payable, 2)))),
         "payment_requests": requests,
+        "unpriced_lines": unpriced,
+        "has_content": bool(rows or requests or unpriced),
         "warnings": ([{"code": "payable_kept",
                        "message": "Có khoản đã đề nghị hoặc đã trả vượt số phải trả theo lần nhập; xử lý với Tài chính"}]
                      if kept_any else []),
     }
 
 
-def _requests_of(db: Session, order: ProductionOrder, payable_ids: list[int]) -> tuple[list[dict], set[int], float]:
-    """Yêu cầu thanh toán của đơn, các khoản đã được đề nghị, tổng đã đề nghị. Một dòng yêu cầu gom NHIỀU khoản cùng (số
-    đơn, số hóa đơn) mà chỉ mang `payable_id` của khoản đầu (`payment_request.create_requests`), nên khoản nào được dòng
-    phủ tính theo đúng luật lúc chi (`payables_of_line`: khớp số đơn và số hóa đơn, không khớp thì lùi về `payable_id`).
-    Rà của Agent 4: không vậy thì thẻ mời lập yêu cầu lần hai cho cùng hóa đơn."""
+def _cents(value) -> Decimal:
+    return Decimal(str(value or 0)).quantize(Decimal("0.01"))
+
+
+#  Yêu cầu thanh toán còn sống mà chưa chi: phần của khoản trong đó là *đang đề nghị* (điều 64).
+PENDING_REQUEST_STATUSES = ("draft", "submitted", "approved")
+
+
+def _requests_of(db: Session, order: ProductionOrder, totals: dict[int, Decimal]):
+    """Yêu cầu thanh toán của đơn, các khoản đã được đề nghị, tổng đã đề nghị; thêm (điều 64) danh sách yêu cầu theo khoản
+    kèm phần tiền của khoản, và phần *đang đề nghị* của từng khoản. Một dòng yêu cầu gom NHIỀU khoản cùng (số đơn, số hóa
+    đơn) mà chỉ mang `payable_id` của khoản đầu (`payment_request.create_requests`), nên khoản nào được dòng phủ tính theo
+    đúng luật lúc chi (`payables_of_line`). Rà của Agent 4: không vậy thì thẻ mời lập yêu cầu lần hai cho cùng hóa đơn. Số
+    tiền của dòng chia lần lượt cho các khoản theo id, mỗi khoản tối đa bằng tổng phải trả của nó."""
     from sqlalchemy import func, or_
 
+    from app.modules.employee.model import Employee
     from app.modules.payment_request.model import PaymentRequest, PaymentRequestLine
     from app.modules.payment_request.service import STATUS_LABELS, payables_of_line
     from app.modules.user.model import User
 
     from .common import dec
 
+    payable_ids = list(totals)
     if not payable_ids:
-        return [], set(), 0.0
-    from app.modules.employee.model import Employee
-
+        return [], set(), 0.0, {}, {}
     #  Họ tên người lập (rà của Agent 2), không có hồ sơ nhân sự thì lùi về email.
     rows = (db.query(PaymentRequest, PaymentRequestLine, func.coalesce(Employee.full_name, User.email))
             .join(PaymentRequestLine, PaymentRequestLine.request_id == PaymentRequest.id)
@@ -255,19 +292,33 @@ def _requests_of(db: Session, order: ProductionOrder, payable_ids: list[int]) ->
     seen: dict[int, dict] = {}
     requested_ids: set[int] = set()
     requested = 0.0
+    per_payable: dict[int, dict[int, dict]] = {}
+    pending: dict[int, Decimal] = {}
     for req, ln, creator in rows:
-        covered = {p.id for p in payables_of_line(db, req, ln)} & mine
+        covered = sorted({p.id for p in payables_of_line(db, req, ln)} & mine)
         if not covered:
             continue
         if req.status in ACTIVE_REQUEST_STATUSES:
-            requested_ids |= covered
+            requested_ids |= set(covered)
             requested += float(ln.amount or 0)
+        left = _cents(ln.amount)
+        for pid in covered:
+            part = min(left, totals[pid]) if left > 0 else ZERO
+            left -= part
+            item = per_payable.setdefault(pid, {}).setdefault(req.id, {
+                "id": req.id, "code": req.code, "status": req.status,
+                "status_label": STATUS_LABELS.get(req.status, req.status), "amount": ZERO})
+            item["amount"] += part
+            if req.status in PENDING_REQUEST_STATUSES and not req.prepay:
+                pending[pid] = pending.get(pid, ZERO) + part
         if req.id not in seen:
             seen[req.id] = {"id": req.id, "code": req.code, "date": req.request_date,
                             "amount": dec(Decimal(str(req.total or 0))), "status": req.status,
                             "status_label": STATUS_LABELS.get(req.status, req.status),
                             "creator_name": creator or "", "note": req.note or ""}
-    return list(seen.values()), requested_ids, requested
+    by_payable = {pid: [{**item, "amount": dec(item["amount"])} for item in reqs.values()]
+                  for pid, reqs in per_payable.items()}
+    return list(seen.values()), requested_ids, requested, by_payable, pending
 
 
 def refresh_orders_of_payables(db: Session, payable_ids) -> None:

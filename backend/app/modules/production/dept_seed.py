@@ -44,14 +44,14 @@ _BOM_CODES = (
 )
 _NOTE = (("note", "Ghi chú", F.TEXT),)
 
-#  mã bộ phận -> các ô (khóa, nhãn, kiểu). Thứ tự trong bộ là thứ tự hiện trên khung ghi.
+#  mã bộ phận -> các ô (khóa, nhãn, kiểu). Thứ tự trong bộ là thứ tự hiện trên khung ghi (theo nhóm ở `FIELD_GROUPS`).
 SYSTEM_FIELDS: dict[str, tuple[tuple, ...]] = {
     "PHAP_LY": (
         ("print_mfg_date", "Ngày sản xuất yêu cầu in trên bao bì", F.DATE),
         ("label_maker", "Đơn vị sản xuất trên nhãn", F.TEXT),
         ("processor_seller", "Đơn vị nơi gia công bán hàng", F.TEXT),
-        ("composition_company", "Công ty cấu thành", F.TEXT),
         ("invoice_company", "Công ty nhận hóa đơn từ nơi gia công", F.TEXT),
+        ("composition_company", "Công ty cấu thành", F.TEXT),
         ("invoice_line", "Dòng hóa đơn", F.TEXT),
         ("accepted_risk", "Rủi ro phải chấp nhận", F.TEXT),
     ) + _NOTE,
@@ -61,13 +61,13 @@ SYSTEM_FIELDS: dict[str, tuple[tuple, ...]] = {
         ("semi_color", "Màu bán thành phẩm", F.TEXT),
     ) + _COMPOSITION + _NOTE,
     #  Năm ô vật tư cho mẫu in gửi nơi gia công (plan điều 25); khóa do bộ điền mẫu in của Agent 3 đọc, không đổi tên.
-    "VTBB": _BOM_CODES + _COMPOSITION + (
+    "VTBB": _BOM_CODES + (
         ("pkg_bottle", "Chai, xô, can", F.TEXT),
         ("pkg_cap", "Nắp", F.TEXT),
         ("pkg_label", "Nhãn, túi", F.TEXT),
         ("pkg_ndt", "NDT", F.TEXT),
         ("pkg_carton", "Thùng", F.TEXT),
-    ) + _NOTE,
+    ) + _COMPOSITION + _NOTE,
     "GIA_VON": _NOTE,
     "SU_CO": (("related_incident", "Sự cố có liên quan", F.TEXT),) + _NOTE,
     "QLDL": (
@@ -76,6 +76,55 @@ SYSTEM_FIELDS: dict[str, tuple[tuple, ...]] = {
     ) + _NOTE,
     "QLSX": _NOTE,
 }
+
+#  Plan điều 66: nhóm hiển thị của ô (mã nhóm, tên nhóm) -> các ô (khóa, nhãn ngắn). Bản mẫu 2.1, mẫu BG. Nhãn ngắn rỗng thì màn
+#  chỉ hiện tên nhóm. Migration sxdh840 chép đúng bảng này cho dữ liệu đang có; đổi ở đây thì thêm migration mới.
+_G_NOTE = ("NOTE", "Ghi chú", (("note", ""),))
+_G_BOM = ("BOM", "Mã định mức", (("bom_code_internal", "Nội bộ"), ("bom_code_tax", "Thuế")))
+_G_COMPOSITION = ("COMPOSITION", "Cấu thành", (
+    ("comp_internal_own", "Bên mình"), ("comp_internal_customer", "Khách hàng"), ("comp_internal_processor", "NCC"),
+    ("comp_tax_own", "Bên mình"), ("comp_tax_processor", "NCC")))
+FIELD_GROUPS: dict[str, tuple[tuple, ...]] = {
+    "PHAP_LY": (
+        ("LABEL", "Trên nhãn", (("print_mfg_date", "Ngày sản xuất in trên bao bì"),
+                                ("label_maker", "Đơn vị sản xuất trên nhãn"))),
+        ("INVOICE", "Hóa đơn", (("processor_seller", "Đơn vị NCC bán hàng"), ("invoice_company", "Công ty nhận hóa đơn"),
+                                ("composition_company", "Công ty cấu thành"), ("invoice_line", "Dòng hóa đơn"))),
+        ("CONCLUSION", "Kết luận", (("accepted_risk", "Rủi ro phải chấp nhận"), ("note", "Ghi chú"))),
+    ),
+    "NVL": (_G_BOM, ("SEMI", "Bán thành phẩm", (("semi_mfg_date", "Ngày sản xuất"), ("formula", "Công thức"),
+                                                 ("semi_color", "Màu"))), _G_COMPOSITION, _G_NOTE),
+    "VTBB": (_G_BOM, ("PACKAGING", "Vật tư", (("pkg_bottle", "Chai, xô, can"), ("pkg_cap", "Nắp"), ("pkg_label", "Nhãn, túi"),
+                                              ("pkg_ndt", "NDT"), ("pkg_carton", "Thùng"))), _G_COMPOSITION, _G_NOTE),
+    "GIA_VON": (_G_NOTE,),
+    "SU_CO": (("INCIDENT", "Sự cố", (("related_incident", "Sự cố có liên quan"),)), _G_NOTE),
+    "QLDL": (("POLICY", "Chính sách", (("price_policy_code", "Mã số chính sách giá"),
+                                       ("processor_invoice", "Hóa đơn lấy từ NCC"))), _G_NOTE),
+    "QLSX": (_G_NOTE,),
+}
+#  Bảng cấu thành: ô -> (hàng, cột). Hàng Thuế không có ô Khách hàng.
+GRID_ROWS = (("internal", "Nội bộ"), ("tax", "Thuế"))
+GRID_COLS = (("own", "Bên mình"), ("customer", "Khách hàng"), ("processor", "NCC"))
+COMPOSITION_GRID: dict[str, tuple[str, str]] = {
+    "comp_internal_own": ("internal", "own"), "comp_internal_customer": ("internal", "customer"),
+    "comp_internal_processor": ("internal", "processor"), "comp_tax_own": ("tax", "own"),
+    "comp_tax_processor": ("tax", "processor"),
+}
+#  Nhóm hai ngày đủ (cột cố định của bảng ghi, không phải ô khai) đứng đầu khối Nguyên liệu, Vật tư bao bì.
+READY_GROUP = ("READY_DATES", "Ngày đủ")
+OTHER_GROUP = ("OTHER", "Khác")
+
+
+def field_layout(code: str) -> dict[str, dict]:
+    """Khóa ô -> {group_code, group_name, short_label, grid_row, grid_col, sort_order} của khối `code`."""
+    out, order = {}, 0
+    for group_code, group_name, items in FIELD_GROUPS.get(code, ()):
+        for key, short in items:
+            order += 1
+            row, col = COMPOSITION_GRID.get(key, ("", ""))
+            out[key] = {"group_code": group_code, "group_name": group_name, "short_label": short, "grid_row": row,
+                        "grid_col": col, "sort_order": order * 10}
+    return out
 
 
 #  Plan điều 61, L15: ô chữ có danh mục để chọn có gõ tìm (vẫn gõ tay được, giá trị vẫn là chữ). Theo `field_key` nên dữ liệu
@@ -103,14 +152,21 @@ def ensure_production_depts(db: Session) -> int:
             depts[code] = dept
             added += 1
     db.flush()
-    have = {(f.dept_id, f.field_key) for f in db.query(ProductionDeptField.dept_id, ProductionDeptField.field_key)}
+    have = {(f.dept_id, f.field_key): f for f in db.query(ProductionDeptField)}
     for code, fields in SYSTEM_FIELDS.items():
         dept = depts[code]
+        layout = field_layout(code)
         for order, (key, label, data_type) in enumerate(fields, start=1):
-            if (dept.id, key) in have:
+            place = layout.get(key, {"sort_order": order * 10})
+            current = have.get((dept.id, key))
+            if current is not None:
+                #  Điều 66: ô đã có mà chưa có nhóm thì điền nhóm (chỉ điền chỗ trống, không đè nhóm quản trị đã đặt).
+                if not current.group_code and "group_code" in place:
+                    for name, value in place.items():
+                        setattr(current, name, value)
                 continue
             db.add(ProductionDeptField(dept_id=dept.id, field_key=key, label=label, data_type=int(data_type),
-                                       options=None, sort_order=order * 10, is_active=True))
+                                       options=None, is_active=True, **place))
             added += 1
     db.flush()
     return added
