@@ -1,16 +1,20 @@
-import { Loader2, Save } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
+import { Loader2, Save, Send } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { toast } from 'sonner'
 
 import { useAuth } from '@/core/auth/use-auth'
 import { usePermission } from '@/core/authorization/use-permission'
 import { appRoutes } from '@/shared/constants/app-routes'
+import { queryKeys } from '@/shared/constants/query-keys'
 import { useUnsavedGuard } from '@/shared/hooks/use-unsaved-guard'
 import { Button } from '@/shared/ui/button'
 import { DetailPageHeader } from '@/shared/ui/detail-page-header'
 import { ErrorState } from '@/shared/ui/error-state'
 import { PageContainer } from '@/shared/ui/page-container'
 import { Skeleton } from '@/shared/ui/skeleton'
+import { submitProductionOrder } from '../api/production-order-api'
 import { MockDataBanner } from '../components/mock-data-banner'
 import { OrderDraftInfoCard } from '../components/order-draft-fields'
 import { OrderDraftLinesCard } from '../components/order-draft-lines-card'
@@ -18,6 +22,7 @@ import { PRODUCTION_ENTITY } from '../config/permission-keys'
 import { useOrderDraft } from '../hooks/use-order-draft'
 import { useOrderPrefill } from '../hooks/use-production-orders'
 import type { OrderPrefill } from '../types/production-order'
+import type { OrderLineDraft } from '../utils/order-line-draft'
 import { parseLineIds } from '../utils/parse-line-ids'
 
 /**
@@ -103,6 +108,9 @@ function OrderForm({
   const draft = useOrderDraft(null, prefill)
   const { attachForm } = draft
   const [savedId, setSavedId] = useState<number | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const busyRef = useRef(false)
+  const queryClient = useQueryClient()
 
   useUnsavedGuard(draft.dirty && savedId === null)
   //  Chuyển trang SAU khi chốt chặn đã thấy là lưu xong, kẻo lưu rồi còn bị hỏi rời trang.
@@ -110,14 +118,30 @@ function OrderForm({
     if (savedId !== null) navigate(appRoutes.production.orderDetail(savedId), { replace: true })
   }, [savedId, navigate])
 
-  const handleSave = async () => {
-    const saved = await draft.submitSave()
-    if (saved) setSavedId(saved.id)
+  const handleSave = async (thenSubmit: boolean) => {
+    if (busyRef.current) return
+    busyRef.current = true
+    try {
+      const saved = await draft.submitSave()
+      if (!saved) return
+      if (thenSubmit) {
+        setSubmitting(true)
+        //  Gửi duyệt hỏng thì đơn vẫn đã lưu: sang chi tiết để sửa và gửi lại, lỗi máy chủ đã được báo.
+        await submitProductionOrder(saved.id, saved.updated_at).then(
+          () => toast.success(`Đã gửi duyệt ${saved.code}`),
+          () => undefined,
+        )
+        await queryClient.invalidateQueries({ queryKey: queryKeys.productionOrder.all })
+      }
+      setSavedId(saved.id)
+    } finally {
+      busyRef.current = false
+    }
   }
 
   const backTo = appRoutes.production.ordersWaiting
-  const requestCodes = [...new Set((prefill?.lines ?? []).map((line) => line.request_code))]
-  const busy = draft.saving || savedId !== null
+  const requests = requestSources(draft.values.lines)
+  const busy = draft.saving || submitting || savedId !== null
 
   return (
     <PageContainer>
@@ -127,7 +151,22 @@ function OrderForm({
         title="Tạo Đơn hàng sản xuất mới"
         badges={
           <span className="text-xs text-muted-foreground">
-            {requestCodes.length > 0 ? `Từ yêu cầu ${requestCodes.join(', ')}` : 'Lập trực tiếp'}
+            {requests.length === 0
+              ? 'Lập trực tiếp'
+              : requests.map((source, index) => (
+                  <span key={source.code}>
+                    {index === 0 ? 'Từ yêu cầu ' : ', '}
+                    {source.id ? (
+                      //  Mở thẻ mới để không mất phần đang nhập.
+                      <Link className="text-primary hover:underline" to={appRoutes.production.requestDetail(source.id)} target="_blank">
+                        {source.code}
+                      </Link>
+                    ) : (
+                      source.code
+                    )}
+                    {source.about && ` (${source.about})`}
+                  </span>
+                ))}
           </span>
         }
         actions={[
@@ -140,10 +179,19 @@ function OrderForm({
             ),
           },
           {
+            key: 'submit',
+            node: (
+              <Button variant="outline" disabled={busy} onClick={() => void handleSave(true)}>
+                <Send className="size-4" />
+                Gửi duyệt
+              </Button>
+            ),
+          },
+          {
             key: 'save',
             primary: true,
             node: (
-              <Button disabled={busy} onClick={() => void handleSave()}>
+              <Button disabled={busy} onClick={() => void handleSave(false)}>
                 {busy ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
                 Lưu
               </Button>
@@ -168,4 +216,21 @@ function OrderForm({
       </div>
     </PageContainer>
   )
+}
+
+/** Các yêu cầu có dòng trong đơn, kèm thương hiệu và người lập khi máy chủ đã trả. */
+function requestSources(lines: OrderLineDraft[]): { code: string; id: number | null; about: string }[] {
+  const byCode = new Map(
+    lines
+      .filter((line) => line.request_code)
+      .map((line) => [
+        line.request_code,
+        {
+          code: line.request_code,
+          id: line.request_info?.request_id ?? null,
+          about: [line.request_info?.brand_name, line.request_info?.requester_name].filter(Boolean).join(', '),
+        },
+      ]),
+  )
+  return [...byCode.values()]
 }

@@ -1,5 +1,5 @@
 import { Columns3, MoveHorizontal } from 'lucide-react'
-import { useCallback, useMemo, useRef, type ReactNode } from 'react'
+import { Fragment, useCallback, useMemo, useRef, type ReactNode } from 'react'
 
 import { useHorizontalOverflow } from '@/shared/hooks/use-horizontal-overflow'
 import { Button } from '@/shared/ui/button'
@@ -94,6 +94,11 @@ export interface LinesTableProps<T> {
   defaultCompact?: boolean
   rowClassName?: (row: T, index: number) => string | undefined
   cellClassName?: (columnKey: string, row: T, index: number) => string | undefined
+  /**
+   * Dải chữ chạy hết bề ngang NGAY DƯỚI một dòng (bao-CR-810: phần Kinh doanh đã ghi ở yêu cầu, dưới dòng của đơn nháp).
+   * Trả rỗng thì dòng đó không có dải.
+   */
+  renderRowNote?: (row: T, index: number) => ReactNode
   /** Có thì bảng mọc thêm cột tick ở đầu — bao-CR-547. */
   selection?: LinesTableSelection<T>
   /**
@@ -138,6 +143,7 @@ export function LinesTable<T>({
   emptyMessage,
   defaultCompact,
   rowClassName,
+  renderRowNote,
   cellClassName,
   selection,
   getSortValue = readRowField,
@@ -435,9 +441,11 @@ export function LinesTable<T>({
               </TableRow>
             )}
 
-            {displayRows.map(({ row, index }) => (
+            {displayRows.map(({ row, index }) => {
+              const note = renderRowNote?.(row, index)
+              return (
+              <Fragment key={rowKey(row, index)}>
               <TableRow
-                key={rowKey(row, index)}
                 data-state={selection?.isSelected(row, index) ? 'selected' : undefined}
                 className={cn(ROW_BG, rowClassName?.(row, index))}
               >
@@ -496,7 +504,16 @@ export function LinesTable<T>({
                   </TableCell>
                 ))}
               </TableRow>
-            ))}
+              {note && (
+                <TableRow className="bg-muted/40 hover:bg-muted/40">
+                  <TableCell colSpan={visibleColumns.length + (selection ? 1 : 0)} className="px-2.5 py-1.5 text-xs whitespace-normal">
+                    {note}
+                  </TableCell>
+                </TableRow>
+              )}
+              </Fragment>
+              )
+            })}
           </TableBody>
         </Table>
       </div>

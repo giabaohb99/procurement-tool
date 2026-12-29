@@ -4,31 +4,35 @@ import { LinesTable } from '@/shared/data-table/lines-table'
 import type { LinesTableColumn } from '@/shared/data-table/types'
 import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/utils/cn'
+import { formatDate } from '@/shared/utils/format-date'
+import { formatMoney, formatUnitPrice } from '@/shared/utils/format-money'
+import { useOrderPayables } from '../hooks/use-production-orders'
 import type { OrderDetailLine } from '../types/production-order'
 import { formatQty } from '../utils/format-qty'
+import { packText } from '../utils/order-line-draft'
+import { LinePriceInput } from './line-price-input'
 import { ReceivedProgress } from './received-progress'
-import { RequestProductName } from './request-product-name'
 
-//  Bề rộng đủ để 13 cột nằm gọn ở khổ 1440 như bản mẫu 1.1; bảng chỉ xem nên không có nút sắp (đỡ chỗ tiêu đề).
+//  Cột theo plan điều 68 (bản mẫu 2.6, vOrd): số riêng từng cột, chỉ Đã nhận về kèm thanh.
 const BASE_COLUMNS: LinesTableColumn[] = [
-  { key: 'line_no', header: '#', width: 36, align: 'center' },
-  { key: 'product_code', header: 'Mã hàng', width: 100, hideable: false },
-  { key: 'product_name', header: 'Tên hàng', width: 140, wrap: true },
-  { key: 'category_name', header: 'Phân loại', width: 80, wrap: true, compactHidden: true },
-  { key: 'unit_name', header: 'ĐVT', width: 50, compactHidden: true },
-  { key: 'qty_ordered', header: 'SL đặt', width: 76, align: 'right' },
-  { key: 'qty_sample', header: 'Mẫu Lab', width: 70, align: 'right', compactHidden: true },
-  { key: 'qty_sent', header: 'Gửi NCC', width: 76, align: 'right' },
-  { key: 'qty_produced', header: 'Đã SX', width: 70, align: 'right' },
-  { key: 'qty_invoiced', header: 'Có hóa đơn', width: 84, align: 'right', compactHidden: true },
-  { key: 'qty_received', header: 'Tiến độ nhận', width: 104 },
-  { key: 'qty_remaining', header: 'Còn lại chưa SX', width: 108, align: 'right' },
+  { key: 'product', header: 'Sản phẩm', width: 200, minWidth: 140, wrap: true, hideable: false },
+  { key: 'qty_ordered', header: 'Số đặt', width: 130, align: 'right' },
+  { key: 'need_date', header: 'Yêu cầu sẵn kho', width: 120 },
+  { key: 'qty_produced', header: 'Đã SX', width: 80, align: 'right' },
+  { key: 'qty_invoiced', header: 'Có hóa đơn', width: 95, align: 'right' },
+  { key: 'qty_received', header: 'Đã nhận về', width: 125 },
+  { key: 'qty_remaining', header: 'Còn lại chưa SX', width: 125, align: 'right' },
+].map((column) => ({ ...column, sortable: false }) as LinesTableColumn)
+
+const PRICE_COLUMNS: LinesTableColumn[] = [
+  { key: 'unit_price', header: 'Đơn giá gia công', width: 125, align: 'right' },
+  { key: 'subtotal', header: 'Tạm tính', width: 115, align: 'right' },
 ].map((column) => ({ ...column, sortable: false }) as LinesTableColumn)
 
 const ACTION_COLUMN: LinesTableColumn = {
   key: 'actions',
   header: 'Hành động',
-  width: 60,
+  width: 64,
   align: 'center',
   hideable: false,
   sortable: false,
@@ -40,42 +44,75 @@ const PRODUCE_LABEL: Record<OrderDetailLine['produce_label'], { text: string; cl
   over: { text: 'SX vượt', className: 'text-amber-700 dark:text-amber-400' },
 }
 
-const NUMBER_KEYS = new Set(['qty_ordered', 'qty_sample', 'qty_sent', 'qty_produced', 'qty_invoiced'])
-
 interface OrderLinesTableProps {
+  orderId: number
   lines: OrderDetailLine[]
-  /** Mở popup dòng (M8); chưa truyền thì bảng không có cột Hành động. */
-  onOpenLine?: (line: OrderDetailLine) => void
+  onOpenLine: (line: OrderDetailLine) => void
   /** Popup dòng còn ô sửa được (số đặt, lần nhập): nút là cây viết. Chỉ xem thì là hình con mắt (plan điều 60). */
   canEditLine?: boolean
+  /** Có quyền xem đơn giá gia công: thêm hai cột Đơn giá, Tạm tính (plan điều 64). */
+  showPrice?: boolean
+  canEditPrice?: boolean
 }
 
-/** Thẻ 2 *Sản phẩm* của chi tiết đơn (M7): chỉ xem. Không có cột bảy bộ phận (thiết kế màn hình M7). */
-export function OrderLinesTable({ lines, onOpenLine, canEditLine = false }: OrderLinesTableProps) {
-  const columns = onOpenLine ? [...BASE_COLUMNS, ACTION_COLUMN] : BASE_COLUMNS
+/** Bảng *Sản phẩm* của đơn đã gửi duyệt: số để đọc nhanh; sửa số đặt và ghi lần nhập ở popup dòng. */
+export function OrderLinesTable({ orderId, lines, onOpenLine, canEditLine = false, showPrice = false, canEditPrice = false }: OrderLinesTableProps) {
+  const { data: payables } = useOrderPayables(orderId, showPrice)
+  const prices = new Map((payables?.lines ?? []).map((line) => [line.order_line_id, line.unit_price]))
+  const columns = [
+    ...BASE_COLUMNS.slice(0, 3),
+    ...(showPrice ? PRICE_COLUMNS : []),
+    ...BASE_COLUMNS.slice(3),
+    ACTION_COLUMN,
+  ]
 
   const renderCell = (key: string, line: OrderDetailLine) => {
-    if (NUMBER_KEYS.has(key)) {
-      return <span className="tabular-nums">{formatQty(line[key as keyof OrderDetailLine] as string)}</span>
-    }
     switch (key) {
-      case 'line_no':
-        return line.line_no
-      case 'product_code':
-        return <span className="font-semibold">{line.product_code}</span>
-      case 'product_name':
-        return <RequestProductName name={line.product_name} legalName={line.legal_name} />
-      case 'category_name':
-        return line.category_name
-      case 'unit_name':
-        return line.unit_name
+      case 'product':
+        return (
+          <>
+            <b>{line.product_code}</b>
+            <p className="text-xs text-muted-foreground">{[line.product_name, line.request_code].filter(Boolean).join(' · ')}</p>
+          </>
+        )
+      case 'qty_ordered':
+        return (
+          <div className="tabular-nums">
+            <b>
+              {formatQty(line.qty_ordered)} {line.unit_name.toLowerCase()}
+            </b>
+            <p className="text-xs text-muted-foreground">
+              {packText(Number(line.qty_ordered), line.pack_size)}
+              {Number(line.qty_sample) > 0 && `, mẫu ${formatQty(line.qty_sample)}`}
+            </p>
+          </div>
+        )
+      case 'need_date':
+        return line.need_date ? formatDate(line.need_date) : <span className="text-muted-foreground">Không có</span>
+      case 'unit_price': {
+        const price = prices.get(line.id) ?? null
+        //  Chưa đọc xong giá thì chưa vẽ ô gõ, kẻo ô trống bị hiểu là chưa có giá.
+        if (!payables) return null
+        if (canEditPrice) {
+          return <LinePriceInput orderId={orderId} lineId={line.id} label={`Đơn giá gia công ${line.product_code}`} price={price} />
+        }
+        return price == null ? <span className="text-muted-foreground">Chưa có</span> : formatUnitPrice(price)
+      }
+      case 'subtotal': {
+        const price = prices.get(line.id)
+        return price == null ? null : formatMoney(Number(price) * Number(line.qty_ordered))
+      }
+      case 'qty_produced':
+      case 'qty_invoiced':
+        return <span className="tabular-nums">{formatQty(line[key])}</span>
       case 'qty_received':
         return <ReceivedProgress received={line.qty_received} total={line.qty_ordered} />
       case 'qty_remaining': {
-        const label = PRODUCE_LABEL[line.produce_label]
+        const label = Number(line.qty_produced) > 0 ? PRODUCE_LABEL[line.produce_label] : null
         return (
           <div className="tabular-nums">
-            {formatQty(line.qty_remaining)}
+            {/*  Làm vượt thì còn lại là 0, không hiện số âm (điều 61, L13); nhãn SX vượt đã nói phần vượt. */}
+            {formatQty(Math.max(0, Number(line.qty_remaining)))}
             {label && <p className={cn('text-xs', label.className)}>{label.text}</p>}
           </div>
         )
@@ -90,10 +127,7 @@ export function OrderLinesTable({ lines, onOpenLine, canEditLine = false }: Orde
             className="size-8"
             title={title}
             aria-label={`${title} dòng ${line.line_no}`}
-            onClick={(event) => {
-              event.stopPropagation()
-              onOpenLine?.(line)
-            }}
+            onClick={() => onOpenLine(line)}
           >
             {canEditLine ? <Pencil className="size-4" /> : <Eye className="size-4" />}
           </Button>
@@ -108,10 +142,10 @@ export function OrderLinesTable({ lines, onOpenLine, canEditLine = false }: Orde
     <LinesTable
       columns={columns}
       rows={lines}
-      storageKey="production-order-detail-lines"
+      storageKey="production-order-detail-lines-v2"
       rowKey={(line) => line.id}
       renderCell={renderCell}
-      title={`Sản phẩm (${lines.length} dòng)`}
+      title={`Danh sách sản phẩm (${lines.length} dòng)`}
       emptyMessage="Đơn chưa có dòng nào."
     />
   )

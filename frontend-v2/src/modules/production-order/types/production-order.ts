@@ -110,6 +110,8 @@ export interface OrderPrefillLine {
   wish_processor_name: string
   /** Số chưa lên đơn của dòng yêu cầu, đã trừ mọi đơn (kể cả đơn đang sửa). */
   qty_remaining: string
+  need_date?: string | null
+  request_info?: OrderRequestInfo | null
 }
 
 export interface OrderPrefill {
@@ -127,6 +129,9 @@ export interface OrderSaveLineInput {
   product_id: number
   qty_ordered: string
   qty_sample: string
+  /** Máy chủ ghi đè cả hai theo gói gửi lên, thiếu là mất ghi chú dòng: màn luôn gửi. */
+  pack_size?: number
+  note?: string
 }
 
 export interface OrderSaveInput {
@@ -178,7 +183,34 @@ export interface OrderActions {
   can_create_order?: boolean
 }
 
-export interface OrderDetailLine {
+/** Phần Kinh doanh đã ghi ở dòng yêu cầu, bên Sản xuất chỉ xem (plan điều 66, 67). Máy chủ cũ chưa trả. */
+export interface OrderRequestInfo {
+  request_id: number
+  request_code: string
+  request_kind: number
+  request_kind_label: string
+  bdm_btp_code: string
+  other_material_note: string
+  customer_material_note: string
+  note: string
+  need_date: string | null
+  brand_name: string
+  requester_name: string
+}
+
+/** Bốn ô nhãn và vật tư bao bì ghi trên dòng đơn, tự đồng bộ sang yêu cầu (plan điều 59, 61). Máy chủ cũ chưa trả. */
+export interface OrderLineChecks {
+  label_approval: number
+  packaging_survey: number
+  label_plan_ref: string
+  semi_plan_ref: string
+}
+export type OrderLineCheckKey = keyof OrderLineChecks
+
+export interface OrderDetailLine extends Partial<OrderLineChecks> {
+  request_info?: OrderRequestInfo | null
+  /** Ô người xem sửa được trong bốn ô trên; rỗng là chỉ xem. */
+  can_set_checks?: OrderLineCheckKey[]
   id: number
   line_no: number
   product_id: number

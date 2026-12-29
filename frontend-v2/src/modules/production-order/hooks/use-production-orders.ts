@@ -21,6 +21,7 @@ import {
   saveDeptInfo,
   listOrderStatuses,
   listSplitTargets,
+  patchLineChecks,
   patchOrderDates,
   reopenProductionOrder,
   resetOrderStatusAuto,
@@ -46,6 +47,7 @@ import type {
   OrderApprovalBranch,
   OrderDatesPatch,
   OrderHeaderPatch,
+  OrderLineChecks,
   OrderMutationResult,
   OrderSaveInput,
   ProductionOrderListParams,
@@ -330,6 +332,23 @@ export function useOrderLine(id: number, lineId: number | null) {
   })
 }
 
+/** Đổi một trong bốn ô nhãn, vật tư bao bì: lưu ngay, yêu cầu đổi theo nên làm mới cả hai nhánh. */
+export function useLineChecks(orderId: number, lineId: number) {
+  const queryClient = useQueryClient()
+  const invalidate = useInvalidateWaiting()
+  return useMutation({
+    mutationFn: (patch: Partial<OrderLineChecks>) => patchLineChecks(orderId, lineId, patch),
+    onSuccess: (result) => {
+      toast.success('Đã lưu')
+      showWarnings(result?.warnings)
+      return Promise.all([invalidate(), queryClient.invalidateQueries({ queryKey: ['audit-logs', 'production_order'] })])
+    },
+    onError: (error) => {
+      if (error instanceof MockApiError) toast.error(extractErrorMessage(error))
+    },
+  })
+}
+
 /** Hộp xem trước In: chỉ đọc khi hộp mở. */
 export function useOrderPrintPreview(id: number, enabled: boolean) {
   return useQuery({
@@ -348,8 +367,9 @@ export function useReceivingList(id: number) {
 }
 
 /** Thẻ Công nợ nơi gia công; chỉ gọi khi thẻ mở và người xem có quyền đơn giá. */
-export function useOrderPayables(id: number) {
+export function useOrderPayables(id: number, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: queryKeys.productionOrder.card(id, 'payables'),
     queryFn: () => getOrderPayables(id),
   })

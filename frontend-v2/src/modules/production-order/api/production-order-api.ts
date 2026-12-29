@@ -14,6 +14,7 @@ import type {
   DeptRowInput,
   OrderApprovalBranch,
   OrderDatesPatch,
+  OrderLineChecks,
   OrderHeaderPatch,
   OrderLinePackage,
   OrderPrintPreview,
@@ -50,6 +51,7 @@ import {
   mockStatusAuto,
   mockOrderLog,
   mockPatchDates,
+  mockPatchLineChecks,
   mockPatchOrder,
   mockPrefill,
   mockSaveOrder,
@@ -400,4 +402,14 @@ async function mockRestore(requestLineId: number): Promise<void> {
   const line = findRequestLine(requestLineId)
   if (!line.skip) throw new MockApiError('Dòng này chưa bỏ phần còn lại')
   line.skip = null
+}
+
+/** Bốn ô nhãn và vật tư bao bì của dòng (plan điều 59, 61): gửi ô nào đổi ô đó. */
+export async function patchLineChecks(
+  orderId: number,
+  lineId: number,
+  patch: Partial<OrderLineChecks>,
+): Promise<{ warnings?: { code: string; message: string }[] }> {
+  if (isMock('order')) return mockPatchLineChecks(orderId, lineId, patch)
+  return apiPatch(`${BASE}/${orderId}/lines/${lineId}/checks`, patch)
 }

@@ -6,6 +6,7 @@ import type { LookupOption } from '../api/lookup-api'
 import type {
   OrderDetailLine,
   OrderPrefill,
+  OrderPrefillLine,
   OrderSaveResult,
   ProductionOrderDetail,
 } from '../types/production-order'
@@ -153,6 +154,11 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
     setLineErrors(({ [index]: _fixed, ...rest }) => rest)
   }
   const addLine = () => updateLines((now) => [...now, emptyFreeLine()])
+  /** Thêm các dòng yêu cầu đang chờ (plan điều 67); dòng trống chưa chọn mã thì bỏ, kẻo Lưu báo thiếu mã. */
+  const addRequestLines = (added: OrderPrefillLine[]) => {
+    updateLines((now) => [...now.filter((line) => line.product_id !== null), ...added.map(fromPrefillLine)])
+    setLineErrors({})
+  }
   //  Bỏ theo khóa dòng: hộp hỏi mở giữa chừng, lúc trả lời thì thứ tự dòng có thể đã khác.
   const removeLine = (key: string) => {
     updateLines((now) => now.filter((line) => line.key !== key))
@@ -235,8 +241,6 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
     orderDate,
     dirty: draft !== null,
     saving: save.isPending,
-    //  Đơn tự do: mọi dòng ĐÃ LƯU không trỏ dòng yêu cầu. Chỉ đơn tự do mới thêm dòng (A1 chốt).
-    free: order ? order.lines.every((line) => line.request_line_id == null) : prefill === null,
     //  Đơn đã từng gửi duyệt mà đổi nơi gia công hoặc công ty thì bảy bộ phận duyệt lại từ đầu (A1 chốt 11).
     approvalWillReset:
       order !== null &&
@@ -260,6 +264,7 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
     patch,
     changeLine,
     addLine,
+    addRequestLines,
     removeLine,
     duplicateLine,
     submitSave,

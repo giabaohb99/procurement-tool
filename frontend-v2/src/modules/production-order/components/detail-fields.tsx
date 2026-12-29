@@ -9,10 +9,24 @@ export function ValueOrEmpty({ children, emptyText = 'Chưa ghi' }: { children?:
 }
 
 /** Một nhóm ô có tiêu đề trong popup dòng. */
-export function FieldGroup({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
+export function FieldGroup({
+  title,
+  aside,
+  children,
+  className,
+}: {
+  title: string
+  /** Chữ nhỏ bên phải tiêu đề, ví dụ *Chỉ xem, sửa ở danh mục Sản phẩm*. */
+  aside?: ReactNode
+  children: ReactNode
+  className?: string
+}) {
   return (
     <section aria-label={title} className="space-y-2">
-      <h3 className="border-b pb-1 text-sm font-semibold">{title}</h3>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-b pb-1">
+        <h3 className="text-sm font-semibold">{title}</h3>
+        {aside && <span className="text-xs text-muted-foreground">{aside}</span>}
+      </div>
       <div className={cn('grid gap-x-4 gap-y-3 sm:grid-cols-2', className)}>{children}</div>
     </section>
   )
@@ -43,4 +57,9 @@ export function PlainField({
       </div>
     </div>
   )
+}
+
+/** Đơn đã gửi thì trang không còn nút Lưu; ô nào sửa được phải nói rõ là tự lưu khi rời ô (A1 chốt L30). */
+export function AutoSaveMark() {
+  return <span className="text-xs font-normal text-muted-foreground">Tự lưu</span>
 }

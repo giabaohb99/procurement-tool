@@ -12,6 +12,7 @@ import {
   toOrderLineInput,
   validateOrderLine,
 } from './order-line-draft'
+import { daysLeft, packText, pickProduct, typeBottles, typeCartons, typePackSize, wishMismatch } from './order-line-draft'
 import { parseLineIds } from './parse-line-ids'
 
 const prefillLine: OrderPrefillLine = {
@@ -63,14 +64,13 @@ describe('order-line-draft', () => {
     expect(fromPrefillLine({ ...prefillLine, qty_remaining: '-50.000' }).qty_ordered).toBe(0)
   })
 
-  it('nhắc vượt số theo tổng các dòng cùng một dòng yêu cầu, khác công ty, khác nơi đề xuất, mã trùng', () => {
+  it('nhắc vượt số theo tổng các dòng cùng một dòng yêu cầu, khác công ty, mã trùng', () => {
     const a = { ...fromPrefillLine(prefillLine), qty_ordered: 700 }
     const b = { ...fromPrefillLine(prefillLine), qty_ordered: 400 }
     const hints = orderLineHints(a, { companyId: 2, companyName: 'Công ty B', processorName: 'Nơi gia công 3', lines: [a, b] })
     expect(hints).toEqual([
       'Đặt 1.100, yêu cầu còn chờ 1.000',
       'Yêu cầu thuộc công ty khác Công ty B',
-      'Khác nơi Kinh doanh đề xuất (Nơi gia công 1)',
       'Mã này có ở hơn một dòng',
     ])
   })
@@ -118,6 +118,8 @@ describe('order-line-draft', () => {
       product_id: 1,
       qty_ordered: '1000',
       qty_sample: '0',
+      pack_size: 24,
+      note: '',
     })
     expect(toOrderLineInput({ ...fromPrefillLine(prefillLine), id: 9 }).id).toBe(9)
   })
@@ -142,5 +144,49 @@ describe('order-line-draft', () => {
   it('mã dòng trên đường dẫn: bỏ chữ lạ, số âm, mã trùng', () => {
     expect(parseLineIds('12, 13,abc,-1,0,12,')).toEqual([12, 13])
     expect(parseLineIds(null)).toEqual([])
+  })
+
+  it('ba ô số lượng tính qua lại, đổi quy cách giữ ô gõ sau cùng (điều 61, L11, L12)', () => {
+    const line = { ...emptyFreeLine(), product_id: 1, pack_size: 20 }
+    expect(typeCartons(line, 12)).toMatchObject({ qty_ordered: 240, qty_carton: 12 })
+    const bottles = typeBottles(line, 250)
+    expect(bottles).toMatchObject({ qty_ordered: 250, qty_carton: 12.5 })
+    expect(typePackSize(bottles, 25)).toMatchObject({ qty_ordered: 250, qty_carton: 10 })
+    expect(typePackSize(typeCartons(line, 12), 25)).toMatchObject({ qty_ordered: 300, qty_carton: 12 })
+  })
+
+  it('số chai gửi lên đúng số người dùng gõ, không nhân ngược từ số thùng đã làm tròn', () => {
+    const line = typeBottles({ ...emptyFreeLine(), product_id: 1, pack_size: 12 }, 1000)
+    expect(toOrderLineInput(line)).toMatchObject({ qty_ordered: '1000', pack_size: 12 })
+  })
+
+  it('chọn mã hàng: quy cách điền theo mã, số thùng đang có tính lại ra số chai', () => {
+    const line = typeCartons(emptyFreeLine(), 5)
+    const picked = pickProduct(line, {
+      id: 9, code: 'HH-Z', name: 'Hàng Z', legal_name: '', category_name: 'Thành phẩm', unit_name: 'Chai', pack_size: 24,
+    })
+    expect(picked).toMatchObject({ product_code: 'HH-Z', pack_size: 24, qty_carton: 5, qty_ordered: 120 })
+  })
+
+  it('thiếu quy cách thì báo tại ô quy cách', () => {
+    expect(validateOrderLine({ ...emptyFreeLine(), product_id: 1, qty_ordered: 5 })).toEqual({ pack_size: 'Nhập quy cách thùng' })
+  })
+
+  it('dòng đã lưu: ghi chú và quy cách đi kèm khi lưu, không bị mất', () => {
+    const detail = { id: 1, request_line_id: null, product_id: 1, qty_ordered: '40.000', qty_sample: '0', pack_size: 20, note: 'giao sáng', receipt_count: 0 } as OrderDetailLine
+    expect(toOrderLineInput(fromDetailLine(detail))).toMatchObject({ note: 'giao sáng', pack_size: 20, qty_ordered: '40' })
+  })
+
+  it('câu chữ phụ: thùng lẻ, còn mấy ngày, khác nơi đề xuất', () => {
+    expect(packText(240, 20)).toBe('12 thùng x 20')
+    expect(packText(250, 20)).toBe('12 thùng lẻ 10')
+    expect(packText(5, 0)).toBe('Chưa có quy cách')
+    expect(daysLeft('2026-12-31', '2026-12-29')).toEqual({ text: 'còn 2 ngày', late: false })
+    expect(daysLeft('2026-12-29', '2026-12-29')).toEqual({ text: 'hôm nay', late: false })
+    expect(daysLeft('2026-12-26', '2026-12-29')).toEqual({ text: 'đã quá 3 ngày', late: true })
+    expect(daysLeft(null, '2026-12-29')).toBeNull()
+    expect(wishMismatch({ wish_processor_name: 'A' }, 'B')).toBe(true)
+    expect(wishMismatch({ wish_processor_name: 'A' }, 'A')).toBe(false)
+    expect(wishMismatch({ wish_processor_name: '' }, 'B')).toBe(false)
   })
 })

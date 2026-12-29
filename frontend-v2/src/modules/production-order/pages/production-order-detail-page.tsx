@@ -149,9 +149,6 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
     draft.reset()
   }
 
-  const openDraftIndex = editable ? draft.values.lines.findIndex((line) => line.id !== null && line.id === openLineId) : -1
-  const openDraftLine = openDraftIndex >= 0 ? draft.values.lines[openDraftIndex] : null
-
   const run = async (action: () => Promise<unknown>) => {
     if (busyRef.current) return
     busyRef.current = true
@@ -333,7 +330,7 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
             />
           )}
           {editable ? (
-            <OrderDraftLinesCard draft={draft} onOpenLine={setOpenLineId} />
+            <OrderDraftLinesCard draft={draft} />
           ) : (
             <FormCard title="Sản phẩm" icon={Boxes}>
               {order.approval_state === APPROVAL_STATE.APPROVED && (
@@ -343,7 +340,10 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
                 </p>
               )}
               <OrderLinesTable
+                orderId={order.id}
                 lines={order.lines}
+                showPrice={canSeePrice}
+                canEditPrice={Boolean(actions.can_edit_price)}
                 onOpenLine={(line) => setOpenLineId(line.id)}
                 //  `can_edit_dates` = sửa được đơn và đơn chưa đóng, đúng điều kiện mở ô của popup dòng ở máy chủ.
                 canEditLine={Boolean(actions.can_edit_dates)}
@@ -380,18 +380,9 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
 
         <OrderPrintDialog orderId={order.id} orderCode={order.code} open={printing} onOpenChange={setPrinting} />
         <OrderLineDialog
-          orderId={order.id}
-          orderCode={order.code}
+          order={order}
           lineId={openLineId}
-          qtyDraft={
-            openDraftLine
-              ? {
-                  qty_ordered: openDraftLine.qty_ordered,
-                  qty_sample: openDraftLine.qty_sample,
-                  onChange: (patch) => draft.changeLine(openDraftIndex, { ...openDraftLine, ...patch, copied_qty: false }),
-                }
-              : undefined
-          }
+          onPatchDates={(value) => patchDates.mutateAsync(value)}
           onClose={() => setOpenLineId(null)}
         />
         <SplitOrderDialog

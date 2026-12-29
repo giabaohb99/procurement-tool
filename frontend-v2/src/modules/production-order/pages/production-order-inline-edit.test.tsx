@@ -245,10 +245,10 @@ describe('Sửa thẳng đơn nháp trên trang chi tiết (plan điều 60)', (
     await waitFor(() => expect(order(50).lines).toHaveLength(1))
   })
 
-  it('đơn tự do: Thêm SP, dòng chưa lưu thì nút chi tiết khóa', async () => {
+  it('thêm sản phẩm ngoài yêu cầu: dòng chưa lưu vẫn mở được chi tiết (điều 67)', async () => {
     openPage(routes.orderDetail(52))
-    fireEvent.click(await screen.findByRole('button', { name: /Thêm SP/ }))
-    expect(screen.getByRole('button', { name: /Lưu đơn rồi mới mở được chi tiết dòng/ })).toBeDisabled()
+    fireEvent.click(await screen.findByRole('button', { name: 'Thêm sản phẩm ngoài yêu cầu' }))
+    for (const button of screen.getAllByRole('button', { name: /^Chi tiết dòng/ })) expect(button).toBeEnabled()
     //  Dòng mới chưa lưu: bỏ luôn, không hỏi (L28).
     const count = screen.getAllByRole('button', { name: /^Bỏ dòng/ }).length
     fireEvent.click(screen.getByRole('button', { name: `Bỏ dòng ${count}` }))
@@ -317,43 +317,59 @@ describe('Hai người cùng sửa một đơn nháp (L25)', () => {
 
 describe('Popup dòng của đơn nháp', () => {
   const openLine = async (line: number) => {
-    fireEvent.click(await screen.findByRole('button', { name: new RegExp(`Chi tiết & nhập kho .* dòng ${line}`) }))
+    fireEvent.click(await screen.findByRole('button', { name: `Chi tiết dòng ${line}` }))
     const dialog = await screen.findByRole('dialog')
     await within(dialog).findByText(new RegExp(`^Dòng ${line}: `))
     return dialog
   }
+  const closed = () => waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
-  it('số đặt sửa trong popup đổi luôn ở bảng, chỉ lưu khi bấm Lưu của trang; số gõ dở ở bảng cũng hiện trong popup', async () => {
+  it('Ghi vào dòng chỉ đổi bản đang gõ ở bảng; bấm Lưu của trang mới gửi máy chủ, kèm ghi chú dòng', async () => {
     openPage(routes.orderDetail(50))
     type(await qtyBox(1), '111')
     const before = order(50).lines[0].qty_ordered
     const dialog = await openLine(1)
-    const input = within(dialog).getByRole('textbox', { name: 'SL đặt' })
+    const input = within(dialog).getByRole('textbox', { name: /^Số đặt/ })
     expect(input).toHaveValue('111')
     type(input, '222')
-    type(within(dialog).getByRole('textbox', { name: 'SL mẫu Lab' }), '3')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Đóng' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(screen.queryByRole('alertdialog')).toBeNull()
+    type(within(dialog).getByRole('textbox', { name: /^Mẫu Lab/ }), '3')
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Ghi chú của Sản xuất' }), { target: { value: 'in nhãn mới' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Ghi vào dòng' }))
+    await closed()
     expect(await qtyBox(1)).toHaveValue('222')
     expect(order(50).lines[0].qty_ordered).toBe(before)
 
     fireEvent.click(saveButton())
     await waitFor(() => expect(order(50).lines[0].qty_ordered).toBe(222))
-    expect(order(50).lines[0].qty_sample).toBe(3)
+    expect(order(50).lines[0]).toMatchObject({ qty_sample: 3, note: 'in nhãn mới' })
   })
 
-  it('bốn nhóm có tiêu đề; ô lấy từ danh mục là chữ thường, ô trống ghi Chưa ghi', async () => {
+  it('Đóng thì bỏ những gì vừa gõ trong hộp, mở lại thấy số của bảng', async () => {
+    openPage(routes.orderDetail(50))
+    type(await qtyBox(1), '111')
+    const dialog = await openLine(1)
+    type(within(dialog).getByRole('textbox', { name: /^Số đặt/ }), '999')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Đóng' }))
+    await closed()
+    expect(await qtyBox(1)).toHaveValue('111')
+    expect(within(await openLine(1)).getByRole('textbox', { name: /^Số đặt/ })).toHaveValue('111')
+  })
+
+  it('ô lấy từ danh mục là chữ thường, trống ghi Chưa ghi; dòng ngoài yêu cầu không có nhóm Kinh doanh ghi', async () => {
     openPage(routes.orderDetail(52))
     const dialog = await openLine(1)
-    for (const name of ['Số lượng đặt', 'Tiến độ', 'Từ yêu cầu của Kinh doanh', 'Lấy từ danh mục sản phẩm']) {
-      expect(within(dialog).getByRole('region', { name })).toBeInTheDocument()
-    }
-    const catalog = within(dialog).getByRole('region', { name: 'Lấy từ danh mục sản phẩm' })
+    const catalog = within(dialog).getByRole('region', { name: 'Từ danh mục sản phẩm' })
     expect(catalog.querySelector('.bg-locked, input')).toBeNull()
-    const source = within(dialog).getByRole('region', { name: 'Từ yêu cầu của Kinh doanh' })
-    expect(within(source).getByText('Không từ yêu cầu')).toBeInTheDocument()
-    expect(within(source).getAllByText('Chưa ghi').length).toBeGreaterThan(0)
+    expect(within(dialog).queryByRole('region', { name: 'Kinh doanh ghi ở yêu cầu' })).toBeNull()
+  })
+
+  it('lưu cả đơn mà không đụng ghi chú dòng thì ghi chú cũ còn nguyên', async () => {
+    order(50).lines[0].note = 'ghi chú có sẵn'
+    openPage(routes.orderDetail(50))
+    type(await qtyBox(1), '77')
+    fireEvent.click(saveButton())
+    await waitFor(() => expect(order(50).lines[0].qty_ordered).toBe(77))
+    expect(order(50).lines[0].note).toBe('ghi chú có sẵn')
   })
 })
 
