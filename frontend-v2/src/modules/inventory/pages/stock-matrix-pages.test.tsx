@@ -432,6 +432,28 @@ describe('Not-assigned notice from the server (scope_message)', () => {
 })
 
 describe('Stock lookup page (screen 8)', () => {
+  it('shows a sortable Nhập gần nhất column right after the total, with a dash when empty', async () => {
+    const user = userEvent.setup()
+    routeApi({
+      '/api/stock/lookup': {
+        sites: [],
+        total: 2,
+        items: [
+          { product_id: 7, product_code: 'CHA0012', product_name: 'Chai A', total_qty: 10, last_in_date: '2026-12-20' },
+          { product_id: 8, product_code: 'NAP0001', product_name: 'Nắp B', total_qty: 5, last_in_date: null },
+        ],
+      },
+    })
+    renderAt('/inventory/lookup', <StockLookupPage />, '/inventory/lookup')
+    await screen.findByText('20/12/2026')
+    const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent?.trim() ?? '')
+    const total = headers.findIndex((text) => text.startsWith('Kho tổng'))
+    expect(headers[total + 1]).toMatch(/^Nhập gần nhất/)
+    expect(within(screen.getByText('Nắp B').closest('tr')!).getByText('—')).toBeInTheDocument()
+    await user.click(within(screen.getByRole('columnheader', { name: /^Nhập gần nhất/ })).getByText('Nhập gần nhất'))
+    await waitFor(() => expect(lastParams('/api/stock/lookup')).toMatchObject({ sort_by: 'last_in_date', sort_dir: 'desc' }))
+  })
+
   it('sends the last receipt date range of the Tồn kho screen (plan 261229 0.3, 5.3)', async () => {
     renderAt('/inventory/lookup?last_in_from=2026-12-01&last_in_to=2026-12-29', <StockLookupPage />, '/inventory/lookup')
     await waitFor(() =>

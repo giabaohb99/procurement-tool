@@ -189,7 +189,12 @@ export async function mockLotDetail(id: number): Promise<LotDetail> {
       company: { id: lot.company_id, name: lot.company_id === 1 ? 'Công ty DEMO 1' : 'Công ty DEMO 2' },
       qty: site.qty,
       serial_count: lot.serial_count,
+      counted: true,
     }))
+  //  Lô 2 có thêm phần ở ngăn Chờ hủy: liệt kê nhưng không cộng vào tồn (mục 9 điểm 2).
+  if (lot.id === 2) {
+    balances.push({ ...balances[0], warehouse: { id: 59, name: 'Chờ hủy' }, condition: 2, condition_label: 'Lỗi', qty: 10, serial_count: 0, counted: false })
+  }
   return {
     id: lot.id,
     product_id: lot.product.id,
@@ -205,7 +210,7 @@ export async function mockLotDetail(id: number): Promise<LotDetail> {
     is_usable: lot.is_usable,
     note: null,
     first_doc_date: addDays(-60),
-    qty_total: balances.reduce((sum, row) => sum + row.qty, 0),
+    qty_total: balances.filter((row) => row.counted).reduce((sum, row) => sum + row.qty, 0),
     balances,
     can_edit: true,
   }

@@ -184,6 +184,8 @@ export interface LookupItemRow extends StockProductRef, StockLevelFields {
   value?: Num
   arriving_qty?: Num
   reorder_qty?: Num
+  /** Ngày vào mới nhất của mã và thương hiệu trên các dòng tồn người xem thấy (Agent 3, 3d19d3810); máy chủ cũ không trả. */
+  last_in_date?: string | null
 }
 
 /** Màn 8 cách xem *Mỗi mã, mỗi kho con một dòng* (có hàng giữ hộ). */

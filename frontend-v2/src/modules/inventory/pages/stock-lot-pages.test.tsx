@@ -165,7 +165,9 @@ describe('Trang một lô (plan 261229 mục 3.2, dữ liệu mẫu)', () => {
     expect(screen.queryByText('Số seri của lô')).not.toBeInTheDocument()
     expect(screen.getByText('nhật ký stock_lot 2')).toBeInTheDocument()
     const total = screen.getByText('Tổng').closest('tr')!
+    //  Dòng ngăn Chờ hủy liệt kê nhưng không cộng vào Tổng (mục 9 điểm 2).
     expect(within(total).getByText('200')).toBeInTheDocument()
+    expect(within(screen.getByText('không tính vào tồn').closest('tr')!).getByText('10')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'DEMO-NAP01' })).toHaveAttribute('href', '/inventory/items/DEMO-NAP01')
   })
 
