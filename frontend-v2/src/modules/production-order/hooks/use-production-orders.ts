@@ -142,26 +142,17 @@ export function useProductionOrder(id: number | null) {
 interface SaveOrderVariables {
   id: number | null
   input: OrderSaveInput
-  /** Hai ngày, hai ô chữ của đơn nháp: chỉ có khi đã đổi (plan điều 60, mọi ô của đơn nháp chung một nút Lưu). */
-  dates?: OrderDatesPatch
-  texts?: OrderHeaderPatch
 }
 
 /**
  * Lưu cả đơn. Báo thành công, cảnh báo vàng của máy chủ, và câu duyệt lại từ đầu ở đây để trang chỉ lo phần màn.
- * Ngày và ô chữ gửi TRƯỚC: gửi lại bao nhiêu lần cũng ra một kết quả, nên cả đơn bị từ chối thì sửa rồi bấm Lưu lại
- * là xong. Lỗi máy chủ đã có thông báo tự động ở `httpClient`; lỗi dữ liệu mẫu phải tự báo.
+ * Lỗi máy chủ đã có thông báo tự động ở `httpClient`; lỗi dữ liệu mẫu phải tự báo.
  */
 export function useSaveProductionOrder() {
   const queryClient = useQueryClient()
   const invalidate = useInvalidateWaiting()
   return useMutation({
-    mutationFn: async ({ id, input, dates, texts }: SaveOrderVariables) => {
-      if (id !== null && texts) await patchProductionOrder(id, texts)
-      const dated = id !== null && dates ? await patchOrderDates(id, dates) : null
-      const result = await saveProductionOrder(id, input)
-      return { ...result, warnings: [...(dated?.warnings ?? []), ...(result.warnings ?? [])] }
-    },
+    mutationFn: ({ id, input }: SaveOrderVariables) => saveProductionOrder(id, input),
     onSuccess: (result, { id }) => {
       toast.success(id === null ? `Đã tạo đơn ${result.code}` : `Đã lưu đơn ${result.code}`)
       showWarnings(result.warnings)

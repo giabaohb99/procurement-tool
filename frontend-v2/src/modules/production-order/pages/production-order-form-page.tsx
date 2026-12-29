@@ -1,4 +1,4 @@
-import { FileText, Loader2, Save } from 'lucide-react'
+import { Loader2, Save } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
@@ -9,14 +9,11 @@ import { useUnsavedGuard } from '@/shared/hooks/use-unsaved-guard'
 import { Button } from '@/shared/ui/button'
 import { DetailPageHeader } from '@/shared/ui/detail-page-header'
 import { ErrorState } from '@/shared/ui/error-state'
-import { FormCard } from '@/shared/ui/form-card'
 import { PageContainer } from '@/shared/ui/page-container'
 import { Skeleton } from '@/shared/ui/skeleton'
-import { formatDate } from '@/shared/utils/format-date'
 import { MockDataBanner } from '../components/mock-data-banner'
-import { OrderCompanyField, OrderNoteField, OrderProcessorField } from '../components/order-draft-fields'
+import { OrderDraftInfoCard } from '../components/order-draft-fields'
 import { OrderDraftLinesCard } from '../components/order-draft-lines-card'
-import { LockedInfoField } from '../components/request-info-card'
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
 import { useOrderDraft } from '../hooks/use-order-draft'
 import { useOrderPrefill } from '../hooks/use-production-orders'
@@ -119,6 +116,7 @@ function OrderForm({
   }
 
   const backTo = appRoutes.production.ordersWaiting
+  const requestCodes = [...new Set((prefill?.lines ?? []).map((line) => line.request_code))]
   const busy = draft.saving || savedId !== null
 
   return (
@@ -127,6 +125,11 @@ function OrderForm({
         backTo={backTo}
         backLabel="Về thẻ Chờ lên đơn"
         title="Tạo Đơn hàng sản xuất mới"
+        badges={
+          <span className="text-xs text-muted-foreground">
+            {requestCodes.length > 0 ? `Từ yêu cầu ${requestCodes.join(', ')}` : 'Lập trực tiếp'}
+          </span>
+        }
         actions={[
           {
             key: 'cancel',
@@ -156,16 +159,11 @@ function OrderForm({
         </p>
       )}
       <div ref={attachForm} className="space-y-4">
-        <FormCard title="Thông tin chung" icon={FileText}>
-          {/*  Hai cột, thứ tự ô như bản mẫu 1.1 (M6). */}
-          <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
-            <LockedInfoField label="Ngày đơn">{formatDate(draft.orderDate)}</LockedInfoField>
-            <OrderCompanyField draft={draft} hint={prefill ? 'Điền sẵn theo yêu cầu, sửa được.' : undefined} />
-            <OrderProcessorField draft={draft} />
-            <LockedInfoField label="Người phụ trách">{user?.full_name}</LockedInfoField>
-            <OrderNoteField draft={draft} />
-          </div>
-        </FormCard>
+        <OrderDraftInfoCard
+          draft={draft}
+          ownerName={user?.full_name ?? ''}
+          companyHint={prefill ? 'Điền sẵn theo yêu cầu, sửa được.' : undefined}
+        />
         <OrderDraftLinesCard draft={draft} />
       </div>
     </PageContainer>
