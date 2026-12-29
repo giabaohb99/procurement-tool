@@ -676,7 +676,7 @@ TREE["children"].extend([
 <li>Câu dưới biểu đồ tóm tắt, ví dụ <em>Nhập 1.200, xuất 950, tồn đầu 400, tồn cuối 650 cái.</em></li>
 <li>Rê chuột lên một cột: khoảng ngày, nhập, xuất, tồn cuối, số phiếu.</li>
 <li><strong>Bấm một cột</strong> để mở Sổ giao dịch lọc sẵn mã này, khoảng ngày của cột và kho đang xem: thấy từng phiếu.</li>
-<li>Chỉ tính hàng của mình (không tính hàng giữ hộ). Chuyển giữa các ngăn của cùng một kho không tính là nhập hay xuất. Phiếu hủy trừ ngược vào nhập hoặc xuất của phiếu gốc.</li>
+<li>Không tính hàng ở ngăn Chờ hủy, Giữ hộ, như ô tồn đầu trang. Chuyển giữa các ngăn của cùng một kho không tính là nhập hay xuất. Phiếu hủy trừ ngược vào nhập hoặc xuất của phiếu gốc.</li>
 </ul>
 <p>Mã không vào ra trong khoảng đã chọn thì thẻ ghi <em>Mã này không vào ra trong khoảng đã chọn; tồn giữ ở …</em>.</p>
 
@@ -685,7 +685,7 @@ TREE["children"].extend([
 <li><strong>Số lượng ở … và các ngăn riêng</strong>: số theo ngăn và theo công ty, cột <strong>Vào gần nhất</strong>. Xem Kho tổng thì mỗi kho một dòng, bấm tên kho để xem riêng kho đó.</li>
 <li><strong>Các lô của mã này</strong>: mỗi lô ở mỗi kho một dòng, ghi số lô, nơi làm ra, hạn dùng, kho, tồn. Đầu thẻ ghi số lô còn hàng, ví dụ <em>2 lô còn hàng</em>. Dòng <strong>Chưa ghi lô</strong> là phần tồn không gắn lô nào, nên dòng <strong>Tổng</strong> luôn bằng tồn của mã: lô L01 còn 300, lô L02 còn 100, chưa ghi lô 50 thì tổng 450. Bấm một dòng để mở trang của lô. Mã chưa có lô thì ghi <em>Mã này chưa ghi lô nào.</em></li>
 <li><strong>Tiền trong kỳ</strong> (người xem được giá): giá trị đầu kỳ, nhập vào, xuất ra, điều chỉnh giá trị, giá trị cuối kỳ. Phiếu đã hủy được trừ khỏi đúng dòng của nó: nhập 475.000 đ rồi hủy trong cùng kỳ thì <em>Nhập vào</em> không còn 475.000 đ đó. Hủy phiếu nhập của kỳ trước thì <em>Nhập vào</em> có thể ghi số âm. Hủy phiếu nhập lấy hàng ra theo giá bình quân lúc hủy, nên khi các lần nhập khác giá thì <em>Nhập vào</em> còn lại phần chênh: nhập 50 cái giá 16 đ, lúc hủy giá bình quân là 12 đ thì <em>Nhập vào</em> còn 200 đ. Người chỉ được xem một kho thì hàng chuyển sang kho khác tính vào <em>Xuất ra</em>.</li>
-<li><strong>Phiếu kho của mã này</strong>: ngày, số phiếu, lý do, nhập, xuất, tồn sau, phiếu mới nhất ở trên. Ô ngày ngay trên bảng chọn kỳ cần xem, để trống là từ đầu tháng tới hôm nay. Dòng <strong>Tồn đầu kỳ</strong> nằm cuối trang cuối.</li>
+<li><strong>Phiếu kho của mã này</strong>: ngày, số phiếu, lý do, nhập, xuất, tồn sau, phiếu mới nhất ở trên. Ô ngày ngay trên bảng chọn kỳ cần xem, để trống là từ đầu tháng tới hôm nay. Dòng <strong>Tồn đầu kỳ</strong> nằm cuối trang cuối. <strong>Tồn sau</strong> không gồm hàng ở ngăn Chờ hủy, Giữ hộ, nên dòng mới nhất bằng ô tồn đầu trang. Phiếu ở hai ngăn đó vẫn hiện, ghi <em>không tính vào tồn</em> và không làm đổi Tồn sau: đang có 50, chuyển 5 sang Chờ hủy thì dòng ở ngăn Dùng được ghi xuất 5, dòng ở ngăn Chờ hủy ghi nhập 5 chữ xám, Tồn sau là 45.</li>
 <li><strong>Đơn mua hàng có mã này</strong> (người có quyền xem ĐMH): đặt, đã nhận, còn về, phiếu nhập kho. Đơn đã đóng có nhãn <em>Hoàn thành</em>, <em>Tạm ngưng</em> hoặc <em>Hủy đơn</em> và <strong>Còn về</strong> là 0. Xem tại một kho thì <strong>Còn về</strong> chỉ tính phần giao về kho đó; đơn giao nhiều kho có dòng nhỏ như <em>40 về kho khác</em>. Hàng nhận trước khi kho dùng sổ kho thì ghi <em>đã nhận, chưa có phiếu kho</em>.</li>
 </ul>
 {figure("lo-cua-ma-va-phieu.webp", "Chi tiết mã LHDEMO04: thẻ Các lô của mã này có dòng Chưa ghi lô 7 và Tổng 89; bảng Phiếu kho 10 dòng một trang, ô ngày ngay trên bảng")}
@@ -1358,7 +1358,7 @@ TREE["children"].extend([
 <tr><td><strong>Thông tin lô</strong></td><td>Số lô, mã hàng, nơi làm ra, ngày sản xuất, hạn dùng, số CAS, dùng được, ghi chú Lab, ghi chú</td></tr>
 <tr><td><strong>Đang ở đâu</strong></td><td>Từng kho, ngăn, tình trạng hàng, thương hiệu, công ty và số tồn; dòng Tổng ở cuối. Dòng ngăn Chờ hủy, Giữ hộ ghi <em>không tính vào tồn</em>, không cộng vào Tổng</td></tr>
 <tr><td><strong>Số seri của lô</strong></td><td>Chỉ hiện khi lô có số seri; bấm một dòng để xem lịch sử của số đó</td></tr>
-<tr><td><strong>Phiếu kho của lô</strong></td><td>Các phiếu đã nhập, xuất lô này, mới nhất ở trên, kèm <strong>Tồn sau của lô</strong>. Chuyển giữa hai kho thì phiếu hiện hai dòng. Lọc được theo ngày phiếu. Lô có hàng ở hai ngăn trên thì dưới bảng ghi <em>Tồn sau gồm cả hàng Chờ hủy, Giữ hộ.</em>, nên số có thể lớn hơn Tổng ở thẻ trên</td></tr>
+<tr><td><strong>Phiếu kho của lô</strong></td><td>Các phiếu đã nhập, xuất lô này, mới nhất ở trên, kèm <strong>Tồn sau của lô</strong>. Chuyển giữa hai kho thì phiếu hiện hai dòng. Lọc được theo ngày phiếu. Phiếu ở ngăn Chờ hủy, Giữ hộ cũng ghi <em>không tính vào tồn</em> và không làm đổi Tồn sau, nên dòng mới nhất bằng Tổng ở thẻ trên</td></tr>
 <tr><td><strong>Lịch sử thao tác</strong></td><td>Ai sửa gì ở lô, lúc nào</td></tr>
 </tbody>
 </table>

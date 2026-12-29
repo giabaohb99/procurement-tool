@@ -117,6 +117,7 @@ import {
   lineFromDoc,
   mapPreviewByLine,
   parseDocType,
+  relotForSupplier,
   reversalLabel,
   todayIso,
   withoutSerials,
@@ -368,6 +369,9 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
 
   const patchHeader = (patch: Partial<StockDocHeaderDraft>) => {
     setHeader((current) => ({ ...current, ...patch }))
+    if (patch.partner_id !== undefined && patch.partner_id !== header.partner_id) {
+      setLines((current) => relotForSupplier(current, docType))
+    }
     setDirty(true)
   }
   const changeLines = (next: StockDocLineDraft[]) => {
@@ -1462,7 +1466,8 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
           onAdd={(headerPatch, line) => {
             patchHeader(headerPatch)
             //  Bỏ dòng trống còn chờ chọn mã (dòng mặc định của phiếu mới) để dòng theo ĐMH không nằm sau một dòng trống.
-            changeLines([...lines.filter((item) => item.id || item.product_id), line])
+            //  Đọc dòng hiện tại (không phải `lines` của lượt vẽ này): đổi nhà cung cấp ở trên có thể vừa sửa ô Lô của các dòng.
+            setLines((current) => [...current.filter((item) => item.id || item.product_id), line])
           }}
         />
       )}

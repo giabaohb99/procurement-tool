@@ -251,6 +251,8 @@ export interface StockItemMove {
   in_value?: Num
   out_value?: Num
   balance_value?: Num
+  /** `false`: dòng ở ngăn Chờ hủy hoặc Giữ hộ, không làm đổi Tồn sau. Máy chủ cũ: vắng, coi là có tính. */
+  counted?: boolean
   /** Chuyển nội bộ (giữa hai kho con, sang Đang vận chuyển): không đổi tồn / giá trị của phạm vi đang xem. */
   internal?: boolean
   source_label?: string | null

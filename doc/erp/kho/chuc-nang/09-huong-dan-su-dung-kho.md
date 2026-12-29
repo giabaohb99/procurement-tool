@@ -615,7 +615,7 @@ Hai biểu đồ xếp dọc, cùng trục thời gian: trên là **Tồn cuối
 - Câu dưới biểu đồ tóm tắt, ví dụ *Nhập 1.200, xuất 950, tồn đầu 400, tồn cuối 650 cái.*
 - Rê chuột lên một cột: khoảng ngày, nhập, xuất, tồn cuối, số phiếu.
 - **Bấm một cột** để mở Sổ giao dịch lọc sẵn mã này, khoảng ngày của cột và kho đang xem: thấy từng phiếu.
-- Chỉ tính hàng của mình (không tính hàng giữ hộ). Chuyển giữa các ngăn của cùng một kho không tính là nhập hay xuất. Phiếu hủy trừ ngược vào nhập hoặc xuất của phiếu gốc.
+- Không tính hàng ở ngăn Chờ hủy, Giữ hộ, như ô tồn đầu trang. Chuyển giữa các ngăn của cùng một kho không tính là nhập hay xuất. Phiếu hủy trừ ngược vào nhập hoặc xuất của phiếu gốc.
 
 Mã không vào ra trong khoảng đã chọn thì thẻ ghi *Mã này không vào ra trong khoảng đã chọn; tồn giữ ở …*.
 
@@ -624,7 +624,7 @@ Mã không vào ra trong khoảng đã chọn thì thẻ ghi *Mã này không v�
 - **Số lượng ở … và các ngăn riêng**: số theo ngăn và theo công ty, cột **Vào gần nhất**. Xem Kho tổng thì mỗi kho một dòng, bấm tên kho để xem riêng kho đó.
 - **Các lô của mã này**: mỗi lô ở mỗi kho một dòng, ghi số lô, nơi làm ra, hạn dùng, kho, tồn. Đầu thẻ ghi số lô còn hàng, ví dụ *2 lô còn hàng*. Dòng **Chưa ghi lô** là phần tồn không gắn lô nào, nên dòng **Tổng** luôn bằng tồn của mã: lô L01 còn 300, lô L02 còn 100, chưa ghi lô 50 thì tổng 450. Bấm một dòng để mở trang của lô. Mã chưa có lô thì ghi *Mã này chưa ghi lô nào.*
 - **Tiền trong kỳ** (người xem được giá): giá trị đầu kỳ, nhập vào, xuất ra, điều chỉnh giá trị, giá trị cuối kỳ. Phiếu đã hủy được trừ khỏi đúng dòng của nó: nhập 475.000 đ rồi hủy trong cùng kỳ thì *Nhập vào* không còn 475.000 đ đó. Hủy phiếu nhập của kỳ trước thì *Nhập vào* có thể ghi số âm. Hủy phiếu nhập lấy hàng ra theo giá bình quân lúc hủy, nên khi các lần nhập khác giá thì *Nhập vào* còn lại phần chênh: nhập 50 cái giá 16 đ, lúc hủy giá bình quân là 12 đ thì *Nhập vào* còn 200 đ. Người chỉ được xem một kho thì hàng chuyển sang kho khác tính vào *Xuất ra*.
-- **Phiếu kho của mã này**: ngày, số phiếu, lý do, nhập, xuất, tồn sau, phiếu mới nhất ở trên. Ô ngày ngay trên bảng chọn kỳ cần xem, để trống là từ đầu tháng tới hôm nay. Dòng **Tồn đầu kỳ** nằm cuối trang cuối.
+- **Phiếu kho của mã này**: ngày, số phiếu, lý do, nhập, xuất, tồn sau, phiếu mới nhất ở trên. Ô ngày ngay trên bảng chọn kỳ cần xem, để trống là từ đầu tháng tới hôm nay. Dòng **Tồn đầu kỳ** nằm cuối trang cuối. **Tồn sau** không gồm hàng ở ngăn Chờ hủy, Giữ hộ, nên dòng mới nhất bằng ô tồn đầu trang. Phiếu ở hai ngăn đó vẫn hiện, ghi *không tính vào tồn* và không làm đổi Tồn sau: đang có 50, chuyển 5 sang Chờ hủy thì dòng ở ngăn Dùng được ghi xuất 5, dòng ở ngăn Chờ hủy ghi nhập 5 chữ xám, Tồn sau là 45.
 - **Đơn mua hàng có mã này** (người có quyền xem ĐMH): đặt, đã nhận, còn về, phiếu nhập kho. Đơn đã đóng có nhãn *Hoàn thành*, *Tạm ngưng* hoặc *Hủy đơn* và **Còn về** là 0. Xem tại một kho thì **Còn về** chỉ tính phần giao về kho đó; đơn giao nhiều kho có dòng nhỏ như *40 về kho khác*. Hàng nhận trước khi kho dùng sổ kho thì ghi *đã nhận, chưa có phiếu kho*.
 
 ![Chi tiết mã LHDEMO04: thẻ Các lô của mã này có dòng Chưa ghi lô 7 và Tổng 89; bảng Phiếu kho 10 dòng một trang, ô ngày ngay trên bảng](../du-lieu/261229-lo-hang/lo-cua-ma-va-phieu.png)
@@ -1349,7 +1349,7 @@ Bấm một dòng ở màn Lô hàng, hoặc ở thẻ Các lô của mã này t
 | **Thông tin lô** | Số lô, mã hàng, nơi làm ra, ngày sản xuất, hạn dùng, số CAS, dùng được, ghi chú Lab, ghi chú |
 | **Đang ở đâu** | Từng kho, ngăn, tình trạng hàng, thương hiệu, công ty và số tồn; dòng Tổng ở cuối. Dòng ngăn Chờ hủy, Giữ hộ ghi *không tính vào tồn*, không cộng vào Tổng |
 | **Số seri của lô** | Chỉ hiện khi lô có số seri; bấm một dòng để xem lịch sử của số đó |
-| **Phiếu kho của lô** | Các phiếu đã nhập, xuất lô này, mới nhất ở trên, kèm **Tồn sau của lô**. Chuyển giữa hai kho thì phiếu hiện hai dòng. Lọc được theo ngày phiếu. Lô có hàng ở hai ngăn trên thì dưới bảng ghi *Tồn sau gồm cả hàng Chờ hủy, Giữ hộ.*, nên số có thể lớn hơn Tổng ở thẻ trên |
+| **Phiếu kho của lô** | Các phiếu đã nhập, xuất lô này, mới nhất ở trên, kèm **Tồn sau của lô**. Chuyển giữa hai kho thì phiếu hiện hai dòng. Lọc được theo ngày phiếu. Phiếu ở ngăn Chờ hủy, Giữ hộ cũng ghi *không tính vào tồn* và không làm đổi Tồn sau, nên dòng mới nhất bằng Tổng ở thẻ trên |
 | **Lịch sử thao tác** | Ai sửa gì ở lô, lúc nào |
 
 ![Trang lô LHD-CO-HUY: thẻ Đang ở đâu có 45 ở ngăn Dùng được và 5 ở ngăn Chờ hủy ghi không tính vào tồn, dòng Tổng 45](../du-lieu/261229-lo-hang/lo-trang-mot-lo.png)
