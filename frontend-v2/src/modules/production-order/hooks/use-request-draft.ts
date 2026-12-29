@@ -147,12 +147,21 @@ export function useRequestDraft(request: ProductionRequestDetail | null, editabl
       return next
     })
 
+  /**
+   * Cuộn tới câu lỗi ĐẦU TIÊN theo thứ tự trên trang, gồm cả ô đầu phiếu (Công ty, Thương hiệu): trước đây chỉ tìm lỗi
+   * dòng nên thiếu cả thương hiệu lẫn quy cách thì trang cuộn xuống dòng, ô Thương hiệu báo đỏ nằm ngoài màn (Agent 6 rà).
+   */
+  const scrollToFirstError = () =>
+    //  Đợi các câu lỗi vẽ ra rồi mới cuộn.
+    setTimeout(() =>
+      form
+        ?.querySelector('[data-field-error], [data-line-error]')
+        ?.scrollIntoView?.({ block: 'center' }),
+    )
+
   const showLineErrors = (errors: Record<number, RequestLineErrors>) => {
     setLineErrors(errors)
-    //  Đợi các câu lỗi vẽ ra rồi mới cuộn tới câu đầu tiên.
-    setTimeout(() =>
-      form?.querySelector('[data-line-error]')?.scrollIntoView?.({ block: 'center' }),
-    )
+    scrollToFirstError()
   }
 
   /**
@@ -171,6 +180,7 @@ export function useRequestDraft(request: ProductionRequestDetail | null, editabl
     setChecked(submit ? 'submit' : 'draft')
     if (hasLineErrors) showLineErrors(errors)
     if (!companyId || (submit && !values.brandId) || hasLineErrors) {
+      scrollToFirstError()
       toast.error('Còn ô bắt buộc chưa điền đúng, xem các ô báo đỏ')
       return null
     }

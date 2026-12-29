@@ -9,6 +9,7 @@ import { formatQuantity } from '@/shared/utils/format-money'
 import type { ProductionRequestLine } from '../types/production-request'
 import { dueNote } from '../utils/due-note'
 import { boxText, expectedCountText } from '../utils/request-line-draft'
+import { ValueOrEmpty } from './detail-fields'
 import { progressPercent, ProgressTiles } from './progress-bars'
 import { ReceivedProgress } from './received-progress'
 
@@ -86,6 +87,9 @@ export function RequestLinesTable({ lines, approved, onOpenLine }: RequestLinesT
             </p>
           </div>
         )
+      case 'wish_processor_name':
+        //  Điều 60: ô trống khi chỉ xem ghi Chưa ghi, không để trắng.
+        return <ValueOrEmpty>{line.wish_processor_name}</ValueOrEmpty>
       case 'need_date':
         //  Yêu cầu nhân bản để trống ngày này (plan điều 58): phải hiện rõ là còn thiếu, không để ô trắng.
         return line.need_date ? (

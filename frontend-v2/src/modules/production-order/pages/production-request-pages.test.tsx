@@ -603,6 +603,34 @@ describe('đầu trang gọn, dải khóa, Rút lại và Trả lại để sử
     }
   })
 
+  it('Agent 6 rà: Còn chờ lên đơn đếm số dòng; Dự kiến có hàng muộn nhất kèm sớm / muộn; ngày sớm nhất theo dòng đang gõ', async () => {
+    openPage(routes.requestDetail(12))
+    const card = (await screen.findByText('Thông tin chung')).closest<HTMLElement>(
+      '[data-slot="card"]',
+    )!
+    const valueOf = (label: string) =>
+      within(card).getByText(label).nextElementSibling?.textContent ?? ''
+    expect(valueOf('Còn chờ lên đơn')).toMatch(/^\d+ dòng$/)
+    expect(valueOf('Dự kiến có hàng muộn nhất')).toMatch(
+      /^(Chưa có|\d{2}\/\d{2}\/\d{4}( ?(sớm|muộn) \d+ ngày| ?đúng hẹn)?)$/,
+    )
+    cleanup()
+
+    const { user } = openPage(routes.requestDetail(24))
+    const draftCard = (await screen.findByText('Thông tin chung')).closest<HTMLElement>(
+      '[data-slot="card"]',
+    )!
+    const date = screen.getByRole('textbox', { name: 'Ngày yêu cầu sẵn kho dòng 1' })
+    await user.clear(date)
+    await user.type(date, '02/01/2027')
+    await user.tab()
+    await waitFor(() =>
+      expect(
+        within(draftCard).getByText('Yêu cầu sẵn kho sớm nhất').nextElementSibling,
+      ).toHaveTextContent('02/01/2027'),
+    )
+  })
+
   it('điều 72: trang tạo cũng đủ trường, chưa có thì ghi Chưa có', async () => {
     openPage(routes.requestNew)
     const card = (await screen.findByText('Thông tin chung')).closest<HTMLElement>(
@@ -768,11 +796,8 @@ describe('bảng sản phẩm và popup dòng khi chỉ xem (plan điều 62, 68
       /^0 /,
     )
     expect(within(progress).getAllByText(/· \d+%$/, { selector: 'span' })).toHaveLength(3)
-    expect(
-      within(dialog).getByText(
-        'Yêu cầu đã gửi duyệt nên khóa, muốn sửa thì nhờ Trưởng phòng trả lại.',
-      ),
-    ).toBeInTheDocument()
+    //  Agent 6 rà: câu cố định "nhờ Trưởng phòng trả lại" sai lúc chờ duyệt và lúc đã lên đơn, đã bỏ; dải khóa đầu trang nói thay.
+    expect(within(dialog).queryByText(/nhờ Trưởng phòng trả lại/)).not.toBeInTheDocument()
   })
 
   it('hợp đồng 0.9: nhóm Theo từng đơn đọc orders[] trên dòng, không gọi thêm', async () => {
