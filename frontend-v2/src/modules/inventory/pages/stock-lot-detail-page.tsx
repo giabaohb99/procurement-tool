@@ -5,7 +5,7 @@ import { Link, useParams } from 'react-router-dom'
 import { usePermission } from '@/core/authorization/use-permission'
 import { AuditTimeline } from '@/shared/audit'
 import { appRoutes } from '@/shared/constants/app-routes'
-import { DataTable, type DataTableColumn } from '@/shared/data-table'
+import { COMPACT_PAGE_SIZE, COMPACT_PAGINATION, DataTable, type DataTableColumn } from '@/shared/data-table'
 import { Button } from '@/shared/ui/button'
 import { DetailPageHeader } from '@/shared/ui/detail-page-header'
 import { ErrorState } from '@/shared/ui/error-state'
@@ -25,9 +25,6 @@ import { useStockSerials } from '../hooks/use-stock-serials'
 import type { LotBalance, LotDetail, LotMove } from '../types/stock-lot-list'
 import type { StockSerialRow } from '../types/stock-serial'
 import { daysUntil } from '../utils/lot-expiry'
-
-/** Bảng dài ở trang lô mặc định 10 dòng một trang (plan 261229 mục 5). */
-const DETAIL_PAGE_SIZE = 10
 
 const httpStatus = (error: unknown) => (error as { response?: { status?: number } } | null)?.response?.status
 
@@ -90,7 +87,7 @@ export function StockLotDetailPage() {
         <LotInfoCard lot={lot} />
         <LotBalancesCard lot={lot} />
         {lot.balances.some((row) => row.serial_count > 0) && <LotSerialsCard lot={lot} />}
-        <LotMovesCard lotId={lot.id} unit={lot.unit_name ?? ''} />
+        <LotMovesCard lotId={lot.id} />
         <AuditTimeline entity="stock_lot" entityId={lot.id} showMessage dense />
       </div>
       <StockLotDialog lotId={editing ? lot.id : null} onClose={() => setEditing(false)} showPageLink={false} />
@@ -157,7 +154,6 @@ function LotInfoCard({ lot }: { lot: LotDetail }) {
 type BalanceRow = { kind: 'row'; index: number; row: LotBalance } | { kind: 'total'; qty: number; serials: number }
 
 function LotBalancesCard({ lot }: { lot: LotDetail }) {
-  const unit = lot.unit_name ?? ''
   const rows = useMemo<BalanceRow[]>(() => {
     const out: BalanceRow[] = lot.balances.map((row, index) => ({ kind: 'row', index, row }))
     if (lot.balances.length > 0) {
@@ -166,22 +162,24 @@ function LotBalancesCard({ lot }: { lot: LotDetail }) {
     return out
   }, [lot])
   const columns: DataTableColumn<BalanceRow>[] = [
-    { key: 'site', header: 'Kho', width: 170, wrap: true, cell: (r) => (r.kind === 'total' ? 'Tổng' : r.row.site) },
-    { key: 'warehouse', header: 'Ngăn', width: 200, wrap: true, cell: (r) => (r.kind === 'row' ? r.row.warehouse : '') },
+    {
+      key: 'site',
+      header: 'Kho',
+      width: 170,
+      wrap: true,
+      cell: (r) => (r.kind === 'total' ? 'Tổng' : (r.row.site?.name ?? r.row.warehouse.name)),
+    },
+    { key: 'warehouse', header: 'Ngăn', width: 200, wrap: true, cell: (r) => (r.kind === 'row' ? r.row.warehouse.name : '') },
     { key: 'condition', header: 'Tình trạng hàng', width: 130, cell: (r) => (r.kind === 'row' ? r.row.condition_label : '') },
-    { key: 'brand', header: 'Thương hiệu', width: 120, cell: (r) => (r.kind === 'row' ? r.row.brand : '') },
-    { key: 'company', header: 'Công ty', width: 150, wrap: true, cell: (r) => (r.kind === 'row' ? r.row.company : '') },
+    { key: 'brand', header: 'Thương hiệu', width: 120, cell: (r) => (r.kind === 'row' ? (r.row.brand?.name ?? '') : '') },
+    { key: 'company', header: 'Công ty', width: 150, wrap: true, cell: (r) => (r.kind === 'row' ? r.row.company.name : '') },
     {
       key: 'qty',
       header: 'Tồn',
       width: 120,
       align: 'right',
       headerAlign: 'right',
-      cell: (r) => (
-        <span className="tabular-nums">
-          {formatQuantity(r.kind === 'row' ? r.row.qty : r.qty)} <span className="text-muted-foreground">{unit}</span>
-        </span>
-      ),
+      cell: (r) => <span className="tabular-nums">{formatQuantity(r.kind === 'row' ? r.row.qty : r.qty)}</span>,
     },
     {
       key: 'serials',
@@ -213,7 +211,7 @@ function LotBalancesCard({ lot }: { lot: LotDetail }) {
 function LotSerialsCard({ lot }: { lot: LotDetail }) {
   const { can } = usePermission()
   const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(DETAIL_PAGE_SIZE)
+  const [pageSize, setPageSize] = useState<number>(COMPACT_PAGE_SIZE)
   const [opened, setOpened] = useState<StockSerialRow | null>(null)
   const { data, isLoading, isError } = useStockSerials({ product_id: lot.product_id, lot_id: lot.id, page, page_size: pageSize })
   const columns = useMemo(
@@ -233,6 +231,7 @@ function LotSerialsCard({ lot }: { lot: LotDetail }) {
         storageKey="inventory.stock-lot.serials"
         onRowClick={setOpened}
         pagination={{
+          ...COMPACT_PAGINATION,
           page,
           pageSize,
           total: data?.total ?? 0,
@@ -249,11 +248,11 @@ function LotSerialsCard({ lot }: { lot: LotDetail }) {
   )
 }
 
-function LotMovesCard({ lotId, unit }: { lotId: number; unit: string }) {
+function LotMovesCard({ lotId }: { lotId: number }) {
   const { can } = usePermission()
   const canOpenDoc = can('stock_doc', 'read')
   const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(DETAIL_PAGE_SIZE)
+  const [pageSize, setPageSize] = useState<number>(COMPACT_PAGE_SIZE)
   const { data, isLoading, isError } = useStockLotMoves(lotId, page, pageSize)
   const qty = (value: number) => (value ? <span className="tabular-nums">{formatQuantity(value)}</span> : '')
   const columns: DataTableColumn<LotMove>[] = [
@@ -280,13 +279,9 @@ function LotMovesCard({ lotId, unit }: { lotId: number; unit: string }) {
       width: 130,
       align: 'right',
       headerAlign: 'right',
-      cell: (r) => (
-        <span className="tabular-nums">
-          {formatQuantity(r.balance_after)} <span className="text-muted-foreground">{unit}</span>
-        </span>
-      ),
+      cell: (r) => <span className="tabular-nums">{formatQuantity(r.balance_after)}</span>,
     },
-    { key: 'warehouse', header: 'Kho', width: 170, wrap: true, cell: (r) => r.warehouse },
+    { key: 'warehouse', header: 'Kho', width: 200, wrap: true, cell: (r) => r.warehouse.name },
   ]
   return (
     <FormCard title="Phiếu kho của lô" icon={ClipboardList}>
@@ -300,6 +295,7 @@ function LotMovesCard({ lotId, unit }: { lotId: number; unit: string }) {
         emptyMessage="Lô này chưa có phiếu kho nào bạn được xem."
         storageKey="inventory.stock-lot.moves"
         pagination={{
+          ...COMPACT_PAGINATION,
           page,
           pageSize,
           total: data?.total ?? 0,

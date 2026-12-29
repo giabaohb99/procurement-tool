@@ -3,10 +3,10 @@ import type { LotDetail, LotListParams, LotListResult, LotMovesPage } from '../t
 import { mockListLots, mockLotDetail, mockLotMoves } from './stock-lot-list-mock'
 
 /**
- * Nguồn dữ liệu của màn Lô hàng: `'mock'` đọc dữ liệu mẫu trong bộ nhớ, `'api'` gọi máy chủ. Máy chủ (Agent 5) đẩy ba đường
- * của mục 6 thì đổi sang `'api'` rồi xóa tệp mẫu.
+ * Nguồn dữ liệu của màn Lô hàng: `'api'` gọi máy chủ (ba đường của Agent 5, 6652691ed), `'mock'` đọc dữ liệu mẫu trong bộ nhớ.
+ * Bài kiểm màn tự đặt về `'mock'` ở đầu tệp vì không có máy chủ.
  */
-export const LOT_LIST_SOURCE: { current: 'mock' | 'api' } = { current: 'mock' }
+export const LOT_LIST_SOURCE: { current: 'mock' | 'api' } = { current: 'api' }
 
 const isMock = () => LOT_LIST_SOURCE.current === 'mock'
 

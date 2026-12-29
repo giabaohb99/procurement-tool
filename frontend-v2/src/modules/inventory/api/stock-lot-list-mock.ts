@@ -152,12 +152,12 @@ export async function mockLotDetail(id: number): Promise<LotDetail> {
   const balances = lot.sites
     .filter((site) => site.qty > 0)
     .map((site) => ({
-      site: site.name,
-      warehouse: `${site.name} › Dùng được`,
+      site: { id: site.id, name: site.name },
+      warehouse: { id: site.id * 10 + 1, name: 'Dùng được' },
       condition: lot.is_usable ? 1 : 2,
       condition_label: lot.is_usable ? 'Dùng được' : 'Lỗi',
-      brand: 'DEMO',
-      company: lot.company_id === 1 ? 'Công ty DEMO 1' : 'Công ty DEMO 2',
+      brand: { id: 1, name: 'DEMO' },
+      company: { id: lot.company_id, name: lot.company_id === 1 ? 'Công ty DEMO 1' : 'Công ty DEMO 2' },
       qty: site.qty,
       serial_count: lot.serial_count,
     }))
@@ -166,7 +166,6 @@ export async function mockLotDetail(id: number): Promise<LotDetail> {
     product_id: lot.product.id,
     product_code: lot.product.code,
     product_name: lot.product.name,
-    unit_name: lot.product.unit,
     lot_no: lot.lot_no,
     supplier_id: lot.supplier?.id ?? null,
     supplier_name: lot.supplier?.name ?? '',
@@ -197,7 +196,7 @@ function lotMoves(lot: MockLot): LotMove[] {
       doc_code: `PK-DEMO-${String(lot.id * 100 + lot.move_count - i).padStart(5, '0')}`,
       doc_date: addDays(-i) ?? '',
       reason: isFirst ? 'Nhập mua hàng' : 'Xuất dùng',
-      warehouse: lot.sites[0]?.name ?? SITE_CT.name,
+      warehouse: { id: (lot.sites[0]?.id ?? SITE_CT.id) * 10 + 1, name: `${lot.sites[0]?.name ?? SITE_CT.name} › Dùng được` },
       qty_in: qtyIn,
       qty_out: qtyOut,
       balance_after: balance,

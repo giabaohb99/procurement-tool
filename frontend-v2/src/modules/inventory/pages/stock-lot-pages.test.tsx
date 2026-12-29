@@ -39,6 +39,7 @@ vi.mock('@/shared/audit', () => ({
 }))
 
 import { appRoutes } from '@/shared/constants/app-routes'
+import { LOT_LIST_SOURCE } from '../api/stock-lot-list-api'
 import { StockLotDetailPage } from './stock-lot-detail-page'
 import { StockLotListPage } from './stock-lot-list-page'
 
@@ -60,6 +61,9 @@ function openPage(url: string) {
 }
 
 const tile = (id: string) => document.querySelector(`[data-kpi="${id}"]`) as HTMLElement
+
+//  Màn đã nối máy chủ; bài này chạy trên dữ liệu mẫu.
+LOT_LIST_SOURCE.current = 'mock'
 
 beforeEach(() => {
   perms.write = true

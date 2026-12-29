@@ -57,14 +57,21 @@ export interface LotListResult {
   summary: LotListSummary
 }
 
+export interface IdName {
+  id: number
+  name: string
+}
+
 /** Một dòng thẻ *Đang ở đâu*. */
 export interface LotBalance {
-  site: string
-  warehouse: string
+  /** Kho vật lý chứa ngăn; `null` với kho cũ chưa xếp ba cấp. */
+  site: IdName | null
+  /** Ngăn (kho con) đang giữ hàng. */
+  warehouse: IdName
   condition: number
   condition_label: string
-  brand: string
-  company: string
+  brand: IdName | null
+  company: IdName
   qty: number
   serial_count: number
 }
@@ -75,7 +82,6 @@ export interface LotDetail {
   product_id: number
   product_code: string
   product_name: string
-  unit_name?: string
   lot_no: string
   supplier_id: number | null
   supplier_name: string
@@ -96,7 +102,8 @@ export interface LotMove {
   doc_code: string
   doc_date: string
   reason: string
-  warehouse: string
+  /** Kho con thì tên là *Kho vật lý › Ngăn*. */
+  warehouse: IdName
   qty_in: number
   qty_out: number
   balance_after: number
