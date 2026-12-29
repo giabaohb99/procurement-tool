@@ -12,6 +12,7 @@
 | 0.8 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 59: sửa kiểu ô và quyền của dòng yêu cầu theo góp ý khi chủ dự án bấm thử | bao-CR-810 |
 | 0.9 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 60: sửa thẳng trên trang chi tiết, bỏ nút Sửa; xếp lại popup dòng | bao-CR-810 |
 | 0.10 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 59: duyệt nhãn và khảo sát VTBB chuyển sang dòng đơn hàng, yêu cầu chỉ hiện kết quả đồng bộ (chủ dự án chốt) | bao-CR-810 |
+| 0.11 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 61: chốt cách sửa các chỗ lệch ở bảng rà soát kiểu ô và quyền | bao-CR-810 |
 
 Trạng thái kế hoạch: **bản mẫu màn hình đã được chủ dự án duyệt ngày 25/12/2026**; chờ chủ dự án cho bắt đầu cổng 1 (thiết kế chi tiết). Chưa agent nào được lập trình theo bản này.
 
@@ -487,6 +488,27 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
     - **Popup dòng:** mọi ô sửa được ở bảng thì sửa được cả trong popup, gồm số thùng, quy cách, số chai, ngày yêu cầu sẵn kho, nơi gia công đề xuất. Xếp thành nhóm có tiêu đề: *Số lượng và ngày*; *Thông tin thêm*; *Lấy từ danh mục sản phẩm* (chỉ đọc, chữ thường, không vẽ thành ô xám). Nhóm *Tiến độ* (gồm kết quả duyệt nhãn, khảo sát đồng bộ từ đơn) chỉ hiện khi yêu cầu đã duyệt.
     - Ở chế độ chỉ xem, nút mở dòng là hình con mắt, không dùng hình cây viết. Ô trống ở chế độ chỉ xem ghi *Chưa ghi*, không để khung xám rỗng.
     - Yêu cầu còn nháp thì ẩn thẻ *Đơn hàng sản xuất liên kết* và *Nhập kho*, vì chưa thể có gì; duyệt xong mới hiện.
+61. **Các chỗ lệch ở [bảng rà soát kiểu ô và người được sửa](ra-soat-kieu-o-va-quyen.md)** (Agent 4 soát ngày 29/12; A1 chốt, chủ dự án thấy sai thì sửa):
+
+    | Mã | Chốt |
+    |---|---|
+    | L06 | Hết vướng vì hai ô đã chuyển sang dòng đơn hàng (điều 59) |
+    | L07 | *Mã BDM BTP*: ô chọn có gõ tìm từ danh mục định mức; mã chưa có vẫn gõ được, máy nhắc |
+    | L08, L24 | Ngày lập yêu cầu, ngày đơn: máy chủ đặt hôm nay khi tạo, giữ ngày cũ khi sửa, bỏ qua ngày gửi lên |
+    | L09 | Ngày yêu cầu sẵn kho trước ngày lập: nhắc, không chặn |
+    | L11, L12 | Dòng đơn hàng có đủ ba ô thùng, quy cách, chai như điều 59; quy cách điền sẵn theo mã, kể cả dòng không từ yêu cầu |
+    | L13 | Hạ số đặt dưới số đã nhận về: nhắc, không chặn; số còn lại không hiện số âm |
+    | L14 | Quản lý sản xuất đổi được *Người phụ trách*, có ô trên màn. Đơn đã đóng hoặc đã hủy: máy chủ không cho đổi người phụ trách và ngày, ghi chú vẫn cho |
+    | L15 | Các ô công ty và đơn vị trong bảy khối: ô chọn có gõ tìm từ danh mục công ty, nơi gia công, vẫn gõ tay được. Mã bảng định mức chọn từ danh mục định mức. Ô cấu thành giữ là chữ |
+    | L16 | Hai ô *ngày đủ* của khối Nguyên liệu và khối Vật tư bao bì sửa được sau khi khối đã duyệt, chỉ bộ phận đó sửa, ghi lịch sử |
+    | L17 | Số mẫu Lab gõ được ngay trong khung Sự cố |
+    | L18 | Kho của lần nhập: máy chủ chỉ nhận kho của công ty của đơn hoặc kho ở nơi gia công của đơn, khác thì từ chối |
+    | L19 | Ghi lần nhập khi đơn chưa đủ duyệt: nhắc, không chặn |
+    | L20 | Ngày trên lần nhập sau hôm nay, ngày Lab phản hồi trước ngày gửi mẫu: nhắc |
+    | L22 | Đơn giá gia công xét đúng phạm vi công ty; đơn đã đóng, đã hủy thì không sửa |
+    | L23 | Thêm ô ghi chú ở popup dòng đơn |
+    | L05 | **Chờ chủ dự án**: ai ghi hai ô *Đã dự trù nhãn*, *Đã dự trù BTP*. Tạm giữ ở yêu cầu, người lập ghi |
+    | L21 | **Chờ chủ dự án**: ai ghi năm ô Lab của lần nhập. Tạm giữ Chuyên viên và Quản lý sản xuất |
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
