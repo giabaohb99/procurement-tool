@@ -142,6 +142,9 @@ export interface OrderSaveInput {
   processor_id: number
   order_date: string
   note: string
+  /** Không gửi là máy chủ giữ nguyên. */
+  processor_note?: string
+  plan_change_note?: string
   lines: OrderSaveLineInput[]
   /** Số phiên bản nội dung lúc bắt đầu sửa (A1 chốt L25); lệch số máy chủ đang giữ thì bị trả 409. */
   content_version?: number

@@ -23,7 +23,7 @@ import { CloseShortDialog, SplitOrderDialog } from '../components/order-action-d
 import { OrderApprovalCard, OrderTrailingCards } from '../components/order-activity-cards'
 import { OrderDraftInfoCard, OrderOwnerField } from '../components/order-draft-fields'
 import { OrderDraftLinesCard } from '../components/order-draft-lines-card'
-import { OrderAttention, OrderHeadBadge, OrderOriginText } from '../components/order-head'
+import { OrderAttention, OrderHeadBadge } from '../components/order-head'
 import { OrderInfoCard } from '../components/order-info-card'
 import { OrderLineDialog } from '../components/order-line-dialog'
 import { OrderStatusDialog } from '../components/order-status-dialog'
@@ -35,7 +35,7 @@ import { APPROVAL_STATE } from '../config/order-status'
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
 import { useOrderDraft } from '../hooks/use-order-draft'
 import { useOrderMutations, useOrderPrefill, useProductionOrder } from '../hooks/use-production-orders'
-import type { ProductionOrderDetail } from '../types/production-order'
+import type { OrderDatesPatch, ProductionOrderDetail } from '../types/production-order'
 import { isNotFound, isStaleDocument } from '../utils/api-error'
 
 /**
@@ -135,6 +135,11 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
       //  Lỗi đã được hook báo; ô chọn theo số máy chủ nên tự trở về người cũ.
     }
   }
+  /** Ba ngày của đơn nháp cũng tự lưu; đang gõ dở ô khác thì đi theo số phiên bản vừa tăng. Lỗi để ô ngày tự báo. */
+  const changeDraftDates = async (value: OrderDatesPatch) => {
+    const saved = await patchDates.mutateAsync(value)
+    draft.followOwnChange(saved.content_version)
+  }
   const submitVersion = async (version: number | undefined) => {
     try {
       await submit.mutateAsync(version)
@@ -195,14 +200,11 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
           backLabel="Về danh sách đơn"
           title={order.code}
           badges={
-            <>
-              <OrderHeadBadge
-                order={order}
-                onChangeStatus={actions.can_change_status ? () => setDialog('status') : undefined}
-                blockedReason={unsavedReason}
-              />
-              <OrderOriginText order={order} />
-            </>
+            <OrderHeadBadge
+              order={order}
+              onChangeStatus={actions.can_change_status ? () => setDialog('status') : undefined}
+              blockedReason={unsavedReason}
+            />
           }
           actions={[
             actions.can_copy && {
@@ -323,7 +325,12 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
             onStatusAuto={actions.can_change_status ? () => void run(() => statusAuto.mutateAsync()) : undefined}
           />
           {editable ? (
-            <OrderDraftInfoCard draft={draft} owner={<OrderOwnerField order={order} onChange={(id) => void changeOwner(id)} />} />
+            <OrderDraftInfoCard
+              draft={draft}
+              order={order}
+              onPatchDates={changeDraftDates}
+              owner={<OrderOwnerField order={order} onChange={(id) => void changeOwner(id)} />}
+            />
           ) : (
             <OrderInfoCard
               order={order}

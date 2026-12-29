@@ -1,16 +1,12 @@
 import { ChevronDown, Clock, FileWarning, Hand, Info, TriangleAlert, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
 
-import { usePermission } from '@/core/authorization/use-permission'
-import { appRoutes } from '@/shared/constants/app-routes'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { TONE_CLASS } from '@/shared/ui/status-tone'
 import { cn } from '@/shared/utils/cn'
-import { formatDate, formatDateTimeSeconds } from '@/shared/utils/format-date'
+import { formatDate } from '@/shared/utils/format-date'
 import { ORDER_STATUS, orderHeadStatus } from '../config/order-status'
-import { PRODUCTION_ENTITY } from '../config/permission-keys'
 import type { ProductionOrderDetail } from '../types/production-order'
 import { formatQty } from '../utils/format-qty'
 
@@ -69,40 +65,6 @@ function manualText(order: ProductionOrderDetail): string {
   const by = order.manual_by_name ? ` do ${order.manual_by_name} đặt` : ' đặt tay'
   const at = order.manual_at ? ` ngày ${formatDate(order.manual_at)}` : ''
   return `Trạng thái${by}${at}${order.manual_reason ? `: ${order.manual_reason}` : ''}`
-}
-
-/** Chữ nhỏ cạnh nhãn: đơn lên từ đâu, tách từ đơn nào, lập lúc nào. */
-export function OrderOriginText({ order }: { order: ProductionOrderDetail }) {
-  const { can } = usePermission()
-  const canOpenRequest = can(PRODUCTION_ENTITY.request, 'read')
-  return (
-    <span className="text-xs text-muted-foreground">
-      {order.requests.length === 0
-        ? 'Lập trực tiếp'
-        : order.requests.map((request, index) => (
-            <span key={request.id}>
-              {index === 0 ? 'Từ yêu cầu ' : ', '}
-              {canOpenRequest ? (
-                <Link className="text-primary hover:underline" to={appRoutes.production.requestDetail(request.id)}>
-                  {request.code}
-                </Link>
-              ) : (
-                request.code
-              )}
-            </span>
-          ))}
-      {order.split_from && (
-        <>
-          {' · Tách từ đơn '}
-          <Link className="text-primary hover:underline" to={appRoutes.production.orderDetail(order.split_from.id)}>
-            {order.split_from.code}
-          </Link>
-        </>
-      )}
-      {/*  Máy chủ chưa trả giờ lập thì chỉ có ngày đơn. */}
-      {` · Lập ${formatDateTimeSeconds(order.created_at ?? order.order_date)}`}
-    </span>
-  )
 }
 
 /**

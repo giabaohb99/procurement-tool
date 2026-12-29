@@ -3,6 +3,7 @@ import type { OrderDatesPatch, ProductionOrderDetail } from '../types/production
 export type OrderDateKey = keyof OrderDatesPatch
 
 /** Tên ba ngày mốc của đơn, dùng chung cho Thông tin chung và timeline trong popup dòng. */
+export const ORDER_DATE_KEYS: OrderDateKey[] = ['sent_date', 'material_ready_date', 'expected_date']
 export const ORDER_DATE_LABEL: Record<OrderDateKey, string> = {
   sent_date: 'Ngày gửi NCC',
   material_ready_date: 'Ngày NCC đủ NVL',

@@ -10,6 +10,7 @@ import {
   ThumbsUp,
   Undo2,
 } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -30,7 +31,6 @@ import { DetailPageHeader } from '@/shared/ui/detail-page-header'
 import { FormCard } from '@/shared/ui/form-card'
 import { PageContainer } from '@/shared/ui/page-container'
 import { Skeleton } from '@/shared/ui/skeleton'
-import { formatDateTimeSeconds } from '@/shared/utils/format-date'
 import { queryKeys } from '@/shared/constants/query-keys'
 import { isMock } from '../api/data-source'
 import { productionRequestApi } from '../api/production-request-api'
@@ -103,6 +103,7 @@ function RequestDetail({
   const navigate = useNavigate()
   const { submit, cancel, decide, returnApproved } = useProductionRequestMutations()
   const { can } = usePermission()
+  const queryClient = useQueryClient()
   const [reasonAction, setReasonAction] = useState<ReasonAction | null>(null)
   const [openLineIndex, setOpenLineIndex] = useState<number | null>(null)
   //  Một cờ cho mọi thao tác ghi: `disabled` chưa kịp đổi giữa hai cú bấm đúp.
@@ -207,7 +208,10 @@ function RequestDetail({
       if (reasonAction === 'cancel') return cancel.mutateAsync({ id, reason })
       if (reasonAction === 'returnApproved') return returnApproved.mutateAsync({ id, reason })
       if (reasonAction === 'withdraw')
-        return withdraw.mutateAsync({ kind: 'withdraw', text: reason })
+        //  Hệ duyệt chỉ làm mới phần duyệt; yêu cầu về nháp ở máy chủ nên phải tải lại cả họ query của yêu cầu.
+        return withdraw
+          .mutateAsync({ kind: 'withdraw', text: reason })
+          .then(() => queryClient.invalidateQueries({ queryKey: queryKeys.productionRequest.all }))
       return decide.mutateAsync({ id, kind: 'return', text: reason, instanceId: approval?.id })
     })
 
@@ -222,11 +226,6 @@ function RequestDetail({
             <>
               <RequestStatusBadge status={request.status} label={request.status_label} />
               <BlockedBadges statuses={request.blocked_statuses} />
-              {/*  Plan điều 63: ngày giờ lập tới giây và người lập ở đầu trang, không lặp trong thẻ. */}
-              <span className="text-sm text-muted-foreground">
-                Lập {formatDateTimeSeconds(request.created_at ?? request.request_date)} ·{' '}
-                {request.requester_name}
-              </span>
             </>
           }
           actions={[

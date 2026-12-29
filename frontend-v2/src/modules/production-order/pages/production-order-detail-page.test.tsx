@@ -69,10 +69,13 @@ describe('M7 chi tiết Đơn hàng sản xuất (dữ liệu mẫu)', () => {
     expect(screen.queryByText('Chưa gửi đơn')).toBeNull()
     expect(screen.getAllByText('DHSX00050')).toHaveLength(1)
     expect(screen.getByRole('link', { name: 'YCSX00027' })).toHaveAttribute('href', routes.requestDetail(27))
-    //  Đơn nháp ẩn nhóm Thời gian và thẻ Nhập kho, chỉ có Ghi chú đơn.
-    expect(screen.queryByRole('textbox', { name: /^Ngày/ })).toBeNull()
-    expect(screen.queryByText('Đủ duyệt')).toBeNull()
-    expect(screen.queryByRole('textbox', { name: 'Ghi chú NCC' })).toBeNull()
+    //  Đơn nháp cũng đủ trường (plan điều 72): ngày gửi chờ đủ duyệt, hai ngày của NCC và ba ghi chú ghi được ngay.
+    expect(screen.queryByRole('textbox', { name: 'Ngày gửi NCC' })).toBeNull()
+    expect(screen.getByText('Mở khi đơn đủ duyệt')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Ngày NCC đủ NVL' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Ngày dự kiến có hàng' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Ghi chú NCC' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Biến động kế hoạch' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Danh sách nhận hàng' })).toBeNull()
     expect(screen.getByRole('note')).toHaveTextContent('dữ liệu mẫu')
   })

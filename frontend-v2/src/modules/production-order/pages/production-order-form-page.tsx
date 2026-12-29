@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Loader2, Save, Send } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { useAuth } from '@/core/auth/use-auth'
@@ -23,7 +23,6 @@ import { PRODUCTION_ENTITY } from '../config/permission-keys'
 import { useOrderDraft } from '../hooks/use-order-draft'
 import { useOrderPrefill } from '../hooks/use-production-orders'
 import type { OrderPrefill } from '../types/production-order'
-import type { OrderLineDraft } from '../utils/order-line-draft'
 import { parseLineIds } from '../utils/parse-line-ids'
 
 /**
@@ -142,7 +141,6 @@ function OrderForm({
   }
 
   const backTo = appRoutes.production.ordersWaiting
-  const requests = requestSources(draft.values.lines)
   const busy = draft.saving || submitting || savedId !== null
 
   return (
@@ -151,26 +149,6 @@ function OrderForm({
         backTo={backTo}
         backLabel="Về thẻ Chờ lên đơn"
         title="Tạo Đơn hàng sản xuất mới"
-        badges={
-          <span className="text-xs text-muted-foreground">
-            {requests.length === 0
-              ? 'Lập trực tiếp'
-              : requests.map((source, index) => (
-                  <span key={source.code}>
-                    {index === 0 ? 'Từ yêu cầu ' : ', '}
-                    {source.id ? (
-                      //  Mở thẻ mới để không mất phần đang nhập.
-                      <Link className="text-primary hover:underline" to={appRoutes.production.requestDetail(source.id)} target="_blank">
-                        {source.code}
-                      </Link>
-                    ) : (
-                      source.code
-                    )}
-                    {source.about && ` (${source.about})`}
-                  </span>
-                ))}
-          </span>
-        }
         actions={[
           {
             key: 'cancel',
@@ -221,21 +199,4 @@ function OrderForm({
       </div>
     </PageContainer>
   )
-}
-
-/** Các yêu cầu có dòng trong đơn, kèm thương hiệu và người lập khi máy chủ đã trả. */
-function requestSources(lines: OrderLineDraft[]): { code: string; id: number | null; about: string }[] {
-  const byCode = new Map(
-    lines
-      .filter((line) => line.request_code)
-      .map((line) => [
-        line.request_code,
-        {
-          code: line.request_code,
-          id: line.request_info?.request_id ?? null,
-          about: [line.request_info?.brand_name, line.request_info?.requester_name].filter(Boolean).join(', '),
-        },
-      ]),
-  )
-  return [...byCode.values()]
 }
