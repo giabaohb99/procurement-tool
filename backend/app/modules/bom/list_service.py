@@ -46,7 +46,8 @@ def sort_clauses(sort_by: str | None, sort_dir: str | None) -> list:
 def apply_filters(query, *, product_id=None, statuses=None, processor_id=None, purpose=None, company_id=None, is_default=None,
                   q: str = "", item_role: int | None = None, has_unnamed_lines: bool | None = None,
                   is_revision: bool | None = None, updated_from: date | None = None, updated_to: date | None = None,
-                  waste_set_id: int | None = None):
+                  waste_set_id: int | None = None, with_formula: bool = True):
+    """`with_formula = False`: lọc *dòng chưa có mã* chỉ xét dòng người xem được thấy, không để lộ dòng công thức qua kết quả lọc."""
     # Khoảng ngày ngược kiểm đầu tiên: lỗi 422 không phụ thuộc bộ lọc nào khác có hợp lệ hay không (rà mã 2a G1).
     if updated_from is not None and updated_to is not None and updated_from > updated_to:
         raise HTTPException(422, "updated_from không được sau updated_to")
@@ -67,7 +68,8 @@ def apply_filters(query, *, product_id=None, statuses=None, processor_id=None, p
         query = query.filter(Bom.product_id.in_(select(Product.id).where(Product.item_role == item_role)))
     if has_unnamed_lines is not None:
         unnamed = exists().where(BomLine.bom_id == Bom.id, BomLine.component_id.is_(None),
-                                 BomLine.supplied_by != bc.BomSupplier.PROCESSOR)
+                                 BomLine.supplied_by != bc.BomSupplier.PROCESSOR,
+                                 *([] if with_formula else [~hidden_line_condition()]))
         query = query.filter(unnamed if has_unnamed_lines else ~unnamed)
     if is_revision is not None:
         query = query.filter(Bom.replaces_bom_id.isnot(None) if is_revision else Bom.replaces_bom_id.is_(None))

@@ -366,11 +366,12 @@ def _catalog_columns(source: str) -> list[tuple]:
             "bom": [bom]}[source]
 
 
-def dept_lookup(db: Session, source: str, q: str = "", product_id: int | None = None) -> list[dict]:
+def dept_lookup(db: Session, user, source: str, q: str = "", product_id: int | None = None) -> list[dict]:
     """Danh sách gợi ý cho ô có `lookup` (hợp đồng 6.9): tối đa 20 mục `{value, label}`, tìm theo mã hoặc tên chứa chữ gõ.
-    Bảng định mức lọc theo mã hàng của dòng khi có `product_id`."""
+    Bảng định mức lọc theo mã hàng của dòng khi có `product_id`; thiếu `bom_formula.read` thì không gợi ý bản của nguyên liệu, bán thành phẩm (duoc-CR-931)."""
     from sqlalchemy import or_
 
+    from app.modules.bom.formula_access import filter_visible_boms
     from app.modules.bom.model import Bom
 
     if source not in LOOKUP_SOURCES:
@@ -379,7 +380,7 @@ def dept_lookup(db: Session, source: str, q: str = "", product_id: int | None = 
     out: list[dict] = []
     for model, code_col, value_col, extra in _catalog_columns(source):
         if model is Bom:
-            query = db.query(Bom.code, Bom.product_code)
+            query = filter_visible_boms(db, user, db.query(Bom.code, Bom.product_code))
             if product_id:
                 query = query.filter(Bom.product_id == product_id)
             if text:

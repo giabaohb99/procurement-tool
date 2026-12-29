@@ -2045,6 +2045,28 @@ Lịch sử mua hàng ở trang sản phẩm và trang nhà cung cấp nay lọc
 
 Mã nguồn: `purchase_history/controller.py`, `purchase_history/list_filter_service.py`, `purchase-history-qty-range.tsx`, `purchase-history-columns.tsx`, `use-purchase-history-filters.ts`
 
+## duoc-CR-932-o-pham-vi-cong-no-chong | Ô Phạm vi công nợ ở màn Phân quyền không còn bị chồng nhiều ô
+
+- status: xong
+- date: 2026-12-29
+- pic: NSU231
+- tag: Được
+
+Ở màn Phân quyền, mỗi lần chuyển sang vai trò khác thì ô Phạm vi công nợ và thanh toán lại hiện thêm một ô giống hệt, và đổi ở ô cũ có thể lưu nhầm vào vai trò trước đó. Nay chỉ còn đúng một ô của vai trò đang chọn, bày gọn trên một dòng.
+
+Mã nguồn: `role-permission-roles-tab.tsx`, `role-source-limit-field.tsx`
+
+## duoc-CR-931-va-quyen-dinh-muc-ban-thanh-pham | Vá ba chỗ người thiếu quyền còn suy ra được định mức bán thành phẩm
+
+- status: xong
+- date: 2026-12-29
+- pic: NSU231
+- tag: Được
+
+Soát lại màn Định mức sau khi tách quyền xem bán thành phẩm. Danh sách, trang chi tiết, bản in và tệp Excel đã giấu đúng, nhưng còn ba chỗ hở nhỏ: bộ lọc Dòng chưa có mã xét cả dòng bị giấu, nhật ký thao tác và ô gợi ý định mức ở Đơn hàng sản xuất vẫn hiện mã bản của bán thành phẩm. Cả ba đã được vá và có bài kiểm giữ lại.
+
+Mã nguồn: `bom/list_service.py`, `bom/controller.py`, `audit/controller.py`, `production/dept_service.py`, `bom-list-filter-fields.tsx`
+
 ## duoc-CR-930-nhan-ban-dinh-muc | Nhân bản một định mức thành bản nháp mới
 
 - status: xong

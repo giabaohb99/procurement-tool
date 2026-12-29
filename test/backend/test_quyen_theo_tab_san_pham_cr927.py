@@ -73,6 +73,39 @@ def test_list_line_count_is_the_visible_one(sample, packer, mixer):
     assert row["line_count"] == 6
 
 
+def test_unnamed_filter_ignores_hidden_lines(sample, fk_db, packer, mixer):  # noqa: F811
+    """duoc-CR-931: lọc *Dòng chưa có mã* không được cho biết trong phần công thức đang giấu có gì."""
+    raw = fk_db.query(BomLine).filter(BomLine.bom_id == sample.hh.id, BomLine.line_role == RAW).first() or \
+        fk_db.query(BomLine).filter(BomLine.bom_id == sample.hh.id, BomLine.component_id == sample.p.btpr.id).one()
+    raw.component_id, raw.component_code, raw.component_text = None, "", "Hoạt chất bí mật"
+    raw.line_role, raw.supplied_by = RAW, 1
+    fk_db.commit()
+    ids = lambda who, flag: [b["id"] for b in data(who.get("/api/boms", params={"has_unnamed_lines": flag}))["items"]]  # noqa: E731
+    assert sample.hh.id in ids(mixer, True)
+    assert ids(packer, True) == [] and ids(packer, False) == [sample.hh.id]
+
+
+def test_audit_log_of_semi_finished_bom_is_closed(sample, fk_db, packer, mixer):  # noqa: F811
+    from app.core.audit import record
+
+    for bom in (sample.hh, sample.btpr):
+        record(fk_db, 1, "bom", bom.id, "bom_change", f"Sửa {bom.code}")
+    fk_db.commit()
+    listed = packer.get("/api/audit-logs", params={"entity": "bom"})
+    assert listed.status_code == 200 and sample.hh.code in listed.text and sample.btpr.code not in listed.text
+    many = packer.get("/api/audit-logs", params={"entity__in": "bom,unit"})
+    assert many.status_code == 200 and sample.btpr.code not in many.text
+    assert packer.get("/api/audit-logs", params={"entity": "bom", "entity_id": sample.btpr.id}).status_code == 404
+    assert sample.btpr.code in mixer.get("/api/audit-logs", params={"entity": "bom", "entity_id": sample.btpr.id}).text
+
+
+def test_order_bom_lookup_hides_semi_finished(sample, fk_db, world, packer, mixer):  # noqa: F811
+    from app.modules.production.dept_service import dept_lookup
+
+    codes = lambda key: {r["value"] for r in dept_lookup(fk_db, world.actor(key).user, "bom")}  # noqa: E731
+    assert codes("a1") == {sample.hh.code} and codes("a2") == {sample.hh.code, sample.btpr.code}
+
+
 @pytest.mark.parametrize("levels", ["1", "all"])
 def test_print_explode_materials_and_card_do_not_leak(sample, packer, levels):
     hh = sample.hh.id

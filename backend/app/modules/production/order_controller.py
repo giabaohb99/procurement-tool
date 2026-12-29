@@ -271,7 +271,7 @@ def meta_owners(db: Session = Depends(get_db), user=Depends(require(ENTITY, "rea
 def meta_dept_lookup(source: str = Query(...), q: str = Query("", max_length=100), product_id: int | None = None,
                      db: Session = Depends(get_db), user=Depends(require(ENTITY, "read"))):
     """Gợi ý cho ô chọn có gõ tìm của khung bộ phận (plan điều 61, L15; hợp đồng 6.9)."""
-    return success(dept_service.dept_lookup(db, source, q, product_id))
+    return success(dept_service.dept_lookup(db, user, source, q, product_id))
 
 
 @router.get("/prefill")

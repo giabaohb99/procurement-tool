@@ -61,7 +61,7 @@ def list_bom_headers(
     query = apply_filters(query, product_id=product_id, statuses=status, processor_id=processor_id, purpose=purpose,
                           company_id=company_id, is_default=is_default, q=q, item_role=item_role,
                           has_unnamed_lines=has_unnamed_lines, is_revision=is_revision, updated_from=updated_from,
-                          updated_to=updated_to, waste_set_id=waste_set_id)
+                          updated_to=updated_to, waste_set_id=waste_set_id, with_formula=can_read_formula(db, user))
     return success(list_boms(db, query, sort_by, sort_dir, pg["offset"], pg["limit"], with_formula=can_read_formula(db, user)))
 
 
@@ -94,7 +94,7 @@ def export_bom_list(
     query = apply_filters(query, product_id=product_id, statuses=status, processor_id=processor_id, purpose=purpose,
                           company_id=company_id, is_default=is_default, q=q, item_role=item_role,
                           has_unnamed_lines=has_unnamed_lines, is_revision=is_revision, updated_from=updated_from,
-                          updated_to=updated_to)
+                          updated_to=updated_to, with_formula=can_read_formula(db, user))
     filters = {"product_id": product_id, "status": ",".join(map(str, status or [])), "processor_id": processor_id,
                "purpose": purpose, "company_id": company_id, "is_default": is_default, "q": q.strip(), "item_role": item_role,
                "has_unnamed_lines": has_unnamed_lines, "is_revision": is_revision, "updated_from": updated_from,
