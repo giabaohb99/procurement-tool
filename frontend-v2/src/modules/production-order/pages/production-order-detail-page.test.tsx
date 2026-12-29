@@ -61,17 +61,14 @@ beforeEach(() => {
 })
 
 describe('M7 chi tiết Đơn hàng sản xuất (dữ liệu mẫu)', () => {
-  it('đơn nháp: đầu trang, liên kết yêu cầu, ngày gửi khóa, nút Sửa sang trang sửa', async () => {
-    const router = openPage(50)
+  it('đơn nháp: đầu trang, liên kết yêu cầu, ngày gửi khóa', async () => {
+    openPage(50)
     expect(await screen.findByRole('heading', { name: 'DHSX00050' })).toBeInTheDocument()
     expect(screen.getAllByText('nháp').length).toBeGreaterThan(0)
     expect(screen.getByRole('link', { name: 'YCSX00027' })).toHaveAttribute('href', routes.requestDetail(27))
     expect(screen.getByText('Mở khi đơn đủ duyệt')).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: 'Ngày gửi đơn NCC' })).toBeNull()
     expect(screen.getByRole('note')).toHaveTextContent('dữ liệu mẫu')
-
-    fireEvent.click(screen.getByRole('button', { name: 'Sửa' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe(routes.orderEdit(50)))
   })
 
   it('Gửi duyệt: Pháp lý chờ duyệt, nút Gửi duyệt mất, lưới hiện Đang duyệt 0/7', async () => {

@@ -28,6 +28,8 @@ export interface MockRequestLine {
   box_qty: number
   /** Quy cách thùng gõ trên dòng (plan điều 27); trống thì lấy quy cách danh mục. */
   pack_size?: number
+  /** Số chai, gói người dùng gửi lên (plan điều 59); trống thì bằng thùng x quy cách như cũ. */
+  qty?: number
   need_date: string
   wish_processor_id: number | null
   note: string

@@ -5,7 +5,12 @@ import { extractErrorMessage } from '@/core/api'
 import { queryKeys } from '@/shared/constants/query-keys'
 import { productionRequestApi, type RequestDecision, type RequestOptionKind } from '../api/production-request-api'
 import { MockApiError } from '../mock/mock-util'
-import type { ProductionRequestDetail, ProductionRequestInput, ProductionRequestListParams } from '../types/production-request'
+import type {
+  ProductionRequestDetail,
+  ProductionRequestInput,
+  ProductionRequestListParams,
+  RequestLineChecksInput,
+} from '../types/production-request'
 
 const keys = queryKeys.productionRequest
 /** Gập thẻ rồi mở lại trong 30 giây không gọi lại máy chủ. */
@@ -104,6 +109,15 @@ export function useProductionRequestMutations() {
         toast.success(submitted ? `Đã lưu và gửi duyệt ${request.code}` : `Đã lưu ${request.code}`)
         showWarnings(request)
         return refresh()
+      },
+      onError,
+    }),
+    /** Đổi duyệt nhãn, khảo sát VTBB (plan điều 59): máy chủ trả cả gói chi tiết, thay thẳng vào bộ đệm, không tải lại. */
+    setLineChecks: useMutation({
+      mutationFn: (input: RequestLineChecksInput) => productionRequestApi.setLineChecks(input),
+      onSuccess: (request) => {
+        queryClient.setQueryData(keys.detail(request.id), request)
+        toast.success('Đã lưu')
       },
       onError,
     }),
