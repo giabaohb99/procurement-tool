@@ -423,14 +423,24 @@ def _unlock_dept_infos(db: Session, order_id: int) -> None:
 # ── sửa nhanh ở mọi bước ─────────────────────────────────────────────────────
 
 
-def patch_order(db: Session, order: ProductionOrder, data: OrderPatchIn, user) -> dict | None:
-    from app.modules.employee.model import Employee
+def patch_order(db: Session, order: ProductionOrder, data: OrderPatchIn, user, *,
+                can_edit_owner: bool = True) -> dict | None:
+    """Sửa nhanh đầu đơn. L14 (plan điều 70): chỉ Quản lý sản xuất (`can_edit_owner`: có `cancel` trong phạm vi) đổi người
+    phụ trách, chọn trong người có quyền ghi đơn của công ty; đơn đã đóng, đã hủy thì không đổi người phụ trách và ngày đơn,
+    ghi chú vẫn sửa được."""
+    from .status_box import owner_candidates
 
     actor = _actor(user)
     fields = data.model_fields_set
+    owner_change = "owner_id" in fields and data.owner_id != order.owner_id
+    if owner_change and not can_edit_owner:
+        raise HTTPException(403, "Chỉ Quản lý sản xuất đổi người phụ trách")
+    if (owner_change or ("order_date" in fields and data.order_date != order.order_date)) and is_closed(order):
+        raise HTTPException(409, "Đơn đã đóng hoặc đã hủy: không đổi người phụ trách, ngày đơn; ghi chú vẫn sửa được")
     errors = []
-    if "owner_id" in fields and data.owner_id and db.get(Employee, data.owner_id) is None:
-        errors.append({"field": "owner_id", "message": "Người phụ trách không có trong danh sách nhân sự"})
+    if owner_change and (not data.owner_id
+                         or data.owner_id not in {p["id"] for p in owner_candidates(db, order)}):
+        errors.append({"field": "owner_id", "message": "Chọn người có quyền ghi đơn của công ty này"})
     if "order_date" in fields:
         if data.order_date is None:
             errors.append({"field": "order_date", "message": "Chưa có ngày đơn"})
@@ -440,22 +450,30 @@ def patch_order(db: Session, order: ProductionOrder, data: OrderPatchIn, user) -
             errors.append({"field": "order_date", "message": "Ngày đơn không được sau ngày gửi đơn"})
     if errors:
         raise FieldErrors(errors)
+    owner_note = ""
+    if owner_change:
+        from app.modules.employee.model import Employee
+
+        names = dict(db.query(Employee.id, Employee.full_name).filter(
+            Employee.id.in_([i for i in (order.owner_id, data.owner_id) if i] or [0])))
+        owner_note = (f" (người phụ trách {names.get(order.owner_id, '(trống)') if order.owner_id else '(trống)'} -> "
+                      f"{names.get(data.owner_id, '')})")
     for name in ("owner_id", "order_date", "plan_change_note", "processor_note", "note"):
-        if name in fields:
+        if name in fields and (name != "owner_id" or owner_change):
             value = getattr(data, name)
             if name in ("plan_change_note", "processor_note", "note"):
                 value = value or ""
             setattr(order, name, value)
     order.updated_by = actor
     bump_content(order)   # L25: đầu đơn là nội dung sửa được
-    if "owner_id" in fields:
+    if owner_change:
         #  Khoản phải trả thuộc phòng của người phụ trách đơn (điều 49): đổi người là khoản đi theo.
         from .payable_service import resync_order
 
         resync_order(db, order)
     changed = refresh_order(db, order, actor_user=actor, actor_employee=_employee_id(db, user))
     record(db, actor, ENTITY, order.id, "update",
-           "Sửa thông tin đơn: " + ", ".join(HEAD_LABELS.get(f, f) for f in sorted(fields)),
+           "Sửa thông tin đơn: " + ", ".join(HEAD_LABELS.get(f, f) for f in sorted(fields)) + owner_note,
            doc_code=order.code or "", commit=False)
     db.commit()
     return changed
@@ -756,16 +774,19 @@ def split_order(db: Session, order: ProductionOrder, line_ids: list[int], target
 def set_status(db: Session, order: ProductionOrder, status: int, reason: str, user,
                can_cancel: bool) -> tuple[dict | None, list[dict]]:
     """Đổi trạng thái tay kèm lý do. *Hủy đơn* và mọi thay đổi trên đơn đã hủy cần quyền hủy (Quản lý sản xuất)."""
+    from .status_box import reason_required
+
     actor = _actor(user)
     employee_id = _employee_id(db, user)
-    reason = require_reason(reason)
-    order_id = order.id
-    lock_order_tree(db, [order_id])   # hủy đơn trong lúc người khác lưu lần nhập: lượt lưu chờ rồi thấy đơn đã hủy
-    order = db.get(ProductionOrder, order_id)
     try:
         target = ProductionOrderStatus(status)
     except ValueError:
         raise FieldErrors([{"field": "status", "message": "Trạng thái không có trong danh sách"}]) from None
+    #  Plan điều 70: lý do chỉ bắt buộc với Tạm ngưng, Chờ phương án, Hủy đơn.
+    reason = require_reason(reason) if reason_required(target) else (reason or "").strip()
+    order_id = order.id
+    lock_order_tree(db, [order_id])   # hủy đơn trong lúc người khác lưu lần nhập: lượt lưu chờ rồi thấy đơn đã hủy
+    order = db.get(ProductionOrder, order_id)
     if target in NOT_MANUAL_STATUSES:
         raise FieldErrors([{"field": "status", "message": "Hoàn thành đi qua nút Đóng đơn"}])
     cancelling = target == ProductionOrderStatus.CANCELLED
@@ -782,9 +803,13 @@ def set_status(db: Session, order: ProductionOrder, status: int, reason: str, us
     changed = None
     if before != int(target):
         changed = {"from_label": status_label(before), "to_label": status_label(int(target))}
+    #  Điều 70: nhớ trạng thái tự động lúc đặt tay, để về sau nhắc khi tiến độ đã sang bước khác (không tự đè).
+    db.flush()
+    auto_now = int(auto_status(facts_of(db, order)))
     write_log(db, order, before, int(target), StatusChangeMode.MANUAL, reason, actor, employee_id)
     order.status = int(target)
     order.status_mode = int(StatusChangeMode.MANUAL)
+    order.status_auto_at_manual = auto_now
     order.status_reason = reason.strip()[:500]
     order.status_set_by = employee_id
     order.status_set_at = datetime.utcnow()
@@ -795,8 +820,8 @@ def set_status(db: Session, order: ProductionOrder, status: int, reason: str, us
     if cancelling:
         record(db, actor, ENTITY, order.id, "cancel", reason.strip(), doc_code=order.code or "", commit=False)
     else:
-        record(db, actor, ENTITY, order.id, "update", f"Đổi trạng thái sang {status_label(int(target))}: {reason.strip()}",
-               doc_code=order.code or "", commit=False)
+        record(db, actor, ENTITY, order.id, "update", f"Đổi trạng thái sang {status_label(int(target))}"
+               + (f": {reason}" if reason else ""), doc_code=order.code or "", commit=False)
     db.commit()
     return changed, warnings
 
@@ -815,6 +840,7 @@ def back_to_auto(db: Session, order: ProductionOrder, user, can_cancel: bool) ->
     write_log(db, order, before, new_status, StatusChangeMode.BACK_TO_AUTO, "", actor, employee_id)
     order.status = new_status
     order.status_mode = int(StatusChangeMode.AUTO)
+    order.status_auto_at_manual = None
     order.status_reason = ""
     order.status_set_by = None
     order.status_set_at = datetime.utcnow()
@@ -860,6 +886,7 @@ def close_order(db: Session, order: ProductionOrder, reason: str, user) -> tuple
     order.closed_at = datetime.utcnow()
     order.close_reason = (reason or "").strip()[:500]
     order.status_mode = int(StatusChangeMode.AUTO)
+    order.status_auto_at_manual = None
     order.status_reason = ""
     order.status_set_by = None
     order.updated_by = actor

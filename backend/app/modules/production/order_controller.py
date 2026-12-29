@@ -125,6 +125,7 @@ def _actions(db: Session, order: ProductionOrder, user, lines: list[ProductionOr
         "can_change_status": (can_approve_perm and order.closed_at is None
                               and (not cancelled or can_cancel_perm)),
         "can_set_cancelled": can_cancel_perm and not closed,
+        "can_edit_owner": can_cancel_perm and not closed,   # L14: Quản lý SX, đơn chưa đóng, chưa hủy
         "can_edit_sent_date": (can_write and not closed
                                and order.approval_state == int(ProductionApprovalState.APPROVED)),
         #  Ngày đủ NVL và ngày dự kiến: chưa có ngày gửi thì máy nhắc, không chặn (điều 26).
@@ -334,7 +335,8 @@ def update_order(oid: int, data: OrderIn, db: Session = Depends(get_db), user=De
 def patch_order(oid: int, data: OrderPatchIn, db: Session = Depends(get_db), user=Depends(require(ENTITY, "write"))):
     order = _scoped(db, oid, user, "write")
     try:
-        changed = order_service.patch_order(db, order, data, user)
+        changed = order_service.patch_order(db, order, data, user,
+                                            can_edit_owner=_can(db, order, user, "cancel"))   # L14: Quản lý SX
     except FieldErrors as exc:
         db.rollback()
         return exc.response()
@@ -437,6 +439,24 @@ def set_status(oid: int, data: OrderStatusIn, db: Session = Depends(get_db),
         db.rollback()
         return exc.response()
     return success(_short(db, order, user, changed, warnings), "Đã đổi trạng thái")
+
+
+@router.get("/{oid}/status-options")
+def get_status_options(oid: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "approve"))):
+    """Hộp đổi trạng thái (plan điều 70, hợp đồng 6.7): nhóm, câu giải thích, trạng thái hợp với đơn lúc này."""
+    from . import status_box
+
+    order = _scoped(db, oid, user, "approve")
+    return success(status_box.status_options(db, order, _can(db, order, user, "cancel")))
+
+
+@router.get("/{oid}/owner-options")
+def get_owner_options(oid: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "write"))):
+    """Người có quyền ghi đơn của công ty để chọn người phụ trách (plan điều 70, L14; hợp đồng 6.5)."""
+    from . import status_box
+
+    order = _scoped(db, oid, user, "write")
+    return success(status_box.owner_candidates(db, order))
 
 
 @router.post("/{oid}/status/auto")

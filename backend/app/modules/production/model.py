@@ -136,6 +136,8 @@ class ProductionOrder(Base, AuditMixin, SoftDeleteMixin):
     status_reason: Mapped[str] = mapped_column(String(500), default="")
     status_set_by: Mapped[int | None] = _fk("tab_employee.id", nullable=True)
     status_set_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    #  Plan điều 70 (sxdh842): trạng thái máy tính ra lúc người dùng đặt tay; trả về tự động thì xóa.
+    status_auto_at_manual: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     sent_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     send_delay_days: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     material_ready_date: Mapped[date | None] = mapped_column(Date, nullable=True)
