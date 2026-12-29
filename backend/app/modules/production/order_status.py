@@ -44,7 +44,9 @@ def _receiving(f: OrderFacts) -> bool:
 
 
 def _scheduled(f: OrderFacts) -> bool:
-    return f.expected_date is not None
+    #  Plan điều 73: cần CẢ ngày gửi đơn và ngày dự kiến. Từ điều 72 đơn nháp, đơn đang duyệt ghi được ngày dự kiến; chưa gửi
+    #  thì vẫn *Chưa gửi đơn* hoặc *Bổ sung Pháp lý*, xóa ngày gửi thì quay về.
+    return f.sent_date is not None and f.expected_date is not None
 
 
 def _no_schedule(f: OrderFacts) -> bool:
