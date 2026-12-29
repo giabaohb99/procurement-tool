@@ -6,6 +6,7 @@
 | 0.2 | 29/12/2026 | Agent 4 (Quản lý kiểm thử), A1 giao | Theo plan 0.11 (điều 59 bản 0.10, điều 60, 61): ghi chỗ đã chốt; thêm mục 6 ô sửa ở bảng, popup hay trang; mục 7 so với Đơn mua hàng của Thu mua, thêm L25–L30 | bao-CR-810 |
 | 0.3 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | Chủ dự án chốt L05, L21 (plan 0.13) | bao-CR-810 |
 | 0.4 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | Ghi A1 chốt L25–L30 (mục 7.1) | bao-CR-810 |
+| 0.5 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | Ghi A1 chia người làm từng chỗ lệch và hai lỗi phát hiện khi rà (mục 8) | bao-CR-810 |
 
 ## 1. Vì sao có tệp này
 
@@ -308,3 +309,25 @@ Chỗ giống nhau, đã đúng chuẩn:
 - Chặn bấm đúp nút gửi.
 - Popup dòng đủ mọi ô.
 - Ô chỉ xem dùng chung bộ phận `ReadOnlyValue`.
+
+## 8. Người làm từng chỗ (A1 chia ngày 29/12)
+
+| Mã | Máy chủ | Màn | Ghi chú |
+|---|---|---|---|
+| L01–L03 | Agent 5 (đã rà đạt 2d92d4890) | Agent 2 (đã rà đạt 2f140bfe8) | Điều 59 |
+| L04, L05 (bốn ô trên dòng đơn, kết quả đồng bộ về yêu cầu) | Agent 5 | Agent 2 (yêu cầu), Agent 6 (đơn) | Điều 59 bản 0.10, plan 0.13; ca T54, T55, T65, Q43–Q48 |
+| L07 | | Agent 2 | Ô chọn có gõ tìm từ danh mục định mức |
+| L08, L24 | Agent 5 | | Máy chủ đặt ngày lập, ngày đơn |
+| L09 | Agent 5 | Agent 2 | Nhắc, không chặn |
+| L11, L12, L13, L14 | Agent 5 | Agent 6 | |
+| L15, L16, L18, L20, L22 | Agent 3 (đã rà đạt 162cd870a) | Agent 6 (L16 khung ngày đủ) | |
+| L17, L23 | | Agent 6 | |
+| L19 | Agent 3 | Agent 6 | Nhắc khi ghi lần nhập lúc đơn chưa đủ duyệt |
+| L25 | Agent 5 | Agent 2, Agent 6 | Ca T58 |
+| L26, L28 | | Agent 2, Agent 6 | Phần đơn đã rà đạt c6609f749 |
+| L27 | | Agent 2 | |
+| L30 | | Agent 6 | Đã có chữ *Tự lưu* (c6609f749) |
+
+Hai lỗi phát hiện khi rà, đã có người làm:
+- **Lưu đơn nháp là một PUT, một giao dịch.** Agent 5 cho PUT nhận thêm ba ô chữ (`note`, `processor_note`, `plan_change_note`). Đơn nháp và đơn bị trả lại chưa gửi không có ô ngày. Agent 6 bỏ hai PATCH gọi trước PUT. Trước đó, có đổi ngày hoặc ô chữ thì PUT không gửi `updated_at`, nên L25 bị tắt.
+- **`material_ready_all_date` luôn trống** (*Ngày đủ NVL (NL, VTBB) của NCC* luôn ghi *Chưa đủ*): Agent 3 sửa theo plan 18.2, lấy ngày muộn nhất trong các ngày đủ của hai khối.
