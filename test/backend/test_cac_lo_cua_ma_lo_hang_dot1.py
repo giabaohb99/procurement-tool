@@ -137,3 +137,21 @@ def test_cho_huy_va_giu_ho_khong_tinh_vao_lo_va_tong(env, client_as):
     assert D(str(data["total_qty"])) == D("280") == _kpi_qty(client, env.chai.code)
     nm = _lots(client, env.chai.code, site_id=env.nm.id, page_size=100)
     assert D(str(nm["total_qty"])) == _kpi_qty(client, env.chai.code, site_id=env.nm.id)
+
+
+def test_sap_xep_theo_cot_trong_cuoi_va_loi_ten_cot(env, client_as):
+    _world(env)
+    client = client_as(env.viewer)
+
+    def order(sort):
+        return [(i["lot_no"], i["warehouse"]["name"]) for i in _lots(client, env.chai.code, sort=sort)["items"]]
+
+    assert order("-exp_date")[:1] == [("L-XA", "Nhà máy thử")] and order("-exp_date")[-1][0] == "L-KHONG-HAN", \
+        "giảm dần mà chưa ghi hạn vẫn nằm cuối"
+    assert [x[0] for x in order("lot_no")] == ["L-GAN", "L-GAN", "L-KHONG-HAN", "L-XA"]
+    assert [x for x in order("-qty")][0] == ("L-GAN", "Nhà máy thử")
+    assert order("warehouse")[0][1] == "Kho thương mại"
+    page1 = _lots(client, env.chai.code, sort="qty", page_size=2)["items"]
+    page2 = _lots(client, env.chai.code, sort="qty", page_size=2, page=2)["items"]
+    assert [D(str(i["qty"])) for i in page1 + page2] == [D("30"), D("40"), D("70"), D("100")], "sắp trên toàn bộ"
+    assert client.get(f"/api/stock/items/{env.chai.code}/lots", params={"sort": "value"}).status_code == 400

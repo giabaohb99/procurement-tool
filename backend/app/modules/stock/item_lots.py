@@ -43,6 +43,36 @@ def _page(params: dict) -> tuple[int, int]:
     return page, max(1, min(size, PAGE_SIZE_MAX))
 
 
+SORTS = ("lot_no", "supplier", "exp_date", "warehouse", "qty")
+
+
+def _sort(keys: list, raw, lots: dict, suppliers: dict, sites: dict, qty: dict) -> None:
+    """`sort` (plan 0.3 mục 5.2): tên cột, dấu trừ là giảm; mặc định `exp_date`. Giá trị trống luôn nằm cuối, bằng nhau thì
+    xếp tiếp theo lô rồi kho để trang không nhảy dòng. Tên ngoài danh sách: 400."""
+    raw = str(raw or "exp_date").strip()
+    desc = raw.startswith("-")
+    name = raw.lstrip("-")
+    if name not in SORTS:
+        raise HTTPException(400, f"Không sắp xếp được theo {name}; dùng một trong: {', '.join(SORTS)}")
+
+    def value(key):
+        lot = lots.get(key[0])
+        if name == "lot_no":
+            return (lot.lot_no or "").lower() if lot is not None else None
+        if name == "supplier":
+            return (suppliers.get(lot.supplier_id) or "").lower() if lot is not None and lot.supplier_id else None
+        if name == "exp_date":
+            return lot.exp_date if lot is not None else None
+        if name == "warehouse":
+            return (sites[key[1]].name or "").lower()
+        return qty[key]
+
+    #  Nền ổn định khi bằng nhau: số lô, tên kho, rồi id (trang không nhảy dòng).
+    keys.sort(key=lambda k: ((lots[k[0]].lot_no or "").lower() if k[0] in lots else "", sites[k[1]].name or "", k))
+    present = sorted((k for k in keys if value(k) is not None), key=value, reverse=desc)
+    keys[:] = present + [k for k in keys if value(k) is None]        # trống luôn cuối
+
+
 def build_item_lots(viewer: Viewer, product_code: str, params: dict) -> dict:
     db = viewer.db
     product = db.query(Product).filter(Product.code == product_code).first()
@@ -92,12 +122,7 @@ def build_item_lots(viewer: Viewer, product_code: str, params: dict) -> dict:
     suppliers = dict(db.query(Supplier.id, Supplier.name).filter(Supplier.id.in_(supplier_ids or {0})).all())
     today = vn_today()
 
-    def sort_key(key):
-        lot = lots.get(key[0])
-        exp = lot.exp_date if lot is not None else None
-        return (exp is None, exp or today, (lot.lot_no if lot is not None else ""), sites[key[1]].name or "")
-
-    keys.sort(key=sort_key)
+    _sort(keys, params.get("sort"), lots, suppliers, sites, per_lot_site)
     page, size = _page(params)
     items = []
     for lot_id, site_id in keys[(page - 1) * size: page * size]:
