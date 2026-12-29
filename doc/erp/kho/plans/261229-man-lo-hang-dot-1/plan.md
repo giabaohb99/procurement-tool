@@ -162,6 +162,21 @@ Màn hình dựng trước bằng dữ liệu mẫu theo mục 6. Muốn đổi 
 4. *Tồn sau* ở mọi trang của bảng phiếu khớp sổ giao dịch KB02.
 5. Hai người cùng lưu phiếu với một số lô mới chỉ ra một lô (kiểm trên MySQL).
 6. Tốc độ với 50.000 lô và 1 triệu dòng sổ: danh sách dưới 300 ms, tối đa 8 câu truy vấn; đổi trang một bảng dưới 200 ms.
+   **Số đo 29/12 (Agent 5, mã c8a071262, MySQL 8.4, 50.000 lô, 75.000 dòng tồn, 1 triệu dòng sổ; lần chậm thứ hai trong năm lần):**
+
+   | Đường | Thời gian | Số câu |
+   |---|---|---|
+   | Danh sách trang 1, mặc định | 229 ms | 7 |
+   | Danh sách trang 500 (đổi trang) | 237 ms | 7 |
+   | Danh sách sắp theo Tồn giảm / ngày sản xuất giảm | 298 / 214 ms | 7 |
+   | Danh sách lọc một kho / sắp hết hạn / khoảng hạn | 84 / 173 / 199 ms | 7-9 |
+   | Chi tiết một lô | 5 ms | 7 |
+   | Phiếu kho của lô (3.000 dòng sổ), trang 1 / trang 300 / sắp theo Xuất / lọc ngày | 20-32 ms | 3 |
+
+   Đổi trang danh sách khoảng 230 ms, chưa đạt mốc 200 ms. Lý do: mỗi lần gọi vẫn cộng tồn theo lô hai lần trên toàn bộ dòng tồn,
+   một cho bốn ô số, một cho trang (khoảng 95 ms mỗi lần, đã có chỉ mục phủ `stock830`). Thử gộp bốn ô vào câu lấy trang bằng hàm
+   cửa sổ thì chậm hơn nhiều (1,4 giây) nên bỏ. Cách còn lại là thêm tham số bỏ bốn ô số khi chỉ đổi trang, khi đó màn phải giữ số
+   cũ. A1 chốt 29/12 **giữ 230 ms, chưa thêm tham số**: 50.000 lô còn xa dữ liệu thật (dev đang dưới mười lô), khi nào chậm thật mới làm.
 7. Sắp xếp và lọc ngày đúng trên toàn bộ dữ liệu, không chỉ trang đang xem; đi hết các trang thì không trùng, không sót dòng.
 8. Phiếu kho, nhận hàng, seri, máy chọn lô chạy y như cũ; bài kiểm cũ không đỏ.
 9. Dữ liệu thử trên dev đủ ca: một lô ở hai kho; một mã nhiều hơn 10 lô; hết hạn, sắp hết hạn, chưa ghi hạn; không dùng được; hết hàng; hai nơi làm ra trùng số lô; lô có seri; mã có phần chưa ghi lô; mã có hơn 30 phiếu. Kèm bảng tra và bài bấm thử.
