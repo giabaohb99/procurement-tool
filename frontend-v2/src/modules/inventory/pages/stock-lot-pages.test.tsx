@@ -92,6 +92,8 @@ describe('Màn Lô hàng (plan 261229 mục 3.1, dữ liệu mẫu)', () => {
     const lotCells = screen.getAllByText(/^DEMO-(L|S)\d+$/).map((cell) => cell.textContent)
     expect(lotCells[0]).toBe('DEMO-L03')
     expect(lotCells.slice(-2)).toEqual(['DEMO-L04', 'DEMO-S01'])
+    //  Lô chưa ghi hạn ghi chữ, không để trống (L-1).
+    expect(within(screen.getByText('DEMO-L04').closest('tr')!).getByText('Chưa ghi hạn')).toBeInTheDocument()
   })
 
   it('bấm ô Đã hết hạn thì chỉ còn lô hết hạn, bấm lại thì bỏ lọc', async () => {

@@ -64,6 +64,21 @@ export function lotSitesText(item: Pick<LotListItem, 'sites' | 'site_count' | 'p
   return { text: `${count} kho`, title }
 }
 
+/**
+ * Chữ ô tìm của màn Lô hàng tìm cả số lô, mã, tên hàng; KB05 thì đọc nó là số lô. Chỉ mang sang KB05 khi chữ tìm đúng là số lô
+ * của một dòng đang thấy; đúng là mã hàng thì mang theo mã hàng (khi chưa lọc mã); còn lại thì bỏ, kẻo KB05 ra rỗng (L-3).
+ */
+export function lotReportSearch(
+  q: string | undefined,
+  items: readonly Pick<LotListItem, 'lot_no' | 'product'>[],
+): { q?: string; productId?: number } {
+  const text = q?.trim().toLowerCase()
+  if (!text) return {}
+  if (items.some((item) => item.lot_no.trim().toLowerCase() === text)) return { q: q?.trim() }
+  const product = items.find((item) => item.product.code.trim().toLowerCase() === text)?.product
+  return product ? { productId: product.id } : {}
+}
+
 export interface LotReportFilters {
   q?: string
   warehouseId?: number
