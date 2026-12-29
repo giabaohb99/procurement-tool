@@ -1335,7 +1335,17 @@ TREE["children"].extend([
 <li>Bấm tên cột <strong>Số lô</strong>, <strong>Mã hàng</strong>, <strong>Ngày sản xuất</strong>, <strong>Hạn dùng</strong>, <strong>Tồn</strong> để sắp xếp. Mặc định lô có hạn dùng gần nhất ở trên, lô chưa ghi hạn ở cuối.</li>
 </ul>
 <p>Cột <strong>Đang ở</strong> ghi tên kho; lô nằm ở nhiều kho thì ghi <em>2 kho</em>, rê chuột để thấy từng kho có bao nhiêu.</p>
-<p><strong>Ví dụ:</strong> muốn biết Kho Nhà máy A có lô nào hết hạn trong tháng tới: chọn kho đó, bấm ô <strong>Sắp hết hạn (30 ngày)</strong>.</p>
+
+<h2>Muốn biết gì thì làm thế nào</h2>
+<table>
+<thead><tr><th>Muốn biết</th><th>Làm gì</th></tr></thead>
+<tbody>
+<tr><td>Kho Nhà máy A có bao nhiêu lô</td><td>Chọn kho đó ở ô <strong>Kho</strong>, đọc ô số <strong>Lô còn hàng</strong></td></tr>
+<tr><td>Lô nào ở kho đó hết hạn trong 30 ngày tới</td><td>Giữ kho đang chọn, bấm ô <strong>Sắp hết hạn (30 ngày)</strong></td></tr>
+<tr><td>Mã NAP-01 có bao nhiêu lô</td><td>Gõ <em>NAP-01</em> vào ô tìm; hoặc mở {ref(MOT_MA, "Chi tiết một mã")}, thẻ <strong>Các lô của mã này</strong> ghi sẵn, ví dụ <em>2 lô còn hàng</em></td></tr>
+<tr><td>Lô L01 đang nằm ở đâu</td><td>Gõ <em>L01</em> vào ô tìm, bấm dòng của lô, đọc thẻ <strong>Đang ở đâu</strong></td></tr>
+</tbody>
+</table>
 
 <h2>Trang một lô</h2>
 <p>Bấm một dòng ở màn Lô hàng, hoặc ở thẻ Các lô của mã này trong {ref(MOT_MA, "Chi tiết một mã")}. Trang có các thẻ:</p>

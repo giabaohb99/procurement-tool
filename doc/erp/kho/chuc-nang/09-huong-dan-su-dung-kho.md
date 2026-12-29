@@ -1325,7 +1325,14 @@ Bấm một ô để bảng chỉ còn các lô thuộc ô đó, bấm lại đ�
 
 Cột **Đang ở** ghi tên kho; lô nằm ở nhiều kho thì ghi *2 kho*, rê chuột để thấy từng kho có bao nhiêu.
 
-**Ví dụ:** muốn biết Kho Nhà máy A có lô nào hết hạn trong tháng tới: chọn kho đó, bấm ô **Sắp hết hạn (30 ngày)**.
+### Muốn biết gì thì làm thế nào
+
+| Muốn biết | Làm gì |
+|---|---|
+| Kho Nhà máy A có bao nhiêu lô | Chọn kho đó ở ô **Kho**, đọc ô số **Lô còn hàng** |
+| Lô nào ở kho đó hết hạn trong 30 ngày tới | Giữ kho đang chọn, bấm ô **Sắp hết hạn (30 ngày)** |
+| Mã NAP-01 có bao nhiêu lô | Gõ *NAP-01* vào ô tìm; hoặc mở Chi tiết một mã (mục 12), thẻ **Các lô của mã này** ghi sẵn, ví dụ *2 lô còn hàng* |
+| Lô L01 đang nằm ở đâu | Gõ *L01* vào ô tìm, bấm dòng của lô, đọc thẻ **Đang ở đâu** |
 
 ### Trang một lô
 
