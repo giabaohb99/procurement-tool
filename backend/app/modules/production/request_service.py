@@ -12,7 +12,7 @@ from app.core.production_codes import ProductionRequestStatus
 from app.core.vn_time import vn_today
 
 from . import request_approval_bridge as bridge
-from .common import FieldErrors, employee_of_user, require_reason
+from .common import FieldErrors, bump_updated_at, check_fresh, employee_of_user, lock_fresh, require_reason
 from .model import ProductionOrderLineRequest, ProductionRequest, ProductionRequestLine
 from .recompute import recompute_requests
 from .schema import RequestIn, RequestLineIn
@@ -24,10 +24,11 @@ CANCELLABLE_STATUSES = (ProductionRequestStatus.DRAFT, ProductionRequestStatus.P
                         ProductionRequestStatus.APPROVED)
 #  Plan điều 33: thương hiệu bắt buộc khi gửi duyệt (nháp được thiếu) vì phiếu kho của đơn cần thương hiệu ở từng dòng.
 BRAND_REQUIRED = "Chưa chọn thương hiệu"
-#  Plan điều 59 bản 0.10: duyệt nhãn, khảo sát ghi trên dòng đơn hàng; `label_approval`, `packaging_survey` của dòng yêu cầu
-#  không còn ai ghi, lập và sửa bỏ qua giá trị gửi lên (dòng mới 0, dòng cũ giữ nguyên).
+#  Plan điều 59 bản 0.10 và điều 61 L05 (plan 0.13): duyệt nhãn, khảo sát, hai mã dự trù (`label_plan_ref`, `semi_plan_ref`)
+#  ghi trên dòng đơn hàng. Lập và sửa yêu cầu bỏ qua bốn ô đó: dòng mới để mặc định, dòng cũ giữ nguyên (màn mới không gửi
+#  hai mã dự trù; ghi theo giá trị gửi lên thì mất mã cũ, rà của Agent 4).
 LINE_FIELDS = ("product_id", "pack_size", "need_date", "wish_processor_id", "request_kind", "bdm_btp_code",
-               "label_plan_ref", "semi_plan_ref", "other_material_note", "customer_material_note", "min_sale_price", "note")
+               "other_material_note", "customer_material_note", "min_sale_price", "note")
 NO_QTY = "chưa có số lượng"
 THOUSANDTH = Decimal("0.001")
 
@@ -82,9 +83,11 @@ def _apply_line(line: ProductionRequestLine, data: RequestLineIn, product) -> No
     for name in LINE_FIELDS:
         setattr(line, name, getattr(data, name))
     line.request_kind = int(data.request_kind)
-    if line.id is None:     # dòng mới luôn Chưa duyệt, Chưa khảo sát; dòng cũ giữ số đang lưu
+    if line.id is None:     # dòng mới luôn Chưa duyệt, Chưa khảo sát, chưa có mã dự trù; dòng cũ giữ số đang lưu
         line.label_approval = 0
         line.packaging_survey = 0
+        line.label_plan_ref = ""
+        line.semi_plan_ref = ""
     line.product_code = product.code if product is not None else line.product_code
     if line.unit_id is None and product is not None:
         line.unit_id = product.stock_unit_id
@@ -165,6 +168,10 @@ def save_request(db: Session, req: ProductionRequest | None, data: RequestIn, us
                  commit: bool = True) -> tuple[ProductionRequest, list]:
     """Lập (`req` là None) hoặc sửa. `submit` thì gửi duyệt ngay sau khi lưu. Trả (yêu cầu, cảnh báo)."""
     actor = getattr(user, "id", 0) or 0
+    if req is not None:
+        lock_fresh(db, ProductionRequest, [req.id])   # L25: hai người lưu cùng lúc thì đi lần lượt, người sau thấy bản mới
+        check_fresh(req, data.updated_at)
+    seen = req.updated_at if req is not None else None
     if req is not None and req.status not in EDITABLE_STATUSES:
         raise HTTPException(409, "Chỉ sửa được yêu cầu nháp hoặc bị trả lại")
     errors, products = _validate(db, data, for_submit=data.submit)
@@ -199,20 +206,26 @@ def save_request(db: Session, req: ProductionRequest | None, data: RequestIn, us
         record(db, actor, ENTITY, req.id, "create", "Lập yêu cầu", doc_code=req.code or "", commit=False)
     else:
         record(db, actor, ENTITY, req.id, "update", "Sửa yêu cầu", doc_code=req.code or "", commit=False)
+        bump_updated_at(db, req, seen)   # L25: mỗi lượt lưu ra số mới, kể cả khi chỉ đổi dòng
     if not commit:     # nơi gọi ghi thêm rồi commit một lần (nhân bản, plan điều 58); không gửi duyệt
         db.flush()
         return req, []
     db.commit()
     warnings: list[dict] = []
     if data.submit:
-        warnings += submit_request(db, req, user)
+        warnings += submit_request(db, req, user, locked=True)
     db.refresh(req)
     return req, warnings
 
 
-def submit_request(db: Session, req: ProductionRequest, user) -> list[dict]:
-    """Gửi duyệt. Chưa khai luồng thì không chặn: yêu cầu ở lại nháp và trả cảnh báo `no_flow`."""
+def submit_request(db: Session, req: ProductionRequest, user, updated_at=None, *, locked: bool = False) -> list[dict]:
+    """Gửi duyệt. Chưa khai luồng thì không chặn: yêu cầu ở lại nháp và trả cảnh báo `no_flow`. `updated_at` là số màn đọc lúc
+    tải (L25); `locked` khi nơi gọi vừa lưu trong cùng lượt (lưu kèm gửi duyệt) nên không khóa và kiểm lại."""
     actor = getattr(user, "id", 0) or 0
+    if not locked:
+        lock_fresh(db, ProductionRequest, [req.id])
+        check_fresh(req, updated_at)
+    seen = req.updated_at
     if req.status not in EDITABLE_STATUSES:
         raise HTTPException(409, "Chỉ gửi duyệt được yêu cầu nháp hoặc bị trả lại")
     lines = db.query(ProductionRequestLine).filter(ProductionRequestLine.request_id == req.id).all()
@@ -239,11 +252,13 @@ def submit_request(db: Session, req: ProductionRequest, user) -> list[dict]:
     db.flush()
     if not bridge.submit_for_approval(db, req, actor):
         req.status = previous
+        bump_updated_at(db, req, seen)
         db.commit()
         return [{"code": "no_flow",
                  "message": "Chưa khai luồng duyệt cho Yêu cầu sản xuất nên yêu cầu chưa được gửi. Nhờ quản trị khai "
                             "luồng ở màn Luồng phê duyệt rồi bấm Gửi duyệt lại."}]
     record(db, actor, ENTITY, req.id, "submit", "Gửi duyệt", doc_code=req.code or "", commit=False)
+    bump_updated_at(db, req, seen)
     db.commit()
     return []
 

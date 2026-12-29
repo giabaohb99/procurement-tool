@@ -389,6 +389,7 @@ def detail(db: Session, order: ProductionOrder, build_actions) -> dict:
     today = vn_today()
     return {
         "id": order.id, "code": order.code, "legacy_code": order.legacy_code,
+        "updated_at": order.updated_at,   # L25: màn gửi lại khi Lưu, Gửi duyệt
         "company_id": order.company_id, "company_name": head[0] or "",
         "requests": [{"id": rid, "code": code} for rid, code in sorted(requests.items())],
         "processor_id": order.processor_id, "processor_name": head[1] or "",

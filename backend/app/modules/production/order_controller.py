@@ -21,7 +21,7 @@ from . import dept_service, order_query, order_service, receipt_service
 from .common import FieldErrors, LockConflictRoute, employee_of_user, page_params, parse_int_list, sort_params
 from .model import ProductionOrder, ProductionOrderLine, ProductionRequest, ProductionRequestLine
 from .order_approval_bridge import ENTITY, order_for_approver
-from .schema import (DeptApproveIn, DeptSaveIn, OrderCloseIn, OrderDatesIn, OrderIn, OrderLineIn, OrderLinePatchIn,
+from .schema import (DeptApproveIn, DeptSaveIn, FreshIn, OrderCloseIn, OrderDatesIn, OrderIn, OrderLineIn, OrderLinePatchIn,
                      OrderPatchIn, OrderSplitIn, OrderStatusIn, PriceIn, ReasonIn, ReceiptBatchIn)
 
 #  Trần xuất một lần, cùng mức với Tiến độ sản xuất (hợp đồng 7.6, đo của Agent 3).
@@ -280,7 +280,8 @@ def create_order(data: OrderIn, db: Session = Depends(get_db), user=Depends(requ
     except FieldErrors as exc:
         db.rollback()
         return exc.response()
-    return success({"id": order.id, "code": order.code, "warnings": warnings}, f"Đã lưu đơn {order.code}")
+    return success({"id": order.id, "code": order.code, "updated_at": order.updated_at, "warnings": warnings},
+                   f"Đã lưu đơn {order.code}")
 
 
 @router.post("/{oid}/copy", status_code=201)
@@ -373,10 +374,11 @@ def delete_line(oid: int, line_id: int, db: Session = Depends(get_db), user=Depe
 
 
 @router.post("/{oid}/submit")
-def submit_order(oid: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "write"))):
+def submit_order(oid: int, data: FreshIn | None = None, db: Session = Depends(get_db),
+                 user=Depends(require(ENTITY, "write"))):
     order = _scoped(db, oid, user, "write")
     try:
-        warnings = order_service.submit_order(db, order, user)
+        warnings = order_service.submit_order(db, order, user, data.updated_at if data else None)
     except FieldErrors as exc:
         db.rollback()
         return exc.response()

@@ -18,7 +18,8 @@ from app.core.production_codes import (ProductionApprovalState, ProductionOrderS
 from app.core.vn_time import vn_today
 
 from . import order_approval_bridge as bridge
-from .common import FieldErrors, employee_of_user, lock_fresh, lock_order_tree, require_reason
+from .common import (FieldErrors, bump_updated_at, check_fresh, employee_of_user, lock_fresh, lock_order_tree,
+                     require_reason)
 from .model import (ProductionOrder, ProductionOrderDeptInfo, ProductionOrderLine, ProductionOrderLineRequest,
                     ProductionReceipt, ProductionRequest, ProductionRequestLine)
 from .order_status import auto_status, facts_of, refresh_order, status_label, write_log
@@ -263,8 +264,10 @@ def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user, 
             ProductionRequestLine.id.in_(sorted({ln.request_line_id for ln in data.lines if ln.request_line_id}) or [0])
         ).order_by(ProductionRequestLine.id).with_for_update().all()
         order = db.get(ProductionOrder, order_id)
+        check_fresh(order, data.updated_at)   # plan điều 61 L25: màn cầm bản cũ thì 409, không đổi gì
     else:
         lock_fresh(db, ProductionRequestLine, [ln.request_line_id for ln in data.lines if ln.request_line_id])
+    seen = order.updated_at if order is not None else None
     if order is not None and not can_edit_whole(order):
         raise HTTPException(409, "Chỉ sửa cả đơn khi đơn chưa gửi duyệt, bị trả lại hoặc bị từ chối")
     check_request_lines_in_scope(db, user, data, order)
@@ -313,6 +316,7 @@ def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user, 
     else:
         record(db, actor, ENTITY, order.id, "update", "Sửa đơn" + head_changes, doc_code=order.code or "",
                commit=False)
+        bump_updated_at(db, order, seen)   # L25: mỗi lượt lưu ra số mới, kể cả khi chỉ đổi dòng; sau lần ghi đầu đơn cuối
     if not commit:     # nơi gọi ghi thêm rồi commit một lần (nhân bản, plan điều 58)
         db.flush()
         return order, warnings, approval_reset
@@ -618,9 +622,13 @@ def _renumber(db: Session, order_id: int) -> None:
 # ── gửi duyệt ────────────────────────────────────────────────────────────────
 
 
-def submit_order(db: Session, order: ProductionOrder, user) -> list[dict]:
-    """Gửi duyệt cả đơn. Chưa khai luồng thì không chặn: đơn ở lại *chưa gửi duyệt*, trả cảnh báo `no_flow`."""
+def submit_order(db: Session, order: ProductionOrder, user, updated_at=None) -> list[dict]:
+    """Gửi duyệt cả đơn. Chưa khai luồng thì không chặn: đơn ở lại *chưa gửi duyệt*, trả cảnh báo `no_flow`. `updated_at` là số
+    màn đọc lúc tải (plan điều 61 L25): khác số đang lưu thì 409."""
     actor = _actor(user)
+    lock_order_tree(db, [order.id])   # hai người cùng gửi, hoặc một người lưu một người gửi, đi lần lượt
+    check_fresh(order, updated_at)
+    seen = order.updated_at
     ensure_open(order)
     if order.approval_state not in EDITABLE_APPROVAL:
         raise HTTPException(409, "Đơn đang duyệt hoặc đã đủ duyệt")
@@ -639,11 +647,13 @@ def submit_order(db: Session, order: ProductionOrder, user) -> list[dict]:
     db.flush()
     if not bridge.submit_for_approval(db, order, actor):
         order.approval_state = previous
+        bump_updated_at(db, order, seen)
         db.commit()
         return [{"code": "no_flow",
                  "message": "Chưa khai luồng duyệt cho Đơn hàng sản xuất nên đơn chưa được gửi. Nhờ quản trị khai luồng "
                             "ở màn Luồng phê duyệt rồi bấm Gửi duyệt lại."}]
     record(db, actor, ENTITY, order.id, "submit", "Gửi duyệt", doc_code=order.code or "", commit=False)
+    bump_updated_at(db, order, seen)
     db.commit()
     return []
 
