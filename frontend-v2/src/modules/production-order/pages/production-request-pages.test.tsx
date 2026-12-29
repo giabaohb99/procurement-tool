@@ -427,6 +427,15 @@ describe('sửa thẳng trên trang chi tiết (plan điều 60, L25, L26)', () 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('gõ rồi trả về đúng chữ cũ thì Lưu mờ lại', async () => {
+    const { user } = openPage(routes.requestDetail(24))
+    const note = await screen.findByLabelText('Ghi chú')
+    await user.type(note, 'a')
+    expect(screen.getByRole('button', { name: 'Lưu' })).toHaveAttribute('aria-disabled', 'false')
+    await user.type(note, '{Backspace}')
+    expect(screen.getByRole('button', { name: 'Lưu' })).toHaveAttribute('aria-disabled', 'true')
+  })
+
   it('L25: lưu xong nhận mốc mới, lưu lần hai không bị 409 nhầm', async () => {
     const { user } = openPage(routes.requestDetail(24))
     await user.type(await screen.findByLabelText('Ghi chú'), 'một')

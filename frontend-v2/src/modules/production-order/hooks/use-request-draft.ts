@@ -1,9 +1,9 @@
-import type { AxiosError } from 'axios'
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { useProductionRequestMutations, useRequestOptions } from './use-production-requests'
 import type { ProductionRequestDetail, RequestOption } from '../types/production-request'
+import { isStaleDocument } from '../utils/api-error'
 import { readFieldErrors } from '../utils/order-line-draft'
 import { todayIso } from '../utils/parse-typed-date'
 import {
@@ -39,6 +39,13 @@ function withCurrent(options: RequestOption[], id: number | null | undefined, na
   return !id || options.some((option) => option.id === id) ? options : [{ id, name }, ...options]
 }
 
+/** Gõ rồi trả về đúng số cũ thì coi như chưa đổi gì: nút Lưu mờ lại, rời trang không hỏi (như `useOrderDraft`). */
+function sameValues(a: RequestDraftValues, b: RequestDraftValues): boolean {
+  const content = ({ lines, ...head }: RequestDraftValues) =>
+    JSON.stringify([head.companyId, head.brandId, head.note, lines.map((line) => [line.key, toRequestLineInput(line)])])
+  return content(a) === content(b)
+}
+
 /** Câu báo khi máy chủ trả 409 (L25): có người vừa lưu phiếu này trong lúc mình đang gõ. */
 export const REQUEST_CONFLICT_MESSAGE =
   'Phiếu vừa có người sửa. Chữ đang gõ vẫn giữ trên trang; bấm Tải lại để lấy bản mới (chữ đang gõ sẽ mất).'
@@ -58,6 +65,11 @@ export function useRequestDraft(request: ProductionRequestDetail | null, editabl
 
   const base = useMemo(() => initialValues(request), [request])
   const [draft, setDraft] = useState<RequestDraftValues | null>(null)
+  /**
+   * Mốc `updated_at` lúc bắt đầu gõ (L25). Gửi mốc này chứ không gửi mốc mới nhất: trang tự tải lại trong lúc đang gõ thì
+   * mốc mới nhất đã gồm phần người khác vừa lưu, gửi nó là đè im lặng.
+   */
+  const [startedAt, setStartedAt] = useState<string | undefined>(undefined)
   const [requestDate] = useState(() => request?.request_date ?? todayIso())
   /** Lần bấm gần nhất: Lưu chỉ đòi công ty, Gửi duyệt đòi thêm thương hiệu. */
   const [checked, setChecked] = useState<'draft' | 'submit' | null>(null)
@@ -76,7 +88,13 @@ export function useRequestDraft(request: ProductionRequestDetail | null, editabl
   //  Phần lớn người lập chỉ thuộc một công ty: chọn sẵn, không bắt bấm.
   const companyId = values.companyId ?? (companies.length === 1 ? companies[0].id : null)
 
-  const update = (change: (values: RequestDraftValues) => RequestDraftValues) => setDraft((now) => change(now ?? base))
+  const update = (change: (values: RequestDraftValues) => RequestDraftValues) => {
+    if (draft === null) setStartedAt(request?.updated_at)
+    setDraft((now) => {
+      const next = change(now ?? base)
+      return sameValues(next, base) ? null : next
+    })
+  }
   const updateLines = (change: (lines: RequestLineDraft[]) => RequestLineDraft[]) =>
     update((now) => ({ ...now, lines: change(now.lines) }))
 
@@ -134,6 +152,7 @@ export function useRequestDraft(request: ProductionRequestDetail | null, editabl
       return null
     }
 
+    const version = draft ? startedAt : request?.updated_at
     busyRef.current = true
     try {
       return await save.mutateAsync({
@@ -146,11 +165,11 @@ export function useRequestDraft(request: ProductionRequestDetail | null, editabl
           submit,
           lines: values.lines.map(toRequestLineInput),
           //  L25: máy chủ so với bản đang lưu, lệch thì 409 thay vì đè mất phần người khác vừa lưu.
-          ...(request?.updated_at && { updated_at: request.updated_at }),
+          ...(version && { updated_at: version }),
         },
       })
     } catch (error) {
-      if ((error as AxiosError | null)?.response?.status === 409) {
+      if (isStaleDocument(error)) {
         setConflict(true)
         return null
       }
@@ -167,6 +186,7 @@ export function useRequestDraft(request: ProductionRequestDetail | null, editabl
   /** Bỏ bản đang gõ, màn theo lại số máy chủ (gọi sau khi lưu xong, hoặc khi bấm Tải lại lúc bị 409). */
   const reset = () => {
     setDraft(null)
+    setStartedAt(undefined)
     setChecked(null)
     setServerErrors({})
     setLineErrors({})

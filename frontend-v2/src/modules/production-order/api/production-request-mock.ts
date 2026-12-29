@@ -346,7 +346,9 @@ export async function saveRequest(id: number | null, input: ProductionRequestInp
   let request = id === null ? null : findRequest(id)
   //  L25: có người vừa lưu sau lúc mình tải thì từ chối, không đè.
   if (request && input.updated_at && input.updated_at !== toDetail(request).updated_at) {
-    throw new MockApiError('Phiếu vừa có người sửa, tải lại để xem bản mới', 409)
+    const stale = new MockApiError('Phiếu vừa có người sửa, tải lại để xem bản mới', 409)
+    ;(stale.response.data.error as { code?: string }).code = 'stale_document'
+    throw stale
   }
   if (!request) {
     const nextId = Math.max(...db.requests.map((row) => row.id)) + 1
