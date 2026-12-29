@@ -439,6 +439,8 @@ Nhóm, nhãn ngắn, hàng, cột là cột của `tab_production_dept_field` (`
 
 Bảng cấu thành: hàng `internal` *Nội bộ*, `tax` *Thuế*; cột `own` *Bên mình*, `customer` *Khách hàng*, `processor` *NCC*. Hàng Thuế không có ô Khách hàng. Ô do quản trị thêm sau mà chưa có nhóm thì vào nhóm `OTHER` *Khác* ở cuối. Khóa ô, kiểu ô và giá trị đã ghi không đổi.
 
+**Kết quả cho sản phẩm (plan điều 69, bản 0.6).** `state_options` của bộ trạng thái chung không còn *Chờ duyệt* (chỉ *Duyệt*, *Hủy*, *Chưa đủ TT duyệt*); khối Nguyên liệu giữ nguyên năm tình trạng tồn. Dòng cũ đang mang *Chờ duyệt* trả `state` 0 (chưa ghi); gửi lên *Chờ duyệt* cũng lưu là 0. `POST .../approve` của bộ trạng thái chung: sau khi lưu, mọi dòng của đơn còn chưa ghi kết quả (0) được máy ghi *Duyệt* (2) rồi mới duyệt nhánh. Khối Nguyên liệu không tự ghi, thiếu thì vẫn cảnh báo `not_passing`. *Chưa đủ TT duyệt* của Pháp lý giữ nguyên nên luật tự đặt *Bổ sung Pháp lý* không đổi.
+
 **Sửa ngày đủ sau khi khối đã duyệt (plan điều 61, L16, bản 0.5).** Khung trả thêm `can_edit_dates`: đúng khi khối có hai ngày đủ (`has_ready_dates`), phần đã khóa (`locked`), đơn chưa đóng, chưa hủy, và người xem là người được giao việc duyệt nhánh này trên phiên mới nhất (đã duyệt hay chưa đều được). Khi `can_edit` đúng thì sửa ngày bằng `PUT` như cũ.
 
 `PATCH /api/production-orders/{id}/depts/{dept_code}/ready-dates`
