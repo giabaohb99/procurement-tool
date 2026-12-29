@@ -154,9 +154,9 @@ export function OrderFormLinesTable({
             {formatDate(line.need_date)}
             {left && <p className={cn('text-xs', left.late ? 'text-destructive' : 'text-muted-foreground')}>{left.text}</p>}
           </>
-        ) : (
+        ) : line.request_line_id == null ? (
           <span className="text-muted-foreground">Không có</span>
-        )
+        ) : null
       }
       case 'actions': {
         const locked = line.receipt_count > 0
@@ -195,7 +195,9 @@ export function OrderFormLinesTable({
         storageKey="production-order-form-lines-v2"
         rowKey={(line) => line.key}
         renderCell={renderCell}
-        renderRowNote={(line) => <RequestNote line={line} processorName={hintContext.processorName} />}
+        renderRowNote={(line) =>
+          line.request_line_id != null && <RequestNote line={line} processorName={hintContext.processorName} />
+        }
         title={`Danh sách sản phẩm (${lines.length} dòng)`}
         actions={actions}
         emptyMessage="Chưa có sản phẩm nào."
@@ -243,7 +245,6 @@ function IconButton({
  * trống thì không hiện; nơi đề xuất khác nơi đang chọn thì chữ đỏ, đổi nơi gia công ở đầu trang là tính lại ngay.
  */
 function RequestNote({ line, processorName }: { line: OrderLineDraft; processorName: string }) {
-  if (line.request_line_id == null) return null
   const info = line.request_info
   const mismatch = wishMismatch(line, processorName)
   const items: [string, string | undefined][] = [

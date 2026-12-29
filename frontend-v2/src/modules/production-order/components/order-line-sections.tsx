@@ -66,7 +66,10 @@ export function RequestInfoSection({
       }
       className="grid-cols-2 lg:grid-cols-4"
     >
-      <PlainField label="Yêu cầu sẵn kho">{formatDate(info?.need_date ?? line.need_date)}</PlainField>
+      {/*  Máy chủ cũ chưa trả phần này thì ẩn ô, không ghi Chưa ghi cho thứ Kinh doanh có thể đã ghi. */}
+      {(info || line.need_date) && (
+        <PlainField label="Yêu cầu sẵn kho">{formatDate(info?.need_date ?? line.need_date)}</PlainField>
+      )}
       <PlainField label="NCC đề xuất">{line.wish_processor_name}</PlainField>
       {info && (
         <>
@@ -80,9 +83,11 @@ export function RequestInfoSection({
           </PlainField>
         </>
       )}
-      <PlainField label="Yêu cầu khác" multiline>
-        {info?.note ?? line.request_note}
-      </PlainField>
+      {(info || line.request_note !== undefined) && (
+        <PlainField label="Yêu cầu khác" multiline>
+          {info?.note ?? line.request_note}
+        </PlainField>
+      )}
     </FieldGroup>
   )
 }

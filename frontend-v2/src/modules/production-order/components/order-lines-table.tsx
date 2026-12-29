@@ -15,24 +15,24 @@ import { ReceivedProgress } from './received-progress'
 
 //  Cột theo plan điều 68 (bản mẫu 2.6, vOrd): số riêng từng cột, chỉ Đã nhận về kèm thanh.
 const BASE_COLUMNS: LinesTableColumn[] = [
-  { key: 'product', header: 'Sản phẩm', width: 200, minWidth: 140, wrap: true, hideable: false },
-  { key: 'qty_ordered', header: 'Số đặt', width: 130, align: 'right' },
-  { key: 'need_date', header: 'Yêu cầu sẵn kho', width: 120 },
-  { key: 'qty_produced', header: 'Đã SX', width: 80, align: 'right' },
-  { key: 'qty_invoiced', header: 'Có hóa đơn', width: 95, align: 'right' },
-  { key: 'qty_received', header: 'Đã nhận về', width: 125 },
-  { key: 'qty_remaining', header: 'Còn lại chưa SX', width: 125, align: 'right' },
+  { key: 'product', header: 'Sản phẩm', width: 170, minWidth: 140, wrap: true, hideable: false },
+  { key: 'qty_ordered', header: 'Số đặt', width: 120, align: 'right' },
+  { key: 'need_date', header: 'Yêu cầu sẵn kho', width: 118 },
+  { key: 'qty_produced', header: 'Đã SX', width: 68, align: 'right' },
+  { key: 'qty_invoiced', header: 'Có hóa đơn', width: 88, align: 'right' },
+  { key: 'qty_received', header: 'Đã nhận về', width: 112 },
+  { key: 'qty_remaining', header: 'Còn lại chưa SX', width: 118, align: 'right' },
 ].map((column) => ({ ...column, sortable: false }) as LinesTableColumn)
 
 const PRICE_COLUMNS: LinesTableColumn[] = [
-  { key: 'unit_price', header: 'Đơn giá gia công', width: 125, align: 'right' },
-  { key: 'subtotal', header: 'Tạm tính', width: 115, align: 'right' },
+  { key: 'unit_price', header: 'Đơn giá gia công', width: 122, align: 'right' },
+  { key: 'subtotal', header: 'Tạm tính', width: 92, align: 'right' },
 ].map((column) => ({ ...column, sortable: false }) as LinesTableColumn)
 
 const ACTION_COLUMN: LinesTableColumn = {
   key: 'actions',
-  header: 'Hành động',
-  width: 64,
+  header: 'Chi tiết',
+  width: 66,
   align: 'center',
   hideable: false,
   sortable: false,
@@ -88,7 +88,9 @@ export function OrderLinesTable({ orderId, lines, onOpenLine, canEditLine = fals
           </div>
         )
       case 'need_date':
-        return line.need_date ? formatDate(line.need_date) : <span className="text-muted-foreground">Không có</span>
+        if (line.need_date) return formatDate(line.need_date)
+        //  Dòng từ yêu cầu mà máy chủ chưa trả ngày thì để trống, không nói là không có.
+        return line.request_line_id == null ? <span className="text-muted-foreground">Không có</span> : null
       case 'unit_price': {
         const price = prices.get(line.id) ?? null
         //  Chưa đọc xong giá thì chưa vẽ ô gõ, kẻo ô trống bị hiểu là chưa có giá.
