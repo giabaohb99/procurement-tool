@@ -10,6 +10,7 @@ import {
   isFiltering,
   moneyText,
   qtyText,
+  shownSort,
   stockStatus,
 } from './stock-matrix'
 
@@ -197,5 +198,17 @@ describe('expandLines', () => {
     expect(expandLines({ subs: [], transit: [] })).toEqual([
       { text: 'Mã này không còn số ở ngăn nào.' },
     ])
+  })
+})
+
+describe('shownSort: mũi tên tiêu đề cột theo cách xếp máy chủ đang dùng', () => {
+  it('đã chọn cột mà máy chủ về mặc định thì theo máy chủ', () => {
+    expect(shownSort('site_9', 'desc', { sort_by: 'product_code', sort_dir: 'asc' })).toEqual({ sortBy: 'product_code', sortDir: 'asc' })
+  })
+
+  it('chưa chọn cột, hoặc máy chủ cũ không trả, thì theo đường dẫn', () => {
+    expect(shownSort('', 'asc', { sort_by: 'product_code', sort_dir: 'asc' })).toEqual({ sortBy: '', sortDir: 'asc' })
+    expect(shownSort('qty', 'desc', {})).toEqual({ sortBy: 'qty', sortDir: 'desc' })
+    expect(shownSort('qty', 'desc', undefined)).toEqual({ sortBy: 'qty', sortDir: 'desc' })
   })
 })

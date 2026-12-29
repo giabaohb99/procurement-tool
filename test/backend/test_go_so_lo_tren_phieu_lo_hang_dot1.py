@@ -11,6 +11,7 @@ from decimal import Decimal as D
 import pytest
 from fastapi import HTTPException
 
+from hdld_factory import client_as  # noqa: F401 — fixture TestClient đăng nhập giả
 from kho_factory import make_doc, receipt, today
 
 
@@ -164,3 +165,77 @@ def test_lots_match_cung_so_va_gan_giong(env):
     assert sorted(c["lot_no"] for c in out["exact"]) == ["L-0512", "l-0512"]
     assert [c["lot_no"] for c in out["similar"]] == ["L.05 12"], "chỉ khác dấu, khoảng trắng: gần giống"
     assert lot_service.match_lots(env.db, env.chai.id, "", true()) == {"exact": [], "similar": []}
+
+
+def test_phieu_khong_ncc_hai_lo_ke_ca_lo_chua_ghi_noi_thi_hoi(env):
+    """Agent 4 rà 29/12, chốt 3: phiếu không có nhà cung cấp không coi lô chưa ghi nơi làm ra là lô của phiếu."""
+    from app.modules.stock import lot_service
+
+    lot_service.ensure_lots(env.db, env.chai, None, [{"lot_no": "L-HAI"}])
+    lot_service.ensure_lots(env.db, env.chai, env.supplier.id, [{"lot_no": "L-HAI"}])
+    with pytest.raises(lot_service.LotAmbiguous) as err:
+        make_doc(env, 1, "NHAP_KHAC", [{"qty": "1", "lot_no": "L-HAI"}])
+    assert err.value.can_create_new is False and len(err.value.candidates) == 2
+    only = lot_service.ensure_lots(env.db, env.chai, env.supplier.id, [{"lot_no": "L-MOT"}])[0]
+    doc = make_doc(env, 1, "NHAP_KHAC", [{"qty": "1", "lot_no": "L-MOT"}])
+    assert _line_lot(env, doc) == only.id, "một lô (của nơi nào cũng được) thì gắn"
+
+
+def test_luu_phieu_hong_thi_go_lo_vua_tao(env):
+    """Agent 4 rà 29/12, mục 3: lô đã tạo (đã commit) mà phiếu hỏng ở dòng khác thì gỡ, không thành lô rác."""
+    with pytest.raises(HTTPException):
+        make_doc(env, 1, "NHAP_KHAC", [{"qty": "1", "lot_no": "L-HONG"}, {"qty": "1", "product_id": 987654}],
+                 partner_id=env.supplier.id)
+    env.db.expire_all()
+    assert _lots(env, "L-HONG") == []
+
+
+def test_go_lo_rac_chua_lo_da_ghi_thong_tin_lab(env):
+    """Agent 4 rà 29/12, mục 4: lô đã ghi CAS, ghi chú Lab hoặc ghi chú ở hộp Chi tiết lô thì giữ khi xóa nháp."""
+    from app.modules.stock import doc_service
+
+    from app.core.audit import record
+
+    doc = make_doc(env, 1, "NHAP_KHAC", [{"qty": "1", "lot_no": "L-LAB"}, {"qty": "1", "lot_no": "L-SUA-TAY"},
+                                         {"qty": "1", "lot_no": "L-RAC"}], partner_id=env.supplier.id)
+    (lot,) = _lots(env, "L-LAB")
+    lot.lab_note = "đã thử độ ẩm"
+    (edited,) = _lots(env, "L-SUA-TAY")
+    env.db.commit()
+    record(env.db, 1, "stock_lot", edited.id, "update", "Sửa lô L-SUA-TAY: exp_date")   # như PATCH /lots/{id}
+    doc_service.delete_doc(env.db, doc)
+    env.db.commit()
+    env.db.expire_all()
+    assert len(_lots(env, "L-LAB")) == 1 and len(_lots(env, "L-SUA-TAY")) == 1, "lô đã chăm: giữ"
+    assert _lots(env, "L-RAC") == [], "lô chưa ai chăm: gỡ"
+
+
+def test_sort_hai_dau_tru_la_400():
+    from app.modules.stock.item_lots import SORTS
+    from app.modules.stock.item_moves import MOVE_SORTS, _sort_param
+
+    for raw in ("--date", "date-", "-"):
+        with pytest.raises(HTTPException) as err:
+            _sort_param(raw, "-date", MOVE_SORTS)
+        assert err.value.status_code == 400
+    assert _sort_param("-date", "-date", MOVE_SORTS) == ("date", True)
+    assert "lot_no" in SORTS
+
+
+def test_lots_match_chi_nguoi_lap_phieu_hoac_nhan_hang(env, client_as):  # noqa: F811
+    """A1 chọn A 29/12 (phiếu kiểm Q10): chỉ xem phiếu kho thì 403; lập, sửa phiếu kho hoặc nhận hàng thì được."""
+    from nhan_hang_factory import grant, make_user
+
+    params = {"product_id": env.chai.id, "lot_no": "L-1"}
+    reader = make_user(env, "chi_xem_phieu")
+    grant(env, reader, "stock_doc", "all", ("read",))
+    assert client_as(reader).get("/api/stock/lots/match", params=params).status_code == 403
+    maker = make_user(env, "lap_phieu")
+    grant(env, maker, "stock_doc", "all", ("read", "create"))
+    editor = make_user(env, "sua_nhap")
+    grant(env, editor, "stock_doc", "all", ("read", "write"))
+    receiver = make_user(env, "nhan_hang")
+    grant(env, receiver, "goods_receipt", "all", ("write",))
+    for user in (maker, editor, receiver):
+        res = client_as(user).get("/api/stock/lots/match", params=params)
+        assert res.status_code == 200 and res.json()["data"] == {"exact": [], "similar": []}

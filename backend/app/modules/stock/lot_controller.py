@@ -96,11 +96,13 @@ def list_lots(request: Request, db: Session = Depends(get_db),
 
 @router.get("/lots/match")
 def match_lots(request: Request, db: Session = Depends(get_db),
-               user=Depends(require_any(("stock_doc", "read"), ("goods_receipt", "write")))):
+               user=Depends(require_any(("stock_doc", "create"), ("stock_doc", "write"), ("goods_receipt", "write")))):
     """Màn Lô hàng đợt 1 (Agent 3, plan mục 6): số lô vừa gõ ở ô Lô của dòng phiếu (`product_id`, `lot_no`, bắt buộc;
     `supplier_id` để màn biết lô nào đúng nơi làm ra của phiếu). Trả `exact[]` (cùng số, mọi nơi làm ra) và `similar[]` (gần
     giống, chỉ để nhắc), mỗi mục `{id, lot_no, supplier, exp_date, mfg_date}`. Màn gọi khi rời ô, không gọi từng phím. Cùng
-    luật thấy lô với gợi ý số lô (`GET /lots`)."""
+    luật thấy lô với gợi ý số lô (`GET /lots`). A1 chọn A 29/12: liệt kê lô mọi kho nhưng chỉ cho người lập phiếu kho hoặc nhận
+    hàng: ai nhập được số lô (`stock_doc.create`, `stock_doc.write`, `goods_receipt.write`); chỉ số lô, ngày, nơi làm ra,
+    không thêm kho, công ty, số lượng."""
     from . import lot_service
 
     raw = (request.query_params.get("product_id") or "").strip()

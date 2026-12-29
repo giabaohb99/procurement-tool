@@ -47,6 +47,7 @@ import { useTotalMatrix, useTransitDocs } from '../hooks/use-stock-matrix'
 import type { SiteColumn, TotalMatrixRow, TransitDoc } from '../types/stock-matrix'
 import {
   allowedSort,
+  shownSort,
   buildMatrixParams,
   companyFilterId,
   expandLines,
@@ -267,8 +268,7 @@ export function TotalStockPage() {
             buildScopeNotice(data?.scope_message) ?? (filtering ? 'Không có mã nào khớp bộ lọc.' : 'Chưa có tồn nào.')
           }
           storageKey="inventory.total-stock"
-          sortBy={sortBy}
-          sortDir={sortDir}
+          {...shownSort(sortBy, sortDir, data)}
           onSortChange={handleSortChange}
           pagination={{
             page,

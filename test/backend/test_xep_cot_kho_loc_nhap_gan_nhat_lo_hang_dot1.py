@@ -1,5 +1,5 @@
 """Màn Lô hàng đợt 1 (plan 261229 bản 0.3 mục 5.2, 5.3), phần máy chủ của Agent 3: Kho tổng xếp theo cột một kho vật lý
-(`sort_by=site_<id>`), Tồn kho lọc *Nhập gần nhất* (`last_in_from`, `last_in_to`, tính cả hai đầu) ở cả hai cách xem. Dữ liệu giả.
+(`sort_by=site_<id>`; cột lạ về mặc định, gói trả `sort_by`, `sort_dir` đang dùng), Tồn kho lọc *Nhập gần nhất* (`last_in_from`, `last_in_to`, tính cả hai đầu) ở cả hai cách xem. Dữ liệu giả.
 """
 from datetime import date
 
@@ -45,8 +45,20 @@ def test_kho_tong_xep_theo_cot_mot_kho_trong_cuoi(env, client_as):
     assert _codes(client, "/api/stock/total-matrix", sort_by=nm, sort_dir="desc")[:2] == [env.chai.code, box.code]
     res = client.get("/api/stock/total-matrix", params={"sort_by": tm})
     assert tm not in res.json()["data"]["items"][0], "khóa xếp tạm không lọt ra dòng"
-    assert _codes(client, "/api/stock/total-matrix", sort_by="site_999999") == sorted([env.chai.code, env.nhan.code, box.code]), \
-        "kho lạ: về cách xếp mặc định"
+    #  A1 chốt 29/12 (phiếu kiểm S07 bản 0.6): kho lạ, tên cột lạ thì về mặc định, gói trả cách xếp thật đang dùng.
+    assert res.json()["data"]["sort_by"] == tm
+    for path, extra in (("/api/stock/total-matrix", {}), ("/api/stock/lookup", {}), ("/api/stock/lookup", {"mode": "sub"})):
+        for bad in ("site_999999", "abc"):
+            data = client.get(path, params={"sort_by": bad, "sort_dir": "desc", **extra}).json()["data"]
+            assert (data["sort_by"], data["sort_dir"]) == ("product_code", "asc"), (path, extra, bad)
+            assert [r["product_code"] for r in data["items"]] == sorted(r["product_code"] for r in data["items"])
+    kept = client.get("/api/stock/lookup", params={"sort_by": "total_qty", "sort_dir": "desc"}).json()["data"]
+    assert (kept["sort_by"], kept["sort_dir"]) == ("total_qty", "desc")
+    data = res.json()["data"]
+    used = {k for r in data["items"] for k in r["by_site"]}
+    empty = next(c["id"] for c in data["sites"] if str(c["id"]) not in used)
+    assert _codes(client, "/api/stock/total-matrix", sort_by=f"site_{empty}") == \
+        sorted([env.chai.code, env.nhan.code, box.code]), "cột kho thấy được mà mọi ô trống: về cách xếp mặc định"
 
 
 def test_ton_kho_loc_nhap_gan_nhat_hai_cach_xem(env, client_as):
@@ -57,8 +69,16 @@ def test_ton_kho_loc_nhap_gan_nhat_hai_cach_xem(env, client_as):
     assert set(_codes(client, item, last_in_to="2026-11-30")) == {env.nhan.code}
     assert set(_codes(client, item, last_in_from="2026-11-10", last_in_to="2026-11-10")) == {env.nhan.code}, "tính cả hai đầu"
     assert set(_codes(client, item)) == {env.chai.code, env.nhan.code, box.code}, "không gửi thì không lọc"
-    rows = client.get(item, params={"last_in_from": "2026-12-01"}).json()["data"]["items"]
-    assert rows[0]["last_in_date"] == "2026-12-20"
+    #  Chuyển vào Chờ hủy hay giữ hộ không làm mã trông như mới về (Agent 4 rà 29/12): chỉ các ngăn cộng vào tồn.
+    from app.modules.stock.model import StockBalance
+
+    scrap = next(w for w in env.nm_subs.values() if int(w.sub_kind or 0) == 5)
+    _bal(env, scrap, 3, 30, product=env.nhan)
+    _bal(env, env.nm_subs["NM1"], 2, 20, product=env.nhan, owner_type=2)
+    for b in env.db.query(StockBalance).filter(StockBalance.product_id == env.nhan.id, StockBalance.last_in_date.is_(None)):
+        b.last_in_date = date(2026, 12, 25)
+    env.db.commit()
+    assert set(_codes(client, item, last_in_from="2026-12-21")) == set(), "mã chỉ có Chờ hủy, Giữ hộ mới về: không tính"
     sub = client.get(item, params={"mode": "sub", "last_in_from": "2026-12-01", "last_in_to": "2026-12-05",
                                    "page_size": 100}).json()["data"]["items"]
     assert [(r["product_code"], r["site_id"]) for r in sub] == [(env.chai.code, env.nm.id)], "kho con: ngày vào của từng dòng"

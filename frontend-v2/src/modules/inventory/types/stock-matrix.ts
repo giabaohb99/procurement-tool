@@ -97,6 +97,9 @@ export interface TotalMatrixResult {
   scope_message?: string | null
   /** `false`: người xem thiếu quyền ĐMH, `incoming_qty` / `reorder_qty` là null (ghi —, không ghi 0). Tên tạm, chờ phần A chốt. */
   can_see_incoming?: boolean
+  /** Cách xếp máy chủ đang dùng (sort lạ, cột kho vừa mất quyền thì về mặc định); máy chủ cũ không trả. */
+  sort_by?: string
+  sort_dir?: 'asc' | 'desc'
 }
 
 /** Mở một dòng của màn 3: số theo kho con và phiếu đang chuyển của mã đó. */
@@ -218,6 +221,9 @@ export interface LookupResult<T> {
   scope_message?: string | null
   /** `false`: người xem thiếu quyền ĐMH, `incoming_qty` / `reorder_qty` là null (ghi —, không ghi 0). Tên tạm, chờ phần A chốt. */
   can_see_incoming?: boolean
+  /** Cách xếp máy chủ đang dùng (sort lạ, cột kho vừa mất quyền thì về mặc định); máy chủ cũ không trả. */
+  sort_by?: string
+  sort_dir?: 'asc' | 'desc'
 }
 
 /** Màn 7: một lần nhập xuất của mã. */
