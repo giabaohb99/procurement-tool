@@ -14,6 +14,7 @@ import type {
   DeptRowInput,
   OrderApprovalBranch,
   OrderDatesPatch,
+  OrderLineChecks,
   OrderHeaderPatch,
   OrderLinePackage,
   OrderPrintPreview,
@@ -50,6 +51,7 @@ import {
   mockStatusAuto,
   mockOrderLog,
   mockPatchDates,
+  mockPatchLineChecks,
   mockPatchOrder,
   mockPrefill,
   mockSaveOrder,
@@ -142,10 +144,10 @@ export async function copyProductionOrder(id: number): Promise<CopyResult> {
   return { ...created, message: `Đã nhân bản thành đơn nháp ${created.code}` }
 }
 
-/** `updatedAt`: mốc của bản đơn đang xem, để không gửi duyệt nhầm bản người khác vừa sửa (A1 chốt L25). */
-export async function submitProductionOrder(id: number, updatedAt?: string): Promise<OrderMutationResult> {
+/** `version`: số phiên bản của bản đơn đang xem, để không gửi duyệt nhầm bản người khác vừa sửa (A1 chốt L25). */
+export async function submitProductionOrder(id: number, version?: number): Promise<OrderMutationResult> {
   if (isMock('order')) return mockSubmitOrder(id)
-  return apiPost<OrderMutationResult>(`${BASE}/${id}/submit`, updatedAt ? { updated_at: updatedAt } : {})
+  return apiPost<OrderMutationResult>(`${BASE}/${id}/submit`, version === undefined ? {} : { content_version: version })
 }
 
 /**
@@ -400,4 +402,14 @@ async function mockRestore(requestLineId: number): Promise<void> {
   const line = findRequestLine(requestLineId)
   if (!line.skip) throw new MockApiError('Dòng này chưa bỏ phần còn lại')
   line.skip = null
+}
+
+/** Bốn ô nhãn và vật tư bao bì của dòng (plan điều 59, 61): gửi ô nào đổi ô đó. */
+export async function patchLineChecks(
+  orderId: number,
+  lineId: number,
+  patch: Partial<OrderLineChecks>,
+): Promise<{ warnings?: { code: string; message: string }[] }> {
+  if (isMock('order')) return mockPatchLineChecks(orderId, lineId, patch)
+  return apiPatch(`${BASE}/${orderId}/lines/${lineId}/checks`, patch)
 }
