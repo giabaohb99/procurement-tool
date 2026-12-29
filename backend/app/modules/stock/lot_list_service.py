@@ -38,7 +38,7 @@ def _stock_cond(db: Session, user, model=StockBalance, action: str = "read"):
 
 def _sort_key(raw, allowed: tuple[str, ...], default: str) -> tuple[str, bool]:
     raw = str(raw or default).strip()
-    name = raw.lstrip("-")
+    name = raw[1:] if raw.startswith("-") else raw          # chỉ nhận `tên` hoặc `-tên`; `--qty` là sai (phiếu kiểm S07)
     if name not in allowed:
         raise HTTPException(400, f"Không sắp xếp được theo {name}; dùng một trong: {', '.join(allowed)}")
     return name, raw.startswith("-")
@@ -296,7 +296,7 @@ def lot_moves(db: Session, user, lot: StockLot, *, page: int = 1, page_size: int
     """`GET /api/stock/lots/{id}/moves`: dòng sổ kho của lô trong phạm vi (mục 9 chốt 7: cùng luật *Phiếu kho của mã này*, mọi
     ngăn; phiếu chuyển giữa hai kho hiện hai dòng), mặc định mới nhất trước, phân trang ở máy chủ.
 
-    `balance_after` là tồn của lô (mọi chỗ người xem thấy) ngay sau dòng đó theo THỨ TỰ THỜI GIAN (ngày, rồi id), tính bằng tổng
+    `balance_after` là tồn của lô (mọi chỗ người xem thấy) ngay sau dòng đó theo THỨ TỰ THỜI GIAN (ngày, lúc ghi sổ, id), tính bằng tổng
     chạy trong SQL trên mọi dòng của lô; nên đúng ở mọi trang, và giữ nguyên số khi lọc khoảng ngày hay sắp theo cột khác
     (mục 5.2). `sort`: doc_date, doc_code, qty_in, qty_out, dấu trừ là giảm. Khoảng ngày tính cả hai đầu."""
     from .warehouse_tree import load_tree
@@ -308,7 +308,8 @@ def lot_moves(db: Session, user, lot: StockLot, *, page: int = 1, page_size: int
     scope = _stock_cond(db, user, StockLedger)
     if scope is not None:
         conds.append(scope)
-    running = func.sum(StockLedger.qty).over(order_by=(StockLedger.doc_date, StockLedger.id))
+    #  Cùng khóa thứ tự với *Phiếu kho của mã này* (ngày, lúc ghi sổ, id) để Tồn sau hai trang khớp nhau.
+    running = func.sum(StockLedger.qty).over(order_by=(StockLedger.doc_date, StockLedger.posted_at, StockLedger.id))
     ranked = (db.query(StockLedger.id.label("id"), StockLedger.doc_id.label("doc_id"), StockLedger.doc_date.label("doc_date"),
                        StockLedger.warehouse_id.label("warehouse_id"), StockLedger.qty.label("qty"),
                        StockLedger.reason_id.label("reason_id"), running.label("balance_after"))

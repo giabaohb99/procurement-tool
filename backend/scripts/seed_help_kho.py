@@ -600,7 +600,7 @@ TREE["children"].extend([
 <tr><td>Hàng nào sắp thiếu</td><td>Màn kho, tick <strong>Chỉ mã thiếu</strong>; hoặc báo cáo KB06</td><td>Cần có mức tối thiểu trước</td></tr>
 <tr><td>Hàng nào đang tới</td><td>Màn kho, cột <strong>Đang tới</strong> và <strong>ĐMH đang về</strong></td><td>Tick <strong>Chỉ mã đang có hàng về</strong></td></tr>
 <tr><td>Kho X có những lô nào, lô nào sắp hết hạn</td><td><strong>Lô hàng</strong></td><td>Chọn kho; xem {ref(MAN_LO, "bài Màn Lô hàng")}</td></tr>
-<tr><td>Hàng mới về, hoặc nằm lâu chưa nhập thêm</td><td><strong>Tồn kho</strong></td><td>Chọn khoảng ngày ở ô <strong>Nhập gần nhất từ… đến…</strong></td></tr>
+<tr><td>Hàng mới về, hoặc nằm lâu chưa nhập thêm</td><td><strong>Tồn kho</strong></td><td>Chọn khoảng ngày ở ô <strong>Nhập gần nhất từ… đến…</strong>; ngày ghi ở cột <strong>Nhập gần nhất</strong> (xem theo kho thì tên cột là <strong>Lần nhập gần nhất</strong>)</td></tr>
 <tr><td>Mọi lần vào ra của một mã</td><td>Bấm mã ở bất kỳ màn tồn nào</td><td>Mở {ref(MOT_MA, "Chi tiết một mã")}</td></tr>
 </tbody>
 </table>
@@ -1353,9 +1353,9 @@ TREE["children"].extend([
 <thead><tr><th>Thẻ</th><th>Có gì</th></tr></thead>
 <tbody>
 <tr><td><strong>Thông tin lô</strong></td><td>Số lô, mã hàng, nơi làm ra, ngày sản xuất, hạn dùng, số CAS, dùng được, ghi chú Lab, ghi chú</td></tr>
-<tr><td><strong>Đang ở đâu</strong></td><td>Từng kho, ngăn, tình trạng hàng, thương hiệu, công ty và số tồn; dòng Tổng ở cuối</td></tr>
+<tr><td><strong>Đang ở đâu</strong></td><td>Từng kho, ngăn, tình trạng hàng, thương hiệu, công ty và số tồn; dòng Tổng ở cuối. Dòng ngăn Chờ hủy, Giữ hộ ghi <em>không tính vào tồn</em>, không cộng vào Tổng</td></tr>
 <tr><td><strong>Số seri của lô</strong></td><td>Chỉ hiện khi lô có số seri; bấm một dòng để xem lịch sử của số đó</td></tr>
-<tr><td><strong>Phiếu kho của lô</strong></td><td>Các phiếu đã nhập, xuất lô này, mới nhất ở trên, kèm <strong>Tồn sau của lô</strong>. Chuyển giữa hai kho thì phiếu hiện hai dòng. Lọc được theo ngày phiếu</td></tr>
+<tr><td><strong>Phiếu kho của lô</strong></td><td>Các phiếu đã nhập, xuất lô này, mới nhất ở trên, kèm <strong>Tồn sau của lô</strong>. Chuyển giữa hai kho thì phiếu hiện hai dòng. Lọc được theo ngày phiếu. Lô có hàng ở hai ngăn trên thì dưới bảng ghi <em>Tồn sau gồm cả hàng Chờ hủy, Giữ hộ.</em>, nên số có thể lớn hơn Tổng ở thẻ trên</td></tr>
 <tr><td><strong>Lịch sử thao tác</strong></td><td>Ai sửa gì ở lô, lúc nào</td></tr>
 </tbody>
 </table>
