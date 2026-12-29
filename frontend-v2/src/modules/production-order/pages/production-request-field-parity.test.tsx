@@ -114,6 +114,21 @@ describe('Chi tiết dòng của Yêu cầu sản xuất (plan điều 74)', () 
     expect(within(dialog).getByText('Còn chờ lên đơn').parentElement).toHaveTextContent('Chưa duyệt')
   })
 
+  it('câu khóa trong hộp đúng bằng câu đầu trang: chờ duyệt, đã duyệt chưa lên đơn, đã lên đơn', async () => {
+    for (const [name, text] of [
+      ['chờ duyệt', /Đang chờ duyệt nên khóa/],
+      ['đã duyệt', /Chưa lên đơn nên Trưởng phòng Kinh doanh trả lại được để sửa/],
+      ['đang thực hiện', /Đã lên đơn nên khóa.*Trao đổi, Sản xuất sửa trên đơn hàng/],
+    ] as const) {
+      cleanup()
+      state = STATES[name]
+      openPage(routes.requestDetail(BASE_ID))
+      const dialog = await openLine()
+      expect(within(dialog).getByText(text), name).toBeInTheDocument()
+      expect(screen.getByRole('note', { hidden: true })).toHaveTextContent(text)
+    }
+  }, 30_000)
+
   it('đang gõ trong hộp mà trang tải lại: chữ vẫn còn', async () => {
     state = STATES['nháp']
     const client = openPage(routes.requestDetail(BASE_ID))

@@ -446,6 +446,7 @@ function RequestDetail({
             lineNumber={(openLineIndex ?? 0) + 1}
             requestDate={request.request_date}
             saved={openLine && { requestId: request.id, approved, facts: openLine }}
+            lockText={lockText}
             onClose={() => setOpenLineIndex(null)}
           />
         )}

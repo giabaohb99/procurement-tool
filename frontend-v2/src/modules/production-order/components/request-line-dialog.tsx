@@ -84,6 +84,8 @@ interface RequestLineDialogProps {
    * Số của dòng đã lưu, đồng bộ từ đơn hàng; dòng mới gõ và trang tạo thì không có. `approved` là yêu cầu đã duyệt.
    */
   saved?: { requestId: number; approved: boolean; facts: RequestLineFacts }
+  /** Vì sao đang khóa và làm gì để sửa; đúng câu của dải khóa đầu trang (`requestLockText`). Trống thì không hiện. */
+  lockText?: string
 }
 
 /**
@@ -100,6 +102,7 @@ export function RequestLineDialog({
   onApply,
   processors = [],
   saved,
+  lockText,
 }: RequestLineDialogProps) {
   const [draft, setDraft] = useState(line)
   const [dateInvalid, setDateInvalid] = useState(false)
@@ -148,7 +151,7 @@ export function RequestLineDialog({
               saved={saved}
             />
           ) : (
-            <ReadBody draft={draft} unit={unit} requestDate={requestDate} saved={saved} />
+            <ReadBody draft={draft} unit={unit} requestDate={requestDate} saved={saved} lockText={lockText} />
           )}
           <FieldGroup title="Từ danh mục sản phẩm">
             <PlainField label="Mã hàng">{draft.product_code}</PlainField>
@@ -190,11 +193,13 @@ function ReadBody({
   unit,
   requestDate,
   saved,
+  lockText,
 }: {
   draft: RequestLineDraft
   unit: string
   requestDate: string
   saved?: RequestLineDialogProps['saved']
+  lockText?: string
 }) {
   return (
     <>
@@ -228,7 +233,7 @@ function ReadBody({
         <PlainField label="Yêu cầu khác" full multiline>
           {draft.note}
         </PlainField>
-        {/*  Vì sao khóa và cách mở lại đã nói ở dải khóa đầu trang (plan điều 71), không lặp một câu cố định ở đây. */}
+        {lockText && <GroupNote>{lockText}</GroupNote>}
       </FieldGroup>
     </>
   )
