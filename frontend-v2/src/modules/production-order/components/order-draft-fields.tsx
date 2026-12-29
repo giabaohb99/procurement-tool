@@ -1,4 +1,5 @@
 import { FileText, TriangleAlert } from 'lucide-react'
+import type { ReactNode } from 'react'
 
 import { FormCard } from '@/shared/ui/form-card'
 import { Label } from '@/shared/ui/label'
@@ -7,8 +8,9 @@ import { Textarea } from '@/shared/ui/textarea'
 import { cn } from '@/shared/utils/cn'
 import type { LookupOption } from '../api/lookup-api'
 import type { OrderDraftController } from '../hooks/use-order-draft'
-import { useOwnerOptions } from '../hooks/use-production-orders'
-import { PlainField } from './detail-fields'
+import { useOwnerCandidates } from '../hooks/use-production-orders'
+import type { ProductionOrderDetail } from '../types/production-order'
+import { AutoSaveMark, PlainField } from './detail-fields'
 
 /**
  * Các ô gõ được của thẻ *Thông tin chung*, dùng chung đúng một bộ cho trang tạo và trang chi tiết của đơn nháp
@@ -21,12 +23,11 @@ interface DraftFieldProps {
 /** Thẻ *Thông tin chung* của đơn nháp: ba ô chính và ghi chú đơn (plan điều 63). */
 export function OrderDraftInfoCard({
   draft,
-  ownerName,
-  canEditOwner = false,
+  owner,
   companyHint,
 }: DraftFieldProps & {
-  ownerName: string
-  canEditOwner?: boolean
+  /** Ô Người phụ trách: trang tạo chỉ hiện tên người đang lập, trang chi tiết là `OrderOwnerField`. */
+  owner: ReactNode
   companyHint?: string
 }) {
   return (
@@ -57,16 +58,7 @@ export function OrderDraftInfoCard({
           error={draft.headerErrors.processor_id}
           onChange={(processorId) => draft.patch({ processorId })}
         />
-        {canEditOwner ? (
-          <OrderOwnerSelect
-            ownerId={draft.values.ownerId}
-            ownerName={ownerName}
-            error={draft.headerErrors.owner_id}
-            onChange={(ownerId) => draft.patch({ ownerId })}
-          />
-        ) : (
-          <PlainField label="Người phụ trách">{ownerName}</PlainField>
-        )}
+        {owner}
         <div className="min-w-0 sm:col-span-2 lg:col-span-3">
           <Label htmlFor="order-note" className="mb-1.5">
             Ghi chú đơn
@@ -87,22 +79,40 @@ export function OrderDraftInfoCard({
   )
 }
 
-/** Ô chọn người phụ trách; chỉ vẽ cho người được đổi (điều 61, L14). */
-export function OrderOwnerSelect({
-  ownerId,
-  ownerName,
-  error,
-  onChange,
-}: {
-  ownerId: number | null
-  ownerName: string
-  error?: string
-  onChange: (id: number) => void
-}) {
-  const { data: owners = [] } = useOwnerOptions()
-  const options =
-    !ownerId || owners.some((option) => option.id === ownerId) ? owners : [{ id: ownerId, name: ownerName }, ...owners]
-  return <RequiredSelect label="Người phụ trách" options={options} value={ownerId} error={error} onChange={onChange} />
+/**
+ * Ô *Người phụ trách* (plan điều 70): Quản lý sản xuất đổi được ngay, lưu liền kể cả khi đơn còn nháp vì ô này đi đường
+ * riêng của máy chủ, không nằm trong lượt lưu cả đơn. Người khác chỉ xem.
+ */
+export function OrderOwnerField({ order, onChange }: { order: ProductionOrderDetail; onChange: (ownerId: number) => void }) {
+  return order.actions.can_edit_owner ? (
+    <OwnerSelect order={order} onChange={onChange} />
+  ) : (
+    <PlainField label="Người phụ trách">{order.owner_name}</PlainField>
+  )
+}
+
+function OwnerSelect({ order, onChange }: { order: ProductionOrderDetail; onChange: (ownerId: number) => void }) {
+  const { data: people = [] } = useOwnerCandidates(order.id)
+  const options = people.some((person) => person.id === order.owner_id)
+    ? people
+    : [{ id: order.owner_id, name: order.owner_name }, ...people]
+  return (
+    <div className="min-w-0">
+      <div className="mb-1.5 flex items-center gap-2">
+        <Label>Người phụ trách</Label>
+        <AutoSaveMark />
+      </div>
+      <SearchSelect
+        value={String(order.owner_id)}
+        options={options.map((person) => ({ value: String(person.id), label: person.name }))}
+        placeholder="Chọn người phụ trách"
+        searchPlaceholder="Tìm người…"
+        ariaLabel="Người phụ trách"
+        className="w-full"
+        onChange={(next) => next && Number(next) !== order.owner_id && onChange(Number(next))}
+      />
+    </div>
+  )
 }
 
 function RequiredSelect({

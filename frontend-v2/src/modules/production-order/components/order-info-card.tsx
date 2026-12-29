@@ -13,7 +13,7 @@ import { formatQty } from '../utils/format-qty'
 import { AutoSaveMark, FieldGroup, PlainField } from './detail-fields'
 import { fieldError } from './order-action-dialogs'
 import { OrderDateInput } from './order-date-input'
-import { OrderOwnerSelect } from './order-draft-fields'
+import { OrderOwnerField } from './order-draft-fields'
 
 interface OrderInfoCardProps {
   order: ProductionOrderDetail
@@ -78,16 +78,8 @@ export function OrderInfoCard({ order, onPatch, onPatchDates }: OrderInfoCardPro
         <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
           <PlainField label="Công ty">{order.company_name}</PlainField>
           <PlainField label="Nơi gia công">{order.processor_name}</PlainField>
-          {actions.can_edit_owner ? (
-            <OrderOwnerSelect
-              ownerId={order.owner_id}
-              ownerName={order.owner_name}
-              //  Lỗi đã được hook báo; ô chọn theo số máy chủ nên tự trở về người cũ.
-              onChange={(owner_id) => void onPatch({ owner_id }).catch(() => undefined)}
-            />
-          ) : (
-            <PlainField label="Người phụ trách">{order.owner_name}</PlainField>
-          )}
+          {/*  Lỗi đã được hook báo; ô chọn theo số máy chủ nên tự trở về người cũ. */}
+          <OrderOwnerField order={order} onChange={(owner_id) => void onPatch({ owner_id }).catch(() => undefined)} />
         </div>
         <FieldGroup title="Thời gian" className="lg:grid-cols-3">
           {dateField('sent_date', sentLocked)}

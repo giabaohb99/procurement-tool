@@ -22,7 +22,7 @@ import type {
   OrderMutationResult,
   OrderPrefill,
   OrderSaveInput,
-  OrderStatusOption,
+  OrderStatusOptions,
   SplitResult,
   SplitTarget,
   OrderSaveResult,
@@ -34,6 +34,7 @@ import type {
   WaitingLineParams,
 } from '../types/production-order'
 import { isMock } from './data-source'
+import { listOrderOwners } from './lookup-api'
 import { mockApproveDept, mockDecideDept, mockGetDept, mockPatchReadyDates, mockSaveDept } from './production-dept-mock'
 import {
   mockGetOrder,
@@ -43,7 +44,7 @@ import {
   mockCloseOrder,
   mockCopyOrder,
   mockOrderBranches,
-  mockOrderStatuses,
+  mockStatusOptions,
   mockReopenOrder,
   mockSetStatus,
   mockSplitOrder,
@@ -176,10 +177,16 @@ export async function splitProductionOrder(id: number, lineIds: number[], target
   return apiPost<SplitResult>(`${BASE}/${id}/split`, { line_ids: lineIds, target_order_id: targetId })
 }
 
-/** 18 trạng thái kèm nhóm, cờ chỉ Quản lý, cờ chọn được (mục 6.7). */
-export async function listOrderStatuses(): Promise<OrderStatusOption[]> {
-  if (isMock('order')) return mockOrderStatuses()
-  return apiGet<OrderStatusOption[]>(`${BASE}/meta/statuses`)
+/** Các lựa chọn của hộp Đổi trạng thái, tính theo đơn lúc này (mục 6.7). */
+export async function getOrderStatusOptions(id: number): Promise<OrderStatusOptions> {
+  if (isMock('order')) return mockStatusOptions(id)
+  return apiGet<OrderStatusOptions>(`${BASE}/${id}/status-options`)
+}
+
+/** Người chọn làm phụ trách đơn được: có quyền ghi đơn của công ty đó (mục 6.5, plan điều 70). */
+export async function listOwnerOptions(id: number): Promise<{ id: number; name: string }[]> {
+  if (isMock('order')) return listOrderOwners()
+  return apiGet<{ id: number; name: string }[]>(`${BASE}/${id}/owner-options`)
 }
 
 export async function setOrderStatus(id: number, status: number, reason: string): Promise<OrderMutationResult> {

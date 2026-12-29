@@ -113,6 +113,8 @@ export interface MockManualStatus {
   reason: string
   by_name: string
   at: string
+  /** Trạng thái tự động lúc đặt tay (plan điều 70). */
+  auto?: number
 }
 
 export interface MockOrder {

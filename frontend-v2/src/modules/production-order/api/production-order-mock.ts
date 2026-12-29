@@ -1,4 +1,4 @@
-import { ORDER_STATUS_DEFS, orderStatusDef, ORDER_STATUS } from '../config/order-status'
+import { orderStatusDef, ORDER_STATUS } from '../config/order-status'
 import { MOCK_DEPTS, MOCK_ME, MOCK_ME_ID, MOCK_TODAY, MOCK_VIEWER, mockName, mockProduct } from '../mock/mock-catalog'
 import { autoOrderStatus, effectiveOrderStatus, lineQuantities, orderWarning, requestLineProgress } from '../mock/mock-calc'
 import { getMockDb } from '../mock/mock-db'
@@ -20,7 +20,7 @@ import type {
   OrderPrefillLine,
   OrderSaveInput,
   OrderSaveResult,
-  OrderStatusOption,
+  OrderStatusOptions,
   ProductionOrderDetail,
   SplitResult,
   SplitTarget,
@@ -129,6 +129,7 @@ function orderActions(order: MockOrder): OrderActions {
     can_set_cancelled: MOCK_VIEWER.canCancel && !closed,
     can_edit_sent_date: !closed && order.approval_state === 3,
     can_edit_dates: !closed,
+    can_edit_owner: MOCK_VIEWER.canCancel && !closed,
     can_edit_texts: true,
     can_edit_price: MOCK_VIEWER.canPrice,
     can_upload: true,
@@ -168,6 +169,7 @@ function toDetailLine(order: MockOrder, line: MockOrderLine): OrderDetailLine {
     request_code: source?.request.code ?? '',
     wish_processor_name: source ? mockName(db.processors, source.line.wish_processor_id) : '',
     need_date: source?.line.need_date ?? null,
+    unit_price: line.unit_price == null ? null : line.unit_price.toFixed(4),
     label_approval: line.checks?.label_approval ?? 0,
     packaging_survey: line.checks?.packaging_survey ?? 0,
     label_plan_ref: line.checks?.label_plan_ref ?? '',
@@ -234,6 +236,7 @@ export function toOrderDetail(order: MockOrder): ProductionOrderDetail {
     manual_by_name: order.manual?.by_name ?? '',
     manual_at: order.manual?.at ?? null,
     manual_reason: order.manual?.reason ?? '',
+    auto_moved: order.manual?.auto !== undefined && order.manual.auto !== auto,
     closed: order.closed,
     close_reason: order.close_reason,
     fully_received: lines.every((line) => Number(line.qty_received) >= Number(line.qty_ordered)),
@@ -378,7 +381,10 @@ export async function mockSaveOrder(id: number | null, input: OrderSaveInput): P
         product_id: line.product_id,
         qty_ordered: Number(line.qty_ordered),
         qty_sample: Number(line.qty_sample) || 0,
-        note: '',
+        note: line.note ?? '',
+        pack_size: line.pack_size,
+        checks: pickChecks(line),
+        unit_price: line.unit_price !== undefined ? Number(line.unit_price) : null,
         depts: emptyDepts(),
       })),
       receipts: [],
@@ -414,7 +420,8 @@ export async function mockSaveOrder(id: number | null, input: OrderSaveInput): P
       qty_sample: Number(line.qty_sample) || 0,
       note: line.note ?? '',
       pack_size: line.pack_size,
-      checks: old?.checks,
+      checks: { ...old?.checks, ...pickChecks(line) },
+      unit_price: line.unit_price !== undefined ? Number(line.unit_price) : old?.unit_price,
       depts: old?.depts ?? emptyDepts(),
     }
   })
@@ -590,15 +597,49 @@ export async function mockSplitOrder(id: number, lineIds: number[], targetId: nu
   return { target_order_id: target.id, target_order_code: target.code }
 }
 
-export function mockOrderStatuses(): OrderStatusOption[] {
-  const rows = ORDER_STATUS_DEFS.map((def) => ({
-    code: def.code,
-    label: def.label,
-    group: def.auto ? ('auto' as const) : ('manual' as const),
-    manager_only: Boolean(def.managerOnly),
-    selectable: def.code !== ORDER_STATUS.COMPLETED,
+/** Ba nhóm chọn tay của hộp Đổi trạng thái; bản thật ở máy chủ (`status_box.py`), đây chỉ đủ để dựng màn. */
+const STATUS_GROUPS: { code: string; name: string; items: [code: number, hint: string][] }[] = [
+  {
+    code: 'blocked',
+    name: 'Đang vướng',
+    items: [
+      [ORDER_STATUS.ON_HOLD, 'Dừng lại, chưa làm tiếp'],
+      [ORDER_STATUS.LABEL_CHECK, 'Đang soát nội dung nhãn'],
+      [ORDER_STATUS.WAIT_LABEL_SIGN, 'Chờ hai bên ký biên bản nhãn'],
+      [ORDER_STATUS.WAIT_PLAN, 'Lab không đạt, chờ cách xử lý'],
+    ],
+  },
+  { code: 'arrived', name: 'Hàng đã về', items: [[ORDER_STATUS.READY_TO_DELIVER, 'Đủ số, đạt chất lượng']] },
+]
+const REASON_REQUIRED: number[] = [ORDER_STATUS.ON_HOLD, ORDER_STATUS.WAIT_PLAN, ORDER_STATUS.CANCELLED]
+
+export async function mockStatusOptions(id: number): Promise<OrderStatusOptions> {
+  await mockDelay()
+  const order = findOrder(id)
+  const actions = orderActions(order)
+  const received = order.receipts.some((r) => r.kind === 4 && !r.is_cancelled)
+  const suits = (code: number) =>
+    code === order.manual?.status || (code === ORDER_STATUS.READY_TO_DELIVER || code === ORDER_STATUS.WAIT_PLAN ? received : true)
+  const groups = STATUS_GROUPS.map((group) => ({
+    code: group.code,
+    name: group.name,
+    items: group.items.map(([code, hint]) => ({
+      code,
+      label: orderStatusDef(code).label,
+      hint,
+      reason_required: REASON_REQUIRED.includes(code),
+      suitable: suits(code),
+    })),
   }))
-  return [...rows.filter((r) => r.group === 'manual'), ...rows.filter((r) => r.group === 'auto')]
+  const auto = autoOrderStatus(order)
+  return {
+    auto_status: auto,
+    auto_status_label: orderStatusDef(auto).label,
+    groups,
+    hidden_count: groups.flatMap((group) => group.items).filter((item) => !item.suitable).length,
+    can_cancel: Boolean(actions.can_set_cancelled),
+    cancel: { code: ORDER_STATUS.CANCELLED, label: 'Hủy đơn', reason_required: true },
+  }
 }
 
 export async function mockSetStatus(id: number, status: number, reason: string): Promise<OrderMutationResult> {
@@ -608,14 +649,14 @@ export async function mockSetStatus(id: number, status: number, reason: string):
   if (!actions.can_change_status) throw new MockApiError('Bạn không đổi được trạng thái đơn này', 403)
   const errors: ApiFieldError[] = []
   if (status === ORDER_STATUS.COMPLETED) errors.push({ field: 'status', message: 'Hoàn thành đi qua nút Đóng đơn' })
-  if (!reason.trim()) errors.push({ field: 'reason', message: 'Cần ghi lý do' })
+  if (REASON_REQUIRED.includes(status) && !reason.trim()) errors.push({ field: 'reason', message: 'Cần ghi lý do' })
   if (reason.length > 500) errors.push({ field: 'reason', message: 'Lý do tối đa 500 ký tự' })
   if (errors.length) fail(errors)
   if (status === ORDER_STATUS.CANCELLED && !actions.can_set_cancelled) {
     throw new MockApiError('Chỉ Quản lý sản xuất hủy được đơn', 403)
   }
   const before = effectiveOrderStatus(order)
-  order.manual = { status, reason: reason.trim(), by_name: MOCK_ME, at: MOCK_TODAY }
+  order.manual = { status, reason: reason.trim(), by_name: MOCK_ME, at: MOCK_TODAY, auto: autoOrderStatus(order) }
   log(order, `Đổi trạng thái tay sang ${orderStatusDef(status).label}: ${reason.trim()}`)
   const result = mutationResult(order, before)
   if (status === ORDER_STATUS.CANCELLED && order.receipts.some((r) => !r.is_cancelled)) {
@@ -762,6 +803,12 @@ export async function mockReceivingList(orderId: number): Promise<ReceivingList>
     ],
     items,
   }
+}
+
+/** Các ô nhãn, vật tư có trong gói gửi lên; ô không gửi thì giữ số đang lưu. */
+function pickChecks(line: Partial<OrderLineChecks>): Partial<OrderLineChecks> {
+  const { label_approval, packaging_survey, label_plan_ref, semi_plan_ref } = line
+  return JSON.parse(JSON.stringify({ label_approval, packaging_survey, label_plan_ref, semi_plan_ref })) as Partial<OrderLineChecks>
 }
 
 export async function mockPatchLineChecks(orderId: number, lineId: number, patch: Partial<OrderLineChecks>) {
