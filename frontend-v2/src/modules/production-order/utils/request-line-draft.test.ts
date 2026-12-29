@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import type { ProductionRequestLine } from '../types/production-request'
+
 import {
   applyProduct,
   cartonRemainderText,
@@ -23,6 +25,35 @@ const product = {
   category_name: 'Bột',
   unit_name: 'Gói',
   pack_size: 100,
+}
+
+/** Dòng yêu cầu đã lưu như máy chủ trả, chỉ đổi vài ô. */
+function savedLine(overrides: Partial<ProductionRequestLine>): ProductionRequestLine {
+  return {
+    ...toRequestLineInput(emptyRequestLine()),
+    id: 5,
+    line_no: 1,
+    product_id: 1,
+    product_code: 'HH-A',
+    product_name: 'Hàng mẫu A',
+    legal_name: '',
+    category_name: '',
+    unit_id: null,
+    unit_name: 'Chai',
+    lead_days: null,
+    pack_size: 0,
+    qty_carton: '0',
+    qty: '0',
+    need_date: null,
+    wish_processor_name: '',
+    qty_ordered: '0',
+    qty_produced: '0',
+    qty_received: '0',
+    qty_skipped: '0',
+    qty_remaining: '0',
+    blocked_statuses: [],
+    ...overrides,
+  }
 }
 
 describe('dòng yêu cầu đang gõ', () => {
@@ -74,32 +105,17 @@ describe('dòng yêu cầu đang gõ', () => {
     })
 
     it('dòng đã lưu: số chai là số gốc, đổi quy cách giữ số chai; loại yêu cầu chữ cũ đọc thành mã', () => {
-      const saved = toRequestLineDraft({
-        ...toRequestLineInput(setBottleQty(pack20, 250)),
-        id: 5,
-        line_no: 1,
-        product_id: 1,
-        product_code: 'HH-A',
-        product_name: 'Hàng mẫu A',
-        legal_name: '',
-        category_name: '',
-        unit_id: null,
-        unit_name: 'Chai',
-        lead_days: null,
-        qty_carton: '12.500',
-        qty: '250.000',
-        need_date: null,
-        wish_processor_name: '',
-        qty_ordered: '0',
-        qty_produced: '0',
-        qty_received: '0',
-        qty_skipped: '0',
-        qty_remaining: '250',
-        blocked_statuses: [],
-        request_kind: 'Xử lý' as unknown as number,
-      })
+      const saved = toRequestLineDraft(
+        savedLine({ pack_size: 20, qty_carton: '12.500', qty: '250.000', request_kind: 'Xử lý' as unknown as number }),
+      )
       expect(saved).toMatchObject({ qty: 250, qty_carton: 12.5, qty_source: 'qty', request_kind: 2 })
       expect(setPackSize(saved, 10)).toMatchObject({ qty: 250, qty_carton: 25 })
+    })
+
+    it('dòng lưu lúc chưa có quy cách, chỉ có 5 thùng: mở lại gõ quy cách 20 thì giữ 5 thùng, ra 100 chai', () => {
+      const line = toRequestLineDraft(savedLine({ pack_size: 0, qty_carton: '5.000', qty: '0.000' }))
+      expect(line.qty_source).toBe('carton')
+      expect(setPackSize(line, 20)).toMatchObject({ qty_carton: 5, qty: 100 })
     })
   })
 
@@ -134,6 +150,10 @@ describe('dòng yêu cầu đang gõ', () => {
   it('không ghi giá thì gửi null, không gửi 0', () => {
     expect(toRequestLineInput(emptyRequestLine()).min_sale_price).toBeNull()
     expect(toRequestLineInput({ ...emptyRequestLine(), min_sale_price: 1200 }).min_sale_price).toBe('1200')
+    //  Duyệt nhãn, khảo sát, hai mã dự trù ghi trên dòng đơn hàng (plan 0.14): yêu cầu không gửi.
+    for (const field of ['label_approval', 'packaging_survey', 'label_plan_ref', 'semi_plan_ref']) {
+      expect(toRequestLineInput(emptyRequestLine())).not.toHaveProperty(field)
+    }
   })
 
   it('lỗi máy chủ rơi đúng dòng, đúng ô; trường lạ thì bỏ qua', () => {

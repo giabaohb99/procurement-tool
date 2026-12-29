@@ -15,8 +15,8 @@ import type {
   ProductionRequestList,
   ProductionRequestListItem,
   ProductionRequestListParams,
-  RequestLineChecks,
   RequestLineExtras,
+  RequestLineSyncTexts,
   RequestLinkedOrders,
   RequestOption,
   RequestProductOption,
@@ -33,7 +33,14 @@ type StoredLine = MockRequestLine &
   Partial<Omit<RequestLineExtras, 'note'>> & { pack_size?: number; min_sale_price?: string | null }
 
 /** Yêu cầu mẫu gốc không có ngày duyệt; duyệt trên màn thì ghi thêm vào đây. */
-type StoredRequest = MockRequest & { approved_at?: string }
+type StoredRequest = MockRequest & { approved_at?: string; updated_at?: string }
+
+/** Mốc lưu của dữ liệu mẫu (L25): mỗi lần lưu tăng một giây. */
+let saveTick = 0
+function nextUpdatedAt(): string {
+  saveTick += 1
+  return `${MOCK_TODAY}T09:${String(Math.floor(saveTick / 60) % 60).padStart(2, '0')}:${String(saveTick % 60).padStart(2, '0')}`
+}
 
 const APPROVER = 'Trưởng phòng Kinh doanh'
 const CURRENT_USER_ID = 1
@@ -54,6 +61,17 @@ function findRequest(id: number): MockRequest {
   const request = getMockDb().requests.find((row) => row.id === id)
   if (!request) throw mockNotFound('yêu cầu sản xuất')
   return request
+}
+
+/**
+ * Bốn chữ đồng bộ từ dòng đơn hàng (plan điều 59, L05). Dữ liệu mẫu chưa ghi bốn ô ấy trên đơn nên chỉ có hai mức: chưa lên
+ * đơn, hoặc đã lên đơn mà bên Sản xuất chưa ghi.
+ */
+function syncTexts(hasOrder: boolean): RequestLineSyncTexts {
+  if (!hasOrder) {
+    return { label_approval_text: 'Chưa lên đơn', packaging_survey_text: 'Chưa lên đơn', label_plan_text: '', semi_plan_text: '' }
+  }
+  return { label_approval_text: 'Chưa duyệt', packaging_survey_text: 'Chưa khảo sát', label_plan_text: '', semi_plan_text: '' }
 }
 
 function packSizeOf(line: StoredLine): number {
@@ -185,10 +203,7 @@ function toLine(line: StoredLine, request: MockRequest): ProductionRequestLine {
     request_kind: parseRequestKind(line.request_kind),
     request_kind_label: requestKindLabel(line.request_kind),
     bdm_btp_code: line.bdm_btp_code ?? '',
-    label_approval: line.label_approval ?? 0,
-    packaging_survey: line.packaging_survey ?? 0,
-    label_plan_ref: line.label_plan_ref ?? '',
-    semi_plan_ref: line.semi_plan_ref ?? '',
+    ...syncTexts(Number(progress.qty_ordered) > 0),
     other_material_note: line.other_material_note ?? '',
     customer_material_note: line.customer_material_note ?? '',
     min_sale_price: line.min_sale_price ?? null,
@@ -237,9 +252,9 @@ function toDetail(request: MockRequest): ProductionRequestDetail {
       can_return: pending,
       can_create_order: approved && lines.some((line) => Number(line.qty_remaining) > 0),
       can_copy: true,
-      can_set_checks: CHECK_STATUSES.includes(status),
     },
     lines,
+    updated_at: (request as StoredRequest).updated_at ?? `${request.request_date}T08:00:00`,
   }
 }
 
@@ -320,10 +335,6 @@ export async function copyRequest(id: number): Promise<IdCode> {
       ...toRequestLineInput(toRequestLineDraft(line)),
       id: null,
       need_date: null,
-      label_plan_ref: '',
-      semi_plan_ref: '',
-      label_approval: 0,
-      packaging_survey: 0,
     })),
   })
   return { id: saved.id, code: saved.code }
@@ -333,6 +344,12 @@ export async function saveRequest(id: number | null, input: ProductionRequestInp
   await mockDelay()
   const db = getMockDb()
   let request = id === null ? null : findRequest(id)
+  //  L25: có người vừa lưu sau lúc mình tải thì từ chối, không đè.
+  if (request && input.updated_at && input.updated_at !== toDetail(request).updated_at) {
+    const stale = new MockApiError('Phiếu vừa có người sửa, tải lại để xem bản mới', 409)
+    ;(stale.response.data.error as { code?: string }).code = 'stale_document'
+    throw stale
+  }
   if (!request) {
     const nextId = Math.max(...db.requests.map((row) => row.id)) + 1
     request = {
@@ -353,6 +370,7 @@ export async function saveRequest(id: number | null, input: ProductionRequestInp
   let nextLineId = Math.max(0, ...usedIds)
   const requestId = request.id
   request.company_id = input.company_id
+  ;(request as StoredRequest).updated_at = nextUpdatedAt()
   request.brand_name = mockName(brandOptions(), input.brand_id)
   request.note = input.note
   request.lines = input.lines.map(({ id: lineId, qty_carton, qty: qtyText, ...line }, index): StoredLine => {
@@ -365,19 +383,6 @@ export async function saveRequest(id: number | null, input: ProductionRequestInp
     return stored
   })
   if (input.submit) submitTo(request)
-  return toDetail(request)
-}
-
-/** Trạng thái đổi được duyệt nhãn, khảo sát VTBB (hợp đồng 5.8): đã gửi duyệt mà chưa hoàn thành, chưa hủy. */
-const CHECK_STATUSES: number[] = [REQUEST_STATUS.PENDING, REQUEST_STATUS.WAITING_ORDER, REQUEST_STATUS.IN_PROGRESS, REQUEST_STATUS.RETURNED]
-
-export async function setLineChecks(id: number, lineId: number, checks: RequestLineChecks): Promise<ProductionRequestDetail> {
-  await mockDelay()
-  const request = findRequest(id)
-  if (!CHECK_STATUSES.includes(toListItem(request).status)) throw new MockApiError('Yêu cầu ở trạng thái này không đổi được', 409)
-  const line = request.lines.find((row) => row.id === lineId) as StoredLine | undefined
-  if (!line) throw mockNotFound('dòng yêu cầu')
-  Object.assign(line, checks)
   return toDetail(request)
 }
 

@@ -169,12 +169,12 @@ describe('M12 hộp thoại của chi tiết đơn (dữ liệu mẫu)', () => {
     await waitFor(() => expect(order(43).manual?.status).toBe(130))
     expect(toasts.info).toHaveBeenCalledWith('Trạng thái đơn: Kiểm tra nhãn')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(await screen.findByText(/Trạng thái đang đặt tay/)).toHaveTextContent('NCC báo chờ kiểm nhãn')
+    expect(await screen.findByText(/^Trạng thái đặt tay/)).toHaveTextContent('NCC báo chờ kiểm nhãn')
 
     //  Nút Trả về tự động ngay trong dải đặt tay (M7-05).
-    await user.click(screen.getByRole('button', { name: 'Trả về tự động' }))
+    await user.click(screen.getByRole('button', { name: /^Trả về tự động/ }))
     await waitFor(() => expect(order(43).manual).toBeNull())
-    await waitFor(() => expect(screen.queryByText(/Trạng thái đang đặt tay/)).toBeNull())
+    await waitFor(() => expect(screen.queryByText(/^Trạng thái đặt tay/)).toBeNull())
   })
 
   it('Quản lý sản xuất hủy đơn đã nhận hàng: thấy nhắc số đã nhận vẫn tính, máy chủ cảnh báo has_receipts', async () => {

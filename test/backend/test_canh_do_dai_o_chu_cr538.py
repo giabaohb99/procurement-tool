@@ -250,6 +250,7 @@ NO_TARGET = {
     "production.ReceiptBatchIn",
     "production.PriceIn",   # chỉ một ô số
     "production.FreshIn",   # plan điều 61 L25: chỉ mang `updated_at` của Gửi duyệt
+    "production.DeptReadyDateRowIn", "production.DeptReadyDatesIn",   # plan điều 61: chỉ id dòng và hai ngày
     #  bao-CR-810 màn Mã chưa có đơn vị (`stock/unit_suggest_controller.py`): chỉ mang id mã và id đơn vị (tối đa 500 dòng ở schema).
     "stock.ApplyIn", "stock.ApplyItem",
     #  bao-CR-810 phần A: lớp TRẢ RA của các màn kho (`stock/warehouse_schema.py`), tên không theo đuôi READ_SUFFIXES; không ghi bảng.

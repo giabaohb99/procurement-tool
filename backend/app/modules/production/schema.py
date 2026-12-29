@@ -178,3 +178,15 @@ class PriceIn(BaseModel):
     """Đơn giá gia công của dòng (hợp đồng 8.1). `null` là xóa đơn giá. Thuế suất theo nơi gia công, không nhận ở đây (điều 49)."""
 
     unit_price: Decimal | None = Field(None, ge=0, max_digits=18, decimal_places=4)
+
+
+class DeptReadyDateRowIn(BaseModel):
+    """Một dòng sửa ngày đủ sau khi khối đã duyệt (plan điều 61, L16). Khóa không gửi thì giữ ngày cũ, `null` là xóa."""
+
+    order_line_id: int
+    ready_date_internal: date | None = None
+    ready_date_tax: date | None = None
+
+
+class DeptReadyDatesIn(BaseModel):
+    rows: list[DeptReadyDateRowIn] = Field(default_factory=list, max_length=200)

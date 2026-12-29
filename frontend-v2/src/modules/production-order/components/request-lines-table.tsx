@@ -1,4 +1,4 @@
-import { Pencil } from 'lucide-react'
+import { Eye } from 'lucide-react'
 
 import { LinesTable } from '@/shared/data-table/lines-table'
 import type { LinesTableColumn } from '@/shared/data-table/types'
@@ -63,11 +63,11 @@ export function RequestLinesTable({ lines, onOpenLine }: RequestLinesTableProps)
             variant="ghost"
             size="icon"
             className="size-8"
-            title="Chi tiết dòng"
+            title="Xem chi tiết dòng"
             aria-label={`Chi tiết dòng ${index + 1}`}
             onClick={() => onOpenLine(index)}
           >
-            <Pencil className="size-4" />
+            <Eye className="size-4" />
           </Button>
         )
       default: {

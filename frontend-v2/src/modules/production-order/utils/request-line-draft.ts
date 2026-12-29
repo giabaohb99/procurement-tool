@@ -60,10 +60,6 @@ export function emptyRequestLine(): RequestLineDraft {
     wish_processor_name: '',
     request_kind: REQUEST_KIND.NEW,
     bdm_btp_code: '',
-    label_approval: 0,
-    packaging_survey: 0,
-    label_plan_ref: '',
-    semi_plan_ref: '',
     other_material_note: '',
     customer_material_note: '',
     min_sale_price: 0,
@@ -89,22 +85,28 @@ export function toRequestLineDraft(line: ProductionRequestLine): RequestLineDraf
     pack_size: line.pack_size,
     qty_carton: Number(line.qty_carton) || 0,
     qty: Number(line.qty) || 0,
-    //  Số chai là số gốc đã lưu: đổi quy cách ở dòng đã lưu thì giữ số chai, tính lại số thùng.
-    qty_source: 'qty',
+    qty_source: savedQtySource(line),
     need_date: line.need_date ?? '',
     wish_processor_id: line.wish_processor_id,
     wish_processor_name: line.wish_processor_name,
     request_kind: parseRequestKind(line.request_kind),
     bdm_btp_code: line.bdm_btp_code,
-    label_approval: line.label_approval,
-    packaging_survey: line.packaging_survey,
-    label_plan_ref: line.label_plan_ref,
-    semi_plan_ref: line.semi_plan_ref,
     other_material_note: line.other_material_note,
     customer_material_note: line.customer_material_note,
     min_sale_price: Number(line.min_sale_price) || 0,
     note: line.note,
   }
+}
+
+/**
+ * Ô số lượng coi như gõ sau cùng của dòng đã lưu. Số chai là số gốc nên thường là `qty`: đổi quy cách thì giữ số chai.
+ * Riêng dòng lưu lúc chưa có quy cách (hoặc chưa có số chai) mà đã có số thùng thì là `carton`, kẻo gõ quy cách vào là số
+ * thùng bị tính lại từ 0 chai và mất 5 thùng đã gõ (Agent 4 rà 62f7a300d).
+ */
+function savedQtySource(line: Pick<ProductionRequestLine, 'pack_size' | 'qty' | 'qty_carton'>): QtySource {
+  const cartons = Number(line.qty_carton) || 0
+  const bottles = Number(line.qty) || 0
+  return (line.pack_size <= 0 || bottles <= 0) && cartons > 0 ? 'carton' : 'qty'
 }
 
 /** Đổi mã hàng: thay mọi ô lấy từ danh mục, giữ những gì người dùng đã gõ cho dòng; quy cách mới tính lại như đổi quy cách. */
@@ -194,10 +196,6 @@ export function toRequestLineInput(line: RequestLineDraft): ProductionRequestLin
     wish_processor_id: line.wish_processor_id,
     request_kind: line.request_kind,
     bdm_btp_code: line.bdm_btp_code.trim(),
-    label_approval: line.label_approval,
-    packaging_survey: line.packaging_survey,
-    label_plan_ref: line.label_plan_ref.trim(),
-    semi_plan_ref: line.semi_plan_ref.trim(),
     other_material_note: line.other_material_note.trim(),
     customer_material_note: line.customer_material_note.trim(),
     min_sale_price: line.min_sale_price > 0 ? String(line.min_sale_price) : null,
