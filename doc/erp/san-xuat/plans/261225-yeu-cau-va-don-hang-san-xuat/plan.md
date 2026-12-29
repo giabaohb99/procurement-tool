@@ -23,6 +23,7 @@
 | 0.19 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 67: trang tạo đơn và đơn nháp đủ thông tin để lên đơn; bản mẫu 2.2 | bao-CR-810 |
 | 0.20 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 68: tiến độ trong bảng về cột số như cũ; Thông tin chung của đơn dùng ô ngày, timeline chỉ ở popup và sửa được; bản mẫu 2.3 | bao-CR-810 |
 | 0.21 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 69: tách rõ kết quả cho từng sản phẩm với việc bộ phận duyệt đơn; bản mẫu 2.4 | bao-CR-810 |
+| 0.22 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 70: làm lại hộp đổi trạng thái, đổi người phụ trách khi đơn đang chạy; bản mẫu 2.5 | bao-CR-810 |
 
 Trạng thái kế hoạch: **bản mẫu màn hình đã được chủ dự án duyệt ngày 25/12/2026**; chờ chủ dự án cho bắt đầu cổng 1 (thiết kế chi tiết). Chưa agent nào được lập trình theo bản này.
 
@@ -563,6 +564,14 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
     - Nhãn ô đổi từ *Trạng thái* thành *Kết quả cho sản phẩm*; khối Nguyên liệu là *Tình trạng tồn*. Chưa ghi thì hiện *Chưa ghi*, không có giá trị sẵn; bỏ lựa chọn *Chờ duyệt* trên màn vì trùng nghĩa với chưa ghi (dữ liệu cũ mang giá trị này hiện *Chưa ghi*).
     - Bộ phận chưa duyệt đơn mà đã ghi kết quả thì hiện *Ghi trước: Duyệt*, màu xám; duyệt đơn xong mới hiện *Duyệt* màu xanh.
     - Bấm *Lưu và duyệt* mà sản phẩm chưa chọn kết quả thì máy ghi *Duyệt* cho sản phẩm đó, trừ khối Nguyên liệu (phải tự chọn tình trạng tồn, thiếu thì nhắc như điều 6.4).
+70. **Đổi trạng thái và người phụ trách** (chủ dự án góp ý ngày 29/12; mẫu ở bản 2.5). Luật tự đặt trạng thái không đổi, 18 trạng thái giữ đủ:
+    - **Mở hộp** bằng cách bấm nhãn trạng thái cạnh số đơn; bỏ nút *Đổi trạng thái* riêng.
+    - **Lựa chọn đầu tiên là *Để máy tự đặt***, ghi rõ máy đang tính ra trạng thái nào. Trạng thái máy tự đặt không còn nằm trong danh sách chọn tay.
+    - **Trạng thái chọn tay chia ba nhóm**, mỗi cái kèm một câu giải thích: *Đang vướng* (Tạm ngưng, Kiểm tra nhãn, Chờ ký BB nhãn, Chờ nhập kho NL/BTP, Chờ phương án, Chờ lấy hóa đơn), *Đang làm ở nơi gia công* (Thành phẩm dở dang, Hàng sẵn kho, TP lẻ tồn kho NCC), *Hàng đã về* (Đã lấy hàng chờ kq, Đủ điều kiện giao hàng). Mặc định chỉ hiện trạng thái hợp với đơn lúc này; bấm *Xem thêm* thì hiện hết và vẫn chọn được, không chặn.
+    - **Lý do** chỉ bắt buộc với *Tạm ngưng*, *Chờ phương án* và hủy đơn; còn lại không bắt buộc.
+    - ***Hủy đơn*** tách khỏi danh sách, thành nút đỏ riêng ở chân hộp, chỉ Quản lý sản xuất thấy.
+    - **Nhắc khi trạng thái đặt tay đã cũ:** máy nhớ trạng thái tự động lúc đặt tay; về sau tiến độ sang bước khác thì dải *Cần chú ý* ghi *Đơn đã sang bước ...* kèm nút *Để máy tự đặt lại*. Chỉ nhắc, không tự đè.
+    - **Người phụ trách:** Quản lý sản xuất đổi được ngay ở Thông tin chung khi đơn chưa đóng, chưa hủy (L14), chọn từ người có quyền ghi đơn của công ty đó; lưu ngay, ghi lịch sử. Chuyên viên chỉ xem.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
