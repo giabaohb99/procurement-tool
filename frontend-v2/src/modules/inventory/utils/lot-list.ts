@@ -7,6 +7,12 @@ import { EXPIRY_SOON_DAYS } from './lot-expiry'
 /** Mã báo cáo *Lô và hạn dùng*: nút Xuất Excel của màn Lô hàng sang báo cáo này với cùng bộ lọc (mục 3.1). */
 export const LOT_REPORT_CODE = 'KB05'
 
+/** Đổi cặp sắp xếp của tiêu đề cột sang tham số `sort` của máy chủ: dấu trừ là giảm, khóa rỗng là để máy chủ xếp mặc định. */
+export function toServerSort(sortBy: string, sortDir: 'asc' | 'desc'): string | undefined {
+  if (!sortBy) return undefined
+  return sortDir === 'desc' ? `-${sortBy}` : sortBy
+}
+
 /** Mục của ô lọc Tình trạng (máy chủ nhận `state`). */
 export const LOT_STATE_OPTIONS: { value: LotListState; label: string }[] = [
   { value: 'in_stock', label: 'Còn hàng' },
@@ -50,19 +56,18 @@ export interface LotReportFilters {
   q?: string
   warehouseId?: number
   companyId?: number
-  supplierId?: number
   productId?: number
 }
 
 /**
  * Đường sang báo cáo KB05 với cùng bộ lọc: tên tham số lấy theo loại ô lọc của báo cáo (như `buildSubLedgerUrl`), ô chữ nhận
- * chuỗi tìm. Báo cáo không có ô nào thì chỉ mở báo cáo.
+ * chuỗi tìm. Chỉ mang Kho, Công ty, Mã hàng, Số lô (plan mục 9 điểm 9: KB05 không thêm ô lọc đợt này). Báo cáo không có ô nào
+ * thì chỉ mở báo cáo.
  */
 export function buildLotReportUrl(specs: readonly StockReportFilterSpec[] | undefined, filters: LotReportFilters): string {
   const byType: Partial<Record<StockReportFilterType, string>> = {
     ...(filters.warehouseId ? { warehouse: String(filters.warehouseId) } : {}),
     ...(filters.companyId ? { company: String(filters.companyId) } : {}),
-    ...(filters.supplierId ? { supplier: String(filters.supplierId) } : {}),
     ...(filters.productId ? { product: String(filters.productId) } : {}),
     ...(filters.q ? { text: filters.q } : {}),
   }

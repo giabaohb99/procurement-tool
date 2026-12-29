@@ -5,6 +5,7 @@ import type {
   LotListResult,
   LotMove,
   LotMovesPage,
+  LotMovesQuery,
 } from '../types/stock-lot-list'
 import { daysUntil, EXPIRY_SOON_DAYS } from '../utils/lot-expiry'
 import { todayIso } from '../utils/stock-doc-form'
@@ -114,6 +115,33 @@ function matchesState(item: LotListItem, state: LotListParams['state']): boolean
   }
 }
 
+/** Có khoảng thì ngày trống bị loại; tính cả hai đầu. */
+function inRange(date: string | null, from?: string, to?: string): boolean {
+  if (!from && !to) return true
+  if (!date) return false
+  return (!from || date >= from) && (!to || date <= to)
+}
+
+/** Vắng là hạn gần nhất trước (mục 3.1). Giá trị trống luôn nằm cuối, bằng nhau thì theo id (mục 5.2). */
+function sortLots(sort = 'exp_date') {
+  const desc = sort.startsWith('-')
+  const key = desc ? sort.slice(1) : sort
+  const pick = (item: LotListItem): string | number | null => {
+    if (key === 'lot_no') return item.lot_no
+    if (key === 'product_code') return item.product.code
+    if (key === 'mfg_date') return item.mfg_date
+    if (key === 'qty') return item.qty
+    return item.exp_date
+  }
+  return (a: LotListItem, b: LotListItem) => {
+    const left = pick(a)
+    const right = pick(b)
+    if (left === null || right === null) return left === right ? a.id - b.id : left === null ? 1 : -1
+    const order = typeof left === 'number' && typeof right === 'number' ? left - right : String(left).localeCompare(String(right))
+    return (desc ? -order : order) || a.id - b.id
+  }
+}
+
 export async function mockListLots(params: LotListParams): Promise<LotListResult> {
   await delay()
   const q = params.q?.trim().toLowerCase()
@@ -124,7 +152,9 @@ export async function mockListLots(params: LotListParams): Promise<LotListResult
       (!params.product_id || lot.product.id === params.product_id) &&
       (!params.warehouse_id || lot.sites.some((site) => site.id === params.warehouse_id)) &&
       (!q || [lot.lot_no, lot.product.code, lot.product.name].some((text) => text.toLowerCase().includes(q))),
-  ).map((lot) => toItem(lot, params.warehouse_id))
+  )
+    .map((lot) => toItem(lot, params.warehouse_id))
+    .filter((item) => inRange(item.exp_date, params.exp_from, params.exp_to) && inRange(item.mfg_date, params.mfg_from, params.mfg_to))
   const summary = {
     in_stock: base.filter((item) => matchesState(item, 'in_stock')).length,
     expiring: base.filter((item) => matchesState(item, 'expiring')).length,
@@ -133,8 +163,7 @@ export async function mockListLots(params: LotListParams): Promise<LotListResult
   }
   const rows = base
     .filter((item) => (params.include_empty || item.qty > 0) && matchesState(item, params.state))
-    //  Hạn gần nhất trước, chưa ghi hạn nằm cuối (mục 3.1).
-    .sort((a, b) => (a.exp_date ?? '9999').localeCompare(b.exp_date ?? '9999') || a.id - b.id)
+    .sort(sortLots(params.sort))
   const page = params.page ?? 1
   const pageSize = params.page_size ?? 20
   return {
@@ -206,9 +235,17 @@ function lotMoves(lot: MockLot): LotMove[] {
   return out
 }
 
-export async function mockLotMoves(id: number, page = 1, pageSize = 10): Promise<LotMovesPage> {
+export async function mockLotMoves(id: number, page = 1, pageSize = 10, query: LotMovesQuery = {}): Promise<LotMovesPage> {
   await delay()
   const lot = LOTS.find((row) => row.id === id) ?? notFound()
-  const rows = lotMoves(lot)
+  const rows = lotMoves(lot).filter((row) => inRange(row.doc_date, query.date_from, query.date_to))
+  if (query.sort && query.sort !== '-doc_date') {
+    const desc = query.sort.startsWith('-')
+    const key = (desc ? query.sort.slice(1) : query.sort) as 'doc_date' | 'doc_code' | 'qty_in' | 'qty_out'
+    rows.sort((a, b) => {
+      const order = typeof a[key] === 'number' ? Number(a[key]) - Number(b[key]) : String(a[key]).localeCompare(String(b[key]))
+      return (desc ? -order : order) || a.doc_id - b.doc_id
+    })
+  }
   return { items: rows.slice((page - 1) * pageSize, page * pageSize), total: rows.length, page, page_size: pageSize }
 }
