@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 1.3 | 29/12/2026 | NSU209 | Theo màn đã làm và plan điều 59 tới 72: sửa thẳng trên trang đơn, ba ô số lượng, bốn ô nhãn, ngày của nơi gia công ghi được từ lúc nháp, hộp Đổi trạng thái, thẻ Công nợ, đủ trường ở Thông tin chung. Lời hướng dẫn cho người dùng ở [tài liệu 22](22-huong-dan-yeu-cau-va-don-hang-san-xuat.md) | bao-CR-810 |
+| 1.3 | 29/12/2026 | NSU209 | Theo màn đã làm và plan điều 59 tới 73: sửa thẳng trên trang đơn, ba ô số lượng, bốn ô nhãn, ngày của nơi gia công ghi được từ lúc nháp, hộp Đổi trạng thái, thẻ Công nợ, đủ trường ở Thông tin chung. Lời hướng dẫn cho người dùng ở [tài liệu 22](22-huong-dan-yeu-cau-va-don-hang-san-xuat.md) | bao-CR-810 |
 | 1.2 | 26/12/2026 | NSU209 | Nháp, đã sửa theo rà của Agent 4 và bản mẫu 1.1: đổi nơi gia công thì duyệt lại, *Thêm SP* cho đơn không từ yêu cầu, *Chờ tôi duyệt*, ô lọc, nút làm lại khi vào sổ lỗi | Cấp số khi bắt đầu lập trình |
 | 1.1 | 26/12/2026 | NSU209 | Sửa theo plan 0.7 và bản mẫu 1.0: ô *Công ty*, nút *Sửa*, *Đóng đơn* bỏ đặt tay, đơn đã hủy chỉ Quản lý sản xuất đổi, nhắc ba số, cột *HSD còn lại* | |
 | 1.0 | 26/12/2026 | NSU209 | Viết lại từ đầu theo hai chứng từ. Màn hình chưa lập trình | |
@@ -89,7 +89,7 @@ Tiếp ví dụ ở tài liệu 21: *YCSX00101* cần 5.000 gói mã A và 3.000
 | 05/01 | Pháp lý | Duyệt DHSX00201 | *Chưa gửi đơn*, đang duyệt 1/7. Sáu bộ phận còn lại nhận việc cùng lúc |
 | 07/01 | Sáu bộ phận | Duyệt xong, ai trước cũng được | *Chưa gửi đơn*, đủ duyệt |
 | 08/01 | Chuyên viên | *In* đơn, gửi nơi gia công, ghi *Ngày gửi NCC* 08/01 | *Chưa có lịch SX*. Cảnh báo *Lưu ý* vì gửi sau 4 ngày |
-| 10/01 | Chuyên viên | Ghi *Ngày dự kiến NCC có hàng* 18/01 | *Đã có lịch SX* |
+| 10/01 | Chuyên viên | Ghi *Ngày dự kiến có hàng* 18/01 | *Đã có lịch SX* |
 | 18/01 | Chuyên viên | Nơi gia công làm xong 3.000 gói và 2 mẫu. Ghi hai lần: *Nhập thành phẩm* 3.000, *Nhập mẫu* 2 | Vẫn *Đã có lịch SX* |
 | 20/01 | Chuyên viên | Xe chở 3.000 gói về. Ghi *Nhận về kho* 3.000 | *Đang nhận hàng* |
 | 26/01 | Chuyên viên | Làm nốt 2.000 gói, dư 60. Ghi *Nhập thành phẩm* 2.000, *Nhập dư* 60 | *Đang nhận hàng* |
@@ -250,9 +250,9 @@ Thẻ *Lịch sử phê duyệt* có bảy ô, mỗi ô ghi một trong năm ch�
 |---|---|---|
 | Ngày gửi NCC | Đơn đủ duyệt | *Chưa có lịch SX* |
 | Ngày NCC đủ NVL | Bất cứ lúc nào, đơn chưa đóng | Không đổi |
-| Ngày dự kiến có hàng | Bất cứ lúc nào, đơn chưa đóng | *Đã có lịch SX* |
+| Ngày dự kiến có hàng | Bất cứ lúc nào, đơn chưa đóng | *Đã có lịch SX*, khi đã có *Ngày gửi NCC* |
 
-Ghi hai ngày sau khi chưa có *Ngày gửi NCC* thì máy nhắc, không chặn. Dưới *Ngày dự kiến có hàng* có chữ *Sớm 5 ngày*, *Đúng hẹn* hoặc *Muộn 4 ngày* so với ngày Kinh doanh cần.
+Ghi hai ngày sau khi chưa có *Ngày gửi NCC* thì máy nhắc, không chặn, và trạng thái **chưa đổi**. Ví dụ đơn nháp ghi dự kiến 20/01 vẫn là *Nháp*; đủ duyệt rồi ghi ngày gửi 05/01 thì máy sang thẳng *Đã có lịch SX*. Dưới *Ngày dự kiến có hàng* có chữ *Sớm 5 ngày*, *Đúng hẹn* hoặc *Muộn 4 ngày* so với ngày Kinh doanh cần.
 
 Nơi gia công đổi hẹn thì sửa lại ngày và ghi lý do vào ô **Biến động kế hoạch**. Xóa ngày thì trạng thái tự lùi lại. Xóa *Ngày gửi NCC* khi còn *Ngày dự kiến có hàng* thì máy hỏi: *Xóa cả hai*, *Chỉ xóa ngày gửi* hoặc *Thôi*.
 
@@ -344,7 +344,7 @@ Máy xét từ trên xuống, đúng dòng nào trước thì lấy dòng đó.
 |---|---|---|
 | 1 | **Hoàn thành** | Đã bấm *Đóng đơn* |
 | 2 | **Đang nhận hàng** | Đã có hàng nhận về, chưa đóng đơn |
-| 3 | **Đã có lịch SX** | Có *Ngày dự kiến có hàng* |
+| 3 | **Đã có lịch SX** | Có cả *Ngày gửi NCC* và *Ngày dự kiến có hàng* |
 | 4 | **Chưa có lịch SX** | Có *Ngày gửi NCC* |
 | 5 | **Bổ sung Pháp lý** | Chưa gửi đơn, Pháp lý để một dòng ở *Chưa đủ TT duyệt* |
 | 6 | **Chưa gửi đơn** | Các trường hợp còn lại. Kèm chữ nhỏ: *nháp*, *đang duyệt 3/7*, *đủ duyệt*, *bị trả lại*, *bị từ chối* |
