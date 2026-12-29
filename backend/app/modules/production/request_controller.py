@@ -211,7 +211,7 @@ def submit_request(rid: int, data: FreshIn | None = None, db: Session = Depends(
                    user=Depends(require(ENTITY, "write"))):
     req = _scoped(db, rid, user, "write")
     try:
-        warnings = request_service.submit_request(db, req, user, data.updated_at if data else None)
+        warnings = request_service.submit_request(db, req, user, data.content_version if data else None)
     except FieldErrors as exc:
         db.rollback()
         return exc.response()

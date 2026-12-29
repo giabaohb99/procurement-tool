@@ -1,4 +1,4 @@
-"""Plan điều 61 L25 trên MySQL thật: hai người cùng bấm Lưu (hoặc Gửi duyệt) một phiếu với cùng `updated_at` đã đọc thì đúng một
+"""Plan điều 61 L25 trên MySQL thật: hai người cùng bấm Lưu (hoặc Gửi duyệt) một phiếu với cùng `content_version` đã đọc thì đúng một
 lượt qua, lượt kia 409; không lượt nào 500, không khóa chéo. Mặc định BỎ QUA; chạy khi đặt `CR810_MYSQL=1`,
 `CR810_MYSQL_PASSWORD`, `CR810_MYSQL_HOST`.
 """
@@ -17,7 +17,7 @@ def _order_seen(mysql, oid):  # noqa: F811
     from app.modules.production.model import ProductionOrder
 
     with mysql() as db:
-        return db.get(ProductionOrder, oid).updated_at
+        return db.get(ProductionOrder, oid).content_version
 
 
 def test_hai_nguoi_cung_luu_mot_don_cung_ban_doc(mysql):  # noqa: F811
@@ -33,7 +33,7 @@ def test_hai_nguoi_cung_luu_mot_don_cung_ban_doc(mysql):  # noqa: F811
             from app.modules.production.model import ProductionOrder
 
             body = _order_body(w, qty, request_line=False)
-            body.updated_at = seen
+            body.content_version = seen
             order_service.save_order(db, db.get(ProductionOrder, oid), body, _user(db, w.a2))
             return qty
         return run
@@ -45,7 +45,7 @@ def test_hai_nguoi_cung_luu_mot_don_cung_ban_doc(mysql):  # noqa: F811
     with mysql() as db:
         (line,) = db.query(ProductionOrderLine).filter_by(order_id=oid).all()
         assert line.qty_ordered == Decimal(winner), "đơn giữ đúng bản của lượt qua"
-    assert _order_seen(mysql, oid) > seen
+    assert _order_seen(mysql, oid) == seen + 1
 
 
 def test_mot_nguoi_luu_mot_nguoi_gui_duyet_cung_ban_doc(mysql):  # noqa: F811
@@ -58,7 +58,7 @@ def test_mot_nguoi_luu_mot_nguoi_gui_duyet_cung_ban_doc(mysql):  # noqa: F811
 
     def save(db):
         body = _order_body(w, "40", request_line=False)
-        body.updated_at = seen
+        body.content_version = seen
         order_service.save_order(db, db.get(ProductionOrder, oid), body, _user(db, w.a2))
         return "save"
 
@@ -67,5 +67,10 @@ def test_mot_nguoi_luu_mot_nguoi_gui_duyet_cung_ban_doc(mysql):  # noqa: F811
         return "submit"
 
     out = _run(mysql, [save, submit])
-    assert sorted(kind for kind, _ in out) == ["4xx", "ok"], out
-    assert [v for kind, v in out if kind == "4xx"] == [409]
+    #  Thế giới này chưa khai luồng duyệt: Gửi duyệt trả `no_flow`, không đổi gì, nên nếu nó chạy trước thì lượt Lưu sau vẫn
+    #  đúng số và qua. Lưu chạy trước thì số tăng và Gửi duyệt nhận 409. Không lượt nào được 500 hay khóa chéo.
+    kinds = {name: kind for name, kind in zip(("save", "submit"), (k for k, _ in out))}
+    assert "error" not in kinds.values(), out
+    assert kinds["save"] == "ok", out
+    assert kinds["submit"] == "ok" or out[1] == ("4xx", 409), out
+    assert _order_seen(mysql, oid) == seen + 1

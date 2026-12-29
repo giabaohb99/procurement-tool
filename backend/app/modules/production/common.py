@@ -1,5 +1,4 @@
 """Phần dùng chung của hai chứng từ Sản xuất: phân trang trần 200, lỗi theo ô, đổi số và tên (hop-dong-api.md mục 2)."""
-from datetime import datetime
 from decimal import Decimal
 from typing import Iterable
 
@@ -128,29 +127,31 @@ def lock_fresh(db: Session, model, ids) -> None:
 STALE_MESSAGE = "Phiếu vừa có người khác lưu. Tải lại trang để xem bản mới rồi sửa lại"
 
 
-def _plain(value: datetime) -> datetime:
-    """Bỏ múi giờ và phần lẻ giây để so: cột lưu tới giây, không múi giờ."""
-    return value.replace(tzinfo=None, microsecond=0)
+class StaleDocument(FieldErrors):
+    """Plan điều 61 L25: màn cầm bản cũ. 409, mã `stale_document`. Kế thừa `FieldErrors` để mọi chỗ đang bắt lỗi theo ô (lùi giao
+    dịch rồi trả) bắt luôn lỗi này."""
+
+    status_code = 409
+
+    def __init__(self):
+        super().__init__([{"field": "content_version", "message": STALE_MESSAGE}])
+
+    def response(self):
+        return error(STALE_MESSAGE, code="stale_document", status_code=409)
 
 
-def check_fresh(row, sent: datetime | None) -> None:
-    """Plan điều 61 L25: lưu, gửi duyệt nhận `updated_at` màn đọc lúc tải; khác số đang lưu thì 409, không đổi gì. Không gửi thì
-    không kiểm (màn cũ, gọi API tay). Nơi gọi khóa hàng (`lock_fresh`, `lock_order_tree`) trước khi gọi để hai lượt đi lần lượt."""
-    if sent is not None and (row.updated_at is None or _plain(row.updated_at) != _plain(sent)):
-        raise HTTPException(409, STALE_MESSAGE)
+def check_fresh(row, sent: int | None) -> None:
+    """Plan điều 61 L25: Lưu, Gửi duyệt nhận `content_version` màn đọc lúc tải; khác số đang lưu thì 409 `stale_document`, không
+    đổi gì. Không gửi thì không kiểm (màn cũ, gọi API tay). Nơi gọi khóa hàng (`lock_fresh`, `lock_order_tree`) trước khi gọi để
+    hai lượt đi lần lượt và lượt sau đọc số mới."""
+    if sent is not None and int(row.content_version or 1) != int(sent):
+        raise StaleDocument()
 
 
-def bump_updated_at(db: Session, row, seen: datetime | None) -> None:
-    """Đặt `updated_at` mới, luôn lớn hơn `seen` (số đọc lúc khóa, trước khi ghi) ít nhất một giây vì cột lưu tới giây: hai lượt
-    lưu trong cùng một giây vẫn ra hai số khác nhau. Gọi SAU lần ghi cuối của đầu phiếu và flush ngay: lần flush nào có đổi cột
-    khác của đầu phiếu thì `onupdate` lại đặt về giờ hiện tại (có thể bằng số cũ). Giờ lấy từ CSDL như `onupdate`."""
-    from datetime import timedelta
-
-    from sqlalchemy import func, select
-
-    now = _plain(db.scalar(select(func.now())))
-    row.updated_at = max(now, _plain(seen) + timedelta(seconds=1)) if seen is not None else now
-    db.flush()
+def bump_content(row) -> None:
+    """Nội dung sửa được của phiếu vừa đổi (lưu cả phiếu, sửa đầu đơn, sửa dòng, ngày mốc): tăng `content_version`. Ghi lần nhập,
+    duyệt, tính lại trạng thái không tăng, nên màn không bị 409 vì việc không đụng tới chữ người dùng đang gõ."""
+    row.content_version = type(row).content_version + 1   # câu UPDATE cộng tại chỗ: hai lượt không khóa vẫn không mất lượt nào
 
 
 def lock_order_tree(db: Session, order_ids) -> None:

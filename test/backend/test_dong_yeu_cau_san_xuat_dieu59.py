@@ -125,54 +125,62 @@ def test_sua_khong_gui_hai_ma_du_tru_thi_ma_cu_con_nguyen(sx):
 # ── L25: hai người cùng sửa một phiếu nháp (phiếu kiểm T58) ─────────────────────────────────────────────────────────
 
 
-def _put(c, sx, rid, updated_at, *, submit=False, qty="10"):
+def _put(c, sx, rid, version, *, submit=False, qty="10"):
     body = request_body(sx.world, sx.cat, submit=submit, lines=[_line(sx, qty=qty)])
-    if updated_at is not None:
-        body["updated_at"] = updated_at
+    if version is not None:
+        body["content_version"] = version
     return c.put(f"{REQ_URL}/{rid}", json=body)
+
+
+def _stale(res) -> bool:
+    return res.status_code == 409 and res.json()["error"]["code"] == "stale_document"
 
 
 def test_l25_yeu_cau_luu_ban_cu_bi_409_luu_xong_tra_so_moi(sx):
     out = _create(sx, [_line(sx, qty="10")])
-    rid, u0 = out["id"], out["updated_at"]
+    rid, v0 = out["id"], out["content_version"]
+    assert v0 == 1
     c = sx.client_as(sx.world.actor("a1"))
-    u1 = data(_put(c, sx, rid, u0, qty="20"))["updated_at"]
-    assert u1 and u1 != u0, "lưu xong trả số mới, kể cả lưu ngay trong cùng giây"
-    res = _put(c, sx, rid, u0, qty="30")
-    assert res.status_code == 409 and "vừa có người khác lưu" in res.json()["error"]["message"]
+    v1 = data(_put(c, sx, rid, v0, qty="20"))["content_version"]
+    assert v1 == 2, "lưu xong trả số mới"
+    res = _put(c, sx, rid, v0, qty="30")
+    assert _stale(res) and "vừa có người khác lưu" in res.json()["error"]["message"]
     assert lines_of(sx.db, rid)[0].qty == Decimal("20"), "409 thì không đổi gì"
-    u2 = data(_put(c, sx, rid, u1, qty="40"))["updated_at"]
-    assert u2 != u1 and data(_put(c, sx, rid, u2, qty="41"))["lines"][0]["qty"] == "41.000", "lưu liên tiếp cùng khung"
-    assert _put(c, sx, rid, None, qty="50").status_code == 200, "không gửi updated_at thì không kiểm"
+    v2 = data(_put(c, sx, rid, v1, qty="40"))["content_version"]
+    assert v2 == 3 and data(_put(c, sx, rid, v2, qty="41"))["lines"][0]["qty"] == "41.000", "lưu liên tiếp cùng khung"
+    assert _put(c, sx, rid, None, qty="50").status_code == 200, "không gửi content_version thì không kiểm"
 
 
 def test_l25_yeu_cau_gui_duyet_ban_cu_bi_chan(sx):
     out = _create(sx, [_line(sx, qty="10")])
-    rid, u0 = out["id"], out["updated_at"]
+    rid, v0 = out["id"], out["content_version"]
     c = sx.client_as(sx.world.actor("a1"))
-    u1 = data(_put(c, sx, rid, u0))["updated_at"]
-    assert _put(c, sx, rid, u0, submit=True).status_code == 409
-    assert c.post(f"{REQ_URL}/{rid}/submit", json={"updated_at": u0}).status_code == 409
+    v1 = data(_put(c, sx, rid, v0))["content_version"]
+    assert _stale(_put(c, sx, rid, v0, submit=True))
+    assert _stale(c.post(f"{REQ_URL}/{rid}/submit", json={"content_version": v0}))
     sx.db.expire_all()
     assert sx.db.get(ProductionRequest, rid).status == 10, "409 thì vẫn nháp"
-    res = c.post(f"{REQ_URL}/{rid}/submit", json={"updated_at": u1})
+    res = c.post(f"{REQ_URL}/{rid}/submit", json={"content_version": v1})
     assert res.status_code == 200 and [w["code"] for w in data(res)["warnings"]] == ["no_flow"]
+    assert data(res)["content_version"] == v1, "gửi duyệt không đổi nội dung nên không tăng số"
     assert c.post(f"{REQ_URL}/{rid}/submit").status_code == 200, "không gửi thân thì không kiểm"
 
 
-def test_l25_don_luu_va_gui_duyet_ban_cu_bi_409(sx):
+def test_l25_don_luu_sua_nhanh_va_gui_duyet_ban_cu_bi_409(sx):
     from san_xuat_factory import ORDER_URL
     from test_don_hang_san_xuat_lat_c import _approved_request, _create_order, _order_body
 
     _rid, (lid,) = _approved_request(sx)
     out = _create_order(sx, [lid])
-    oid, u0 = out["id"], out["updated_at"]
+    oid, v0 = out["id"], out["content_version"]
     c = sx.client_as(sx.world.actor("a2"))
-    body = _order_body(sx, [lid], "4000")
-    body["updated_at"] = u0
-    u1 = data(c.put(f"{ORDER_URL}/{oid}", json=body))["updated_at"]
-    assert u1 != u0
-    assert c.put(f"{ORDER_URL}/{oid}", json={**_order_body(sx, [lid], "3000"), "updated_at": u0}).status_code == 409
-    assert c.post(f"{ORDER_URL}/{oid}/submit", json={"updated_at": u0}).status_code == 409
-    res = c.post(f"{ORDER_URL}/{oid}/submit", json={"updated_at": u1})
-    assert res.status_code == 200, res.text[:300]
+    v1 = data(c.put(f"{ORDER_URL}/{oid}", json={**_order_body(sx, [lid], "4000"), "content_version": v0}))[
+        "content_version"]
+    assert v1 == v0 + 1
+    assert _stale(c.put(f"{ORDER_URL}/{oid}", json={**_order_body(sx, [lid], "3000"), "content_version": v0}))
+    assert _stale(c.post(f"{ORDER_URL}/{oid}/submit", json={"content_version": v0}))
+    #  Sửa nhanh đầu đơn cũng là nội dung: số tăng, bản màn đang cầm thành cũ.
+    v2 = data(c.patch(f"{ORDER_URL}/{oid}", json={"note": "ghi chú mới"}))["content_version"]
+    assert v2 == v1 + 1
+    assert _stale(c.post(f"{ORDER_URL}/{oid}/submit", json={"content_version": v1}))
+    assert c.post(f"{ORDER_URL}/{oid}/submit", json={"content_version": v2}).status_code == 200

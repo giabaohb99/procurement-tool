@@ -298,7 +298,7 @@ def create_order(data: OrderIn, db: Session = Depends(get_db), user=Depends(requ
     except FieldErrors as exc:
         db.rollback()
         return exc.response()
-    return success({"id": order.id, "code": order.code, "updated_at": order.updated_at, "warnings": warnings},
+    return success({"id": order.id, "code": order.code, "content_version": order.content_version, "warnings": warnings},
                    f"Đã lưu đơn {order.code}")
 
 
@@ -396,7 +396,7 @@ def submit_order(oid: int, data: FreshIn | None = None, db: Session = Depends(ge
                  user=Depends(require(ENTITY, "write"))):
     order = _scoped(db, oid, user, "write")
     try:
-        warnings = order_service.submit_order(db, order, user, data.updated_at if data else None)
+        warnings = order_service.submit_order(db, order, user, data.content_version if data else None)
     except FieldErrors as exc:
         db.rollback()
         return exc.response()

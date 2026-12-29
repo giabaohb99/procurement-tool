@@ -219,7 +219,7 @@ def detail(db: Session, req: ProductionRequest, build_actions) -> dict:
     names = _head_names(db, [req.id]).get(req.id, {})
     return {
         "id": req.id, "code": req.code, "request_date": req.request_date,
-        "updated_at": req.updated_at,   # L25: màn gửi lại khi Lưu, Gửi duyệt
+        "content_version": req.content_version,   # L25: màn gửi lại khi Lưu, Gửi duyệt
         "company_id": req.company_id, "company_name": names.get("company_name", ""),
         "brand_id": req.brand_id, "brand_name": names.get("brand_name", ""),
         "requester_id": req.requester_id, "requester_name": names.get("requester_name", ""),

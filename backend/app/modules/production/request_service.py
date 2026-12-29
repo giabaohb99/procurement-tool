@@ -12,7 +12,7 @@ from app.core.production_codes import ProductionRequestStatus
 from app.core.vn_time import vn_today
 
 from . import request_approval_bridge as bridge
-from .common import FieldErrors, bump_updated_at, check_fresh, employee_of_user, lock_fresh, require_reason
+from .common import FieldErrors, bump_content, check_fresh, employee_of_user, lock_fresh, require_reason
 from .model import ProductionOrderLineRequest, ProductionRequest, ProductionRequestLine
 from .recompute import recompute_requests
 from .schema import RequestIn, RequestLineIn
@@ -170,8 +170,7 @@ def save_request(db: Session, req: ProductionRequest | None, data: RequestIn, us
     actor = getattr(user, "id", 0) or 0
     if req is not None:
         lock_fresh(db, ProductionRequest, [req.id])   # L25: hai người lưu cùng lúc thì đi lần lượt, người sau thấy bản mới
-        check_fresh(req, data.updated_at)
-    seen = req.updated_at if req is not None else None
+        check_fresh(req, data.content_version)
     if req is not None and req.status not in EDITABLE_STATUSES:
         raise HTTPException(409, "Chỉ sửa được yêu cầu nháp hoặc bị trả lại")
     errors, products = _validate(db, data, for_submit=data.submit)
@@ -197,6 +196,8 @@ def save_request(db: Session, req: ProductionRequest | None, data: RequestIn, us
     req.request_date = data.request_date
     req.note = data.note
     req.updated_by = actor
+    if not creating:
+        bump_content(req)   # L25: mỗi lượt lưu ra số mới, kể cả khi chỉ đổi dòng
     db.flush()
     if creating:
         req.code = f"YCSX{req.id:05d}"
@@ -206,7 +207,6 @@ def save_request(db: Session, req: ProductionRequest | None, data: RequestIn, us
         record(db, actor, ENTITY, req.id, "create", "Lập yêu cầu", doc_code=req.code or "", commit=False)
     else:
         record(db, actor, ENTITY, req.id, "update", "Sửa yêu cầu", doc_code=req.code or "", commit=False)
-        bump_updated_at(db, req, seen)   # L25: mỗi lượt lưu ra số mới, kể cả khi chỉ đổi dòng
     if not commit:     # nơi gọi ghi thêm rồi commit một lần (nhân bản, plan điều 58); không gửi duyệt
         db.flush()
         return req, []
@@ -218,14 +218,14 @@ def save_request(db: Session, req: ProductionRequest | None, data: RequestIn, us
     return req, warnings
 
 
-def submit_request(db: Session, req: ProductionRequest, user, updated_at=None, *, locked: bool = False) -> list[dict]:
-    """Gửi duyệt. Chưa khai luồng thì không chặn: yêu cầu ở lại nháp và trả cảnh báo `no_flow`. `updated_at` là số màn đọc lúc
-    tải (L25); `locked` khi nơi gọi vừa lưu trong cùng lượt (lưu kèm gửi duyệt) nên không khóa và kiểm lại."""
+def submit_request(db: Session, req: ProductionRequest, user, content_version: int | None = None, *,
+                   locked: bool = False) -> list[dict]:
+    """Gửi duyệt. Chưa khai luồng thì không chặn: yêu cầu ở lại nháp và trả cảnh báo `no_flow`. `content_version` là số màn đọc
+    lúc tải (L25); `locked` khi nơi gọi vừa lưu trong cùng lượt (lưu kèm gửi duyệt) nên không khóa và kiểm lại."""
     actor = getattr(user, "id", 0) or 0
     if not locked:
         lock_fresh(db, ProductionRequest, [req.id])
-        check_fresh(req, updated_at)
-    seen = req.updated_at
+        check_fresh(req, content_version)
     if req.status not in EDITABLE_STATUSES:
         raise HTTPException(409, "Chỉ gửi duyệt được yêu cầu nháp hoặc bị trả lại")
     lines = db.query(ProductionRequestLine).filter(ProductionRequestLine.request_id == req.id).all()
@@ -252,13 +252,11 @@ def submit_request(db: Session, req: ProductionRequest, user, updated_at=None, *
     db.flush()
     if not bridge.submit_for_approval(db, req, actor):
         req.status = previous
-        bump_updated_at(db, req, seen)
         db.commit()
         return [{"code": "no_flow",
                  "message": "Chưa khai luồng duyệt cho Yêu cầu sản xuất nên yêu cầu chưa được gửi. Nhờ quản trị khai "
                             "luồng ở màn Luồng phê duyệt rồi bấm Gửi duyệt lại."}]
     record(db, actor, ENTITY, req.id, "submit", "Gửi duyệt", doc_code=req.code or "", commit=False)
-    bump_updated_at(db, req, seen)
     db.commit()
     return []
 
