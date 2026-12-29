@@ -19,6 +19,7 @@
 | 0.15 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 63: bày lại Thông tin chung của Đơn hàng, bỏ ô trùng, tách ô nhập tay với số máy tính | bao-CR-810 |
 | 0.16 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 64: bày lại thẻ Công nợ nơi gia công | bao-CR-810 |
 | 0.17 | 29/12/2026 | NSU209 (A1 Điều phối) | Bản mẫu màn hình lên 2.0 theo điều 59 đến 64; dự kiến muộn chỉ hiện ở timeline, không lặp ở dải Cần chú ý | bao-CR-810 |
+| 0.18 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 66: bày lại phần duyệt và khung của bộ phận; popup dòng đơn tách rõ phần Kinh doanh ghi; bản mẫu 2.1 | bao-CR-810 |
 
 Trạng thái kế hoạch: **bản mẫu màn hình đã được chủ dự án duyệt ngày 25/12/2026**; chờ chủ dự án cho bắt đầu cổng 1 (thiết kế chi tiết). Chưa agent nào được lập trình theo bản này.
 
@@ -536,6 +537,14 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
     - **Một bảng thay hai bảng:** mỗi khoản phải trả một dòng: ngày nhập và số hóa đơn (thiếu thì ghi *Chưa có số hóa đơn*), sản phẩm, số nhập nhân đơn giá, thành tiền đã gồm thuế, tình trạng thanh toán kèm số yêu cầu thanh toán (link). Một khoản có nhiều yêu cầu thanh toán thì liệt kê. Bấm dòng xem phiếu nhập, trước thuế, thuế, người lập phiếu. Dòng *giữ số* vẫn đánh dấu như điều 50.
     - Nút *Tạo yêu cầu thanh toán* ở góc phải đầu thẻ, giữ nguyên điều kiện và quyền.
 65. **Bản mẫu 2.0 là chuẩn để dựng màn** cho điều 59 đến 64: [ban-mau-man-hinh.html](ban-mau-man-hinh.html), trang *Hướng dẫn thử* có sáu nút mở thẳng từng phần đã đổi. Màn thật giữ thành phần của ERP (nút, bảng, ô chọn, lịch), bản mẫu chỉ định cách bày, thứ tự nhóm và ô nào sửa được. Chỗ bản mẫu khác plan thì theo plan và báo A1. Dự kiến có hàng muộn đã hiện ở timeline nên không lặp lại ở dải *Cần chú ý*.
+66. **Phần duyệt và khung thông tin của bộ phận** (chủ dự án góp ý ngày 29/12 khi xem bản mẫu 2.0; mẫu ở bản 2.1):
+    - **Thẻ Lịch sử phê duyệt:** một dòng tóm tắt *Đã duyệt 2/7, đang chờ: ...*; bảy ô bộ phận trên một hàng, bấm cả ô là mở khung; ô tới lượt người đang xem thì viền đậm và ghi *Cần bạn duyệt*. *Diễn biến duyệt* gập lại, bấm mới mở, vì ngày và người duyệt đã có ở bảy ô.
+    - **Khung bộ phận** có dãy bảy bộ phận ở trên (chấm màu theo tình trạng), chuyển qua lại không phải đóng mở; chữ đang gõ dở được giữ khi chuyển.
+    - **Khi xem:** chỉ hiện ô đã ghi, dạng chữ thường; các ô trống gom vào một dòng *Chưa ghi: ...*. Không vẽ khung xám.
+    - **Khi ghi:** trạng thái là dãy nút bấm; ô xếp theo nhóm có tên bên trái. Pháp lý: *Trên nhãn*, *Hóa đơn*, *Kết luận*. Nguyên liệu và Vật tư bao bì: *Ngày đủ*, *Mã định mức* (mỗi nhóm hai ô nội bộ, thuế), *Bán thành phẩm*, *Cấu thành* (bảng hai hàng nội bộ, thuế; ba cột bên mình, khách hàng, NCC), *Ghi chú*. Nhóm và nhãn ngắn là thuộc tính của định nghĩa ô ở máy chủ, màn không viết cứng.
+    - Đơn nhiều sản phẩm: nút *Chép sang các dòng còn lại* ở dòng đầu, không chép số mẫu.
+    - Tới lượt duyệt thì *Trả lại*, *Từ chối*, *Lưu*, *Lưu và duyệt* nằm ngay chân khung.
+    - **Popup dòng đơn:** nhóm *Thông tin thêm* đổi tên thành *Kinh doanh ghi ở yêu cầu*, ghi rõ chỉ xem và lấy từ yêu cầu nào; đơn lập trực tiếp thì không có nhóm này. Thêm ô *Ghi chú của Sản xuất* sửa được (L23).
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
