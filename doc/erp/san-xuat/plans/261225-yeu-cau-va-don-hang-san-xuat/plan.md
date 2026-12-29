@@ -9,6 +9,7 @@
 | 0.5 | 25/12/2026 | NSU209 (A1 Điều phối) | **Bản mẫu màn hình đã được chủ dự án duyệt.** Chỉ sáu trạng thái đã chắc luật là máy tự đặt, mười hai trạng thái còn lại đổi tay; ô giá bán thấp nhất chỉ ghi nhận; ô Mới hoặc Xử lý chưa đưa lên form | Cấp số khi bắt đầu lập trình |
 | 0.6 | 25/12/2026 | NSU209 (A1 Điều phối) | Thêm hai tài liệu đi kèm: thiết kế dữ liệu, chia việc song song và điều kiện xong. Ô Mới hoặc Xử lý giữ lại, tạm là ô chữ | Cấp số khi bắt đầu lập trình |
 | 0.7 | 26/12/2026 | NSU209 (A1 Điều phối) | Đã giao cổng 1. A1 chốt các điểm agent nêu khi rà (mục 15), sửa bản mẫu lên 1.0; đổi phân công theo ý chủ dự án: màn hình dựng trước bằng dữ liệu mẫu, tài liệu chức năng để sau, mẫu in làm bản cơ bản | Cấp số khi bắt đầu lập trình |
+| 0.8 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 59: sửa kiểu ô và quyền của dòng yêu cầu theo góp ý khi chủ dự án bấm thử | bao-CR-810 |
 
 Trạng thái kế hoạch: **bản mẫu màn hình đã được chủ dự án duyệt ngày 25/12/2026**; chờ chủ dự án cho bắt đầu cổng 1 (thiết kế chi tiết). Chưa agent nào được lập trình theo bản này.
 
@@ -418,7 +419,7 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 24. Hai ngưỡng cảnh báo trễ (3 và 5 ngày) để ở một hằng số cấu hình trong mã, giai đoạn này chưa có màn sửa.
 25. Năm cột vật tư bao bì của mẫu in lấy từ ô bộ phận Vật tư bao bì ghi khi duyệt; chưa ghi thì để trống.
 26. Xóa *Ngày gửi đơn NCC* khi còn *Ngày dự kiến* thì màn hỏi, có ba lựa chọn: *Xóa cả hai*, *Chỉ xóa ngày gửi*, *Thôi*. Không chặn; chọn *Chỉ xóa ngày gửi* thì đơn ở tình trạng của điều 38 (có ngày dự kiến, chưa có ngày gửi, màn nhắc).
-27. Quy cách thùng trên dòng gõ được, điền sẵn từ danh mục nếu mã có quy cách.
+27. Quy cách thùng trên dòng gõ được, điền sẵn từ danh mục nếu mã có quy cách. Điều 59 đưa ô này ra bảng.
 28. Phần trăm tiến độ của một chứng từ nhiều dòng là trung bình phần trăm từng dòng, mỗi dòng chặn trên ở 100; không cộng số lượng các dòng vì khác đơn vị. Ví dụ: dòng 5.000 nhận đủ, dòng 1.000 chưa nhận thì ra 50%. Phần trăm của một dòng tính trên **số còn hiệu lực** (số cần trừ phần đã bỏ); dòng đã bỏ hết thì không tính vào trung bình. Ví dụ: cần 5.000, bỏ 2.000, nhận 3.000 thì dòng đó 100%. Màn hiện số nguyên, máy chủ trả số lẻ.
 29. Hai màn danh sách giữ cột ô chọn dòng như bản mẫu, dùng để **xuất Excel các dòng đã chọn**; không chọn dòng nào thì xuất theo bộ lọc đang đặt. (Sáng 26/12 A1 từng chốt bỏ cột này vì chưa có việc dùng; đổi lại khi màn danh sách đơn có xuất theo dòng chọn.)
 30. Quản lý sản xuất làm được mọi việc của Chuyên viên Sản xuất trên đơn (lập, sửa, tách, gửi duyệt, ghi lần nhập), cộng các việc riêng của Quản lý: duyệt, hủy đơn, mở lại đơn đã đóng, hoàn lại phần đã bỏ. Lý do: Chuyên viên vắng thì việc không bị kẹt, và không phải thêm một loại quyền riêng chỉ cho đổi trạng thái.
@@ -468,6 +469,12 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
     - Đơn hàng, chép: công ty, nơi gia công, ghi chú, và ở dòng: mã, thương hiệu, đơn vị, quy cách thùng, số đặt, số mẫu, ghi chú. Đơn giá chỉ chép khi người bấm có quyền xem đơn giá, không thì để trống. Không chép: ngày gửi và ngày mốc, trạng thái, kết quả duyệt, thông tin bảy bộ phận, lần nhập, công nợ, tệp đính kèm, trao đổi. Ngày đơn là hôm nay.
     - Dòng của đơn nhân bản **không gắn với yêu cầu cũ**, để số đã lên đơn của yêu cầu không bị cộng hai lần. Muốn gắn yêu cầu thì lên đơn từ thẻ *Chờ lên đơn*.
     - Dòng hàng: nút *Nhân bản dòng* ở trang tạo và trang sửa của cả hai chứng từ. Dòng mới nằm ngay dưới dòng gốc, sửa được, chỉ lưu khi bấm Lưu. Ở đơn hàng, dòng mới không gắn yêu cầu.
+59. **Dòng yêu cầu: kiểu ô và ai được sửa** (chủ dự án bấm thử ngày 29/12, thấy số chai không gõ được, *Loại yêu cầu* là ô chữ xóa được, hai ô duyệt nhãn và khảo sát thì người lập tự đổi được). Bản trước của tài liệu chỉ ghi kiểu ô, không ghi ai được sửa. Điều này thay điều 27 và các dòng liên quan ở mục 18.1:
+    - **Ba ô số lượng nằm trên bảng, đều gõ được:** *SL (thùng)*, *Quy cách (chai một thùng)*, *SL (chai, gói)*. Gõ thùng thì ra chai; gõ chai thì ra thùng; đổi quy cách thì ô gõ sau cùng giữ nguyên, ô kia tính lại. Ví dụ quy cách 20: gõ 12 thùng ra 240 chai; gõ 250 chai ra 12,5 thùng, ghi chú nhỏ *12 thùng lẻ 10*. Chưa có quy cách thì vẫn gõ được cả hai ô và ô quy cách báo *Chưa có quy cách*; gửi duyệt mới đòi quy cách. Popup dòng dùng cùng cách tính.
+    - **Số chai là số gốc.** Máy chủ nhận `qty` và lưu đúng số người dùng gõ, không nhân ngược từ số thùng đã làm tròn (1.000 chai, quy cách 12, phải lưu 1.000, không được thành 999,996). Không gửi `qty` thì tính như cũ.
+    - ***Loại yêu cầu* là ô chọn** *Mới* hoặc *Xử lý*, bắt buộc, mặc định *Mới*, không có lựa chọn trống. Cột đổi sang mã số theo luật trạng thái chung (1 Mới, 2 Xử lý); dữ liệu cũ: chữ *Xử lý* thành 2, còn lại thành 1.
+    - ***Trạng thái NCC duyệt nhãn* và *Khảo sát VTBB*:** yêu cầu mới luôn là *Chưa duyệt*, *Chưa khảo sát*. Người lập và trưởng phòng Kinh doanh **chỉ xem**, máy chủ bỏ qua giá trị họ gửi và giữ số đang lưu. Người đổi được: bộ phận Vật tư bao bì, Chuyên viên và Quản lý sản xuất; đổi ở chi tiết dòng của yêu cầu, từ lúc yêu cầu đã gửi duyệt cho tới khi hoàn thành, không phụ thuộc yêu cầu còn sửa được hay không. Mỗi lần đổi ghi lịch sử thao tác: ai, lúc nào, từ gì sang gì. Người được đổi là A1 đề xuất theo tài liệu 11 (Vật tư bao bì phụ trách khảo sát), chờ chủ dự án xác nhận.
+    - Hai ô này vẫn chỉ để theo dõi, không chặn lên đơn hay gửi duyệt.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
@@ -518,19 +525,20 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 | Cột trên sheet | Trên ERP | Ghi chú |
 |---|---|---|
 | Mã đơn đặt hàng | Số yêu cầu | Máy cấp |
-| Mới hoặc Xử lý | Ô chữ *Loại yêu cầu* trong chi tiết dòng, mặc định *Mới* | *Xử lý* là đơn xử lý lại hàng sự cố (sheet *YÊU CẦU XỬ LÝ LẠI*). Chủ dự án chốt 25/12: giữ ô, tạm là ô chữ, sau đổi kiểu khi làm luồng xử lý lại |
+| Mới hoặc Xử lý | Ô chọn *Loại yêu cầu* (*Mới*, *Xử lý*), bắt buộc, mặc định *Mới* (điều 59) | *Xử lý* là đơn xử lý lại hàng sự cố (sheet *YÊU CẦU XỬ LÝ LẠI*). Chủ dự án chốt 25/12 tạm là ô chữ; 29/12 đổi thành ô chọn |
 | NCC đề xuất, mong muốn | Nơi gia công mong muốn | Có từ 0.1 |
 | Ngày đơn hàng, Thương hiệu | Ngày lập, Thương hiệu | Có từ 0.1 |
-| Mã hàng, Tên hàng, ĐVT, Quy cách thùng | Lấy từ danh mục Sản phẩm, chỉ xem | Có từ 0.1 |
+| Mã hàng, Tên hàng, ĐVT | Lấy từ danh mục Sản phẩm, chỉ xem | Có từ 0.1 |
+| Quy cách thùng | Gõ được ngay trên bảng, điền sẵn nếu mã đã có quy cách | Điều 59 |
 | Phân loại, Tên pháp lý | Lấy từ danh mục Sản phẩm, chỉ xem | Thêm ở 0.3 |
 | Mã BDM BTP KD | Ô chữ của dòng | Thêm ở 0.3 |
-| SL thành phẩm (thùng), SL thành phẩm (chai, gói) | Số thùng do người dùng ghi; số lẻ máy tính | Có từ 0.1 |
+| SL thành phẩm (thùng), SL thành phẩm (chai, gói) | Gõ một trong hai, máy tính ô còn lại theo quy cách | Điều 59 |
 | Ngày yêu cầu sẵn kho NCC, Yêu cầu khác | Hai ô của dòng | Có từ 0.1 |
 | Vật tư khác; NVL khách mang qua | Hai ô chữ của dòng | Thêm ở 0.3 |
 | Số ngày sản xuất | Chỉ xem | Thêm ở 0.3. Trên sheet là công thức; nguồn số liệu (theo mã hàng hay theo nơi gia công) phải xem lại khi thiết kế |
 | Đã dự trù nhãn mã yc; Đã dự trù BTP mã yc | Hai ô chữ của dòng | Thêm ở 0.3 |
-| Trạng thái NCC duyệt nhãn | Ô chọn *Đã duyệt*, *Chưa duyệt* | Thêm ở 0.3 |
-| Khảo sát VTBB | Ô chọn *Đã khảo sát*, *Chưa khảo sát* | Thêm ở 0.3 |
+| Trạng thái NCC duyệt nhãn | Ô chọn *Đã duyệt*, *Chưa duyệt*; Kinh doanh chỉ xem, bên Sản xuất đổi | Điều 59 |
+| Khảo sát VTBB | Ô chọn *Đã khảo sát*, *Chưa khảo sát*; Kinh doanh chỉ xem, bên Sản xuất đổi | Điều 59 |
 | Giá bán chai, gói (giá thấp nhất CSBH) | Ô của dòng, chỉ ghi nhận | Chủ dự án chốt 25/12: có ô, không kiểm, không ràng buộc |
 | Không có trên sheet | Công ty | ERP nhiều công ty nên phải có |
 
