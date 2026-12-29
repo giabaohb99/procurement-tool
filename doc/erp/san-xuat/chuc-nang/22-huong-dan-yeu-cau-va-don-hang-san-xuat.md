@@ -221,7 +221,7 @@ Bình thường không phải làm gì, máy tự đổi:
 | Vừa làm | Đơn sang |
 |---|---|
 | Ghi ngày gửi | Chưa có lịch SX |
-| Ghi ngày dự kiến có hàng | Đã có lịch SX |
+| Ghi ngày dự kiến có hàng (đã có ngày gửi) | Đã có lịch SX |
 | Ghi lần nhận về đầu tiên | Đang nhận hàng |
 | Đóng đơn | Hoàn thành |
 
