@@ -17,6 +17,7 @@ import { PageContainer } from '@/shared/ui/page-container'
 import { ReadOnlyValue } from '@/shared/ui/read-only-value'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { formatDate } from '@/shared/utils/format-date'
+import { cn } from '@/shared/utils/cn'
 import { formatQuantity } from '@/shared/utils/format-money'
 import { ExpiryCell } from '../components/expiry-cell'
 import { LotStatusBadge } from '../components/lot-status-badge'
@@ -92,7 +93,7 @@ export function StockLotDetailPage() {
         <LotInfoCard lot={lot} />
         <LotBalancesCard lot={lot} />
         <LotSerialsCard lot={lot} />
-        <LotMovesCard lotId={lot.id} />
+        <LotMovesCard lotId={lot.id} hasUncounted={lot.balances.some((row) => row.counted === false)} />
         <AuditTimeline entity="stock_lot" entityId={lot.id} showMessage dense />
       </div>
       <StockLotDialog lotId={editing ? lot.id : null} onClose={() => setEditing(false)} showPageLink={false} />
@@ -174,7 +175,21 @@ function LotBalancesCard({ lot }: { lot: LotDetail }) {
       wrap: true,
       cell: (r) => (r.kind === 'total' ? 'Tổng' : (r.row.site?.name ?? r.row.warehouse.name)),
     },
-    { key: 'warehouse', header: 'Ngăn', width: 200, wrap: true, cell: (r) => (r.kind === 'row' ? r.row.warehouse.name : '') },
+    {
+      key: 'warehouse',
+      header: 'Ngăn',
+      width: 200,
+      wrap: true,
+      cell: (r) =>
+        r.kind === 'row' ? (
+          <span>
+            {r.row.warehouse.name}
+            {r.row.counted === false && <span className="block text-xs text-muted-foreground">không tính vào tồn</span>}
+          </span>
+        ) : (
+          ''
+        ),
+    },
     { key: 'condition', header: 'Tình trạng hàng', width: 130, cell: (r) => (r.kind === 'row' ? r.row.condition_label : '') },
     { key: 'brand', header: 'Thương hiệu', width: 120, cell: (r) => (r.kind === 'row' ? (r.row.brand?.name ?? '') : '') },
     { key: 'company', header: 'Công ty', width: 150, wrap: true, cell: (r) => (r.kind === 'row' ? r.row.company.name : '') },
@@ -184,7 +199,11 @@ function LotBalancesCard({ lot }: { lot: LotDetail }) {
       width: 120,
       align: 'right',
       headerAlign: 'right',
-      cell: (r) => <span className="tabular-nums">{formatQuantity(r.kind === 'row' ? r.row.qty : r.qty)}</span>,
+      cell: (r) => (
+        <span className={cn('tabular-nums', r.kind === 'row' && r.row.counted === false && 'text-muted-foreground')}>
+          {formatQuantity(r.kind === 'row' ? r.row.qty : r.qty)}
+        </span>
+      ),
     },
     {
       key: 'serials',
@@ -255,7 +274,7 @@ function LotSerialsCard({ lot }: { lot: LotDetail }) {
   )
 }
 
-function LotMovesCard({ lotId }: { lotId: number }) {
+function LotMovesCard({ lotId, hasUncounted }: { lotId: number; hasUncounted: boolean }) {
   const { can } = usePermission()
   const canOpenDoc = can('stock_doc', 'read')
   const [pageSize, setPageSize] = useState<number>(COMPACT_PAGE_SIZE)
@@ -339,6 +358,10 @@ function LotMovesCard({ lotId }: { lotId: number }) {
       />
       {!byDate && (data?.items.length ?? 0) > 0 && (
         <p className="mt-2 text-xs text-muted-foreground">Tồn sau tính theo thứ tự ngày.</p>
+      )}
+      {/*  Tồn sau tính trên mọi ngăn (mục 9 điểm 7), nên có thể lớn hơn Tồn của lô khi lô có hàng ở hai ngăn không tính. */}
+      {hasUncounted && (data?.items.length ?? 0) > 0 && (
+        <p className="mt-1 text-xs text-muted-foreground">Tồn sau gồm cả hàng Chờ hủy, Giữ hộ.</p>
       )}
     </FormCard>
   )

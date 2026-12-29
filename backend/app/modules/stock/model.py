@@ -281,6 +281,7 @@ class StockBalance(Base, AuditMixin):
         CheckConstraint("value >= 0", name="ck_tab_stock_balance_value_nonneg"),
         Index("ix_tab_stock_balance_product", "product_id"),
         Index("ix_tab_stock_balance_wh_qty", "warehouse_id", "qty"),
+        Index("ix_tab_stock_balance_lot_cover", "lot_id", "warehouse_id", "owner_type", "company_id", "qty"),   # màn Lô hàng
     )
 
     company_id: Mapped[int] = _fk("tab_company.id")

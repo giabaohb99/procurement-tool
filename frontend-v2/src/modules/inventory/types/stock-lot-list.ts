@@ -80,6 +80,8 @@ export interface LotBalance {
   company: IdName
   qty: number
   serial_count: number
+  /** `false`: ngăn Chờ hủy hoặc Giữ hộ, không cộng vào `qty_total` (plan mục 9 điểm 2). Máy chủ cũ không trả. */
+  counted?: boolean
 }
 
 /** `GET /api/stock/lots/{id}/detail`: các ô của `GET /lots/{id}` cộng tồn theo nơi. */

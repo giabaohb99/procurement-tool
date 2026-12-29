@@ -508,6 +508,16 @@ function buildItemColumns(canSeeValue: boolean, canSeeIncoming: boolean): DataTa
       cell: (r) => <QtyCell value={r.total_qty} className={TOTAL_CELL_CLASS} />,
     },
     {
+      //  Lọc *Nhập gần nhất* thì phải thấy ngày để kiểm (A1, plan 261229 bản 0.3 mục 5.3). Trống ghi gạch: span thật vì bảng
+      //  nuốt chuỗi gạch trơn.
+      key: 'last_in_date',
+      header: 'Nhập gần nhất',
+      width: 120,
+      sortable: true,
+      sortDescFirst: true,
+      cell: (r) => (r.last_in_date ? formatDate(r.last_in_date) : <span className="text-muted-foreground">—</span>),
+    },
+    {
       key: 'scrap_qty',
       header: 'Chờ hủy (không tính)',
       headerContent: <TwoLineHeader label="Chờ hủy" note="không tính" />,
@@ -610,6 +620,36 @@ function buildSubColumns(canSeeValue: boolean): DataTableColumn<LookupSubRow>[] 
         <QtyCell value={r.qty} className={isOff(r) ? OFF_CELL_CLASS : TOTAL_CELL_CLASS} />
       ),
     },
+    {
+      //  Ngay sau cột tồn, xếp được theo ngày vào (A1, plan 261229 bản 0.3 mục 5.3); trống ghi gạch.
+      key: 'last_in_date',
+      header: 'Lần nhập gần nhất',
+      width: 200,
+      sortable: true,
+      sortDescFirst: true,
+      cell: (r) => {
+        if (!r.last_in_date && !r.last_in_doc_code) return <span className="text-muted-foreground">—</span>
+        //  Đủ năm: lọc theo khoảng ngày có thể qua năm, ghi ngày tháng trơn dễ đọc nhầm.
+        const date = r.last_in_date ? formatDate(r.last_in_date) : ''
+        return (
+          <span>
+            {date}
+            {date && r.last_in_doc_code ? ' · ' : ''}
+            {r.last_in_doc_code &&
+              (r.last_in_doc_id ? (
+                <Link
+                  to={appRoutes.inventory.stockDocDetail(r.last_in_doc_id)}
+                  className="text-primary hover:underline"
+                >
+                  {r.last_in_doc_code}
+                </Link>
+              ) : (
+                r.last_in_doc_code
+              ))}
+          </span>
+        )
+      },
+    },
   ]
   if (canSeeValue) {
     cols.push(
@@ -633,31 +673,5 @@ function buildSubColumns(canSeeValue: boolean): DataTableColumn<LookupSubRow>[] 
       },
     )
   }
-  cols.push({
-    key: 'last_in',
-    header: 'Lần nhập gần nhất',
-    width: 170,
-    cell: (r) => {
-      if (!r.last_in_date && !r.last_in_doc_code) return null
-      const date = r.last_in_date ? formatDate(r.last_in_date).slice(0, 5) : ''
-      return (
-        <span>
-          {date}
-          {date && r.last_in_doc_code ? ' · ' : ''}
-          {r.last_in_doc_code &&
-            (r.last_in_doc_id ? (
-              <Link
-                to={appRoutes.inventory.stockDocDetail(r.last_in_doc_id)}
-                className="text-primary hover:underline"
-              >
-                {r.last_in_doc_code}
-              </Link>
-            ) : (
-              r.last_in_doc_code
-            ))}
-        </span>
-      )
-    },
-  })
   return centerHeaders(cols)
 }

@@ -255,7 +255,7 @@ hàng không lô*; dòng đếm lô lạ điền sẵn giá bình quân (08 mụ
 
 Rà commit c0d11d925 của Agent 5: ô Lô sửa được trên dòng phiếu (hộp chọn lô, tạo lô, nút *Không lô*), hộp chi tiết lô mở từ KB05,
 cột hạn dùng ở màn tồn theo kho, `GET /api/stock/lots/{id}`, `exp_date` ở `stock_matrix`. Bài dựng lỗi ở
-`frontend-v2/src/modules/inventory/components/stock-lot-picker.review.test.tsx`.
+`frontend-v2/src/modules/inventory/components/stock-lot-picker.review.test.tsx` (tệp này gỡ ngày 29/12/2026: lô không còn tạo lúc gõ, bài thay thế là `stock-lot-input.test.tsx`).
 
 **Kết luận:** một chỗ lệch thiết kế có hậu quả dữ liệu (D1), Agent 5 đã sửa ở d30071892, Agent 4 kiểm lại ĐẠT. Phần còn lại khớp.
 

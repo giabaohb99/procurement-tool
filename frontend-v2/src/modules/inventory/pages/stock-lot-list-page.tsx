@@ -282,7 +282,10 @@ export function StockLotListPage() {
           </Button>
         }
       />
-      <StockKpiTiles tiles={tiles} loading={isLoading && !data} />
+      {/*  Cách thẻ bảng bên dưới: khung `fill` là cột dẻo không có khoảng cách (Agent 6 thấy ở 1440 x 900). */}
+      <div className="mb-3">
+        <StockKpiTiles tiles={tiles} loading={isLoading && !data} />
+      </div>
       <Card className="flex min-h-0 flex-1 flex-col p-4 max-md:p-3">
         <DataTable
           fillHeight

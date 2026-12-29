@@ -3,16 +3,20 @@ import { useMemo, useState } from 'react'
 
 import { extractErrorMessage } from '@/core/api'
 import { usePermission } from '@/core/authorization/use-permission'
-import { DataTable } from '@/shared/data-table'
+import { COMPACT_PAGE_SIZE, COMPACT_PAGINATION, DataTable } from '@/shared/data-table'
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
+import { useSetUrlParams, useUrlParamState } from '@/shared/hooks/use-url-param-state'
+import { useUrlSort } from '@/shared/hooks/use-url-sort'
 import { Card } from '@/shared/ui/card'
+import { DateRangePicker } from '@/shared/ui/date-range-picker'
 import { SearchField } from '@/shared/ui/search-field'
 import { useStockSerials } from '../hooks/use-stock-serials'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { useStockDoc } from '../hooks/use-stock-docs'
 import type { SerialRanges } from '../types/stock-matrix'
 import type { StockSerialListParams, StockSerialRow } from '../types/stock-serial'
+import { toServerSort } from '../utils/lot-list'
 import { SERIAL_STATUS_ALL, serialColumns } from './serial-columns'
 import { SerialHistoryDialog } from './serial-history-dialog'
 import { SerialStatusSelect } from './serial-status-select'
@@ -63,7 +67,9 @@ export function SerialChip({ serial, onClear }: { serial: string; onClear: () =>
   )
 }
 
-const PAGE_SIZE = 20
+/** Số dòng hỏi một lần khi tìm đúng một seri để ghim lên đầu. */
+const PIN_LOOKUP_SIZE = 20
+const SERIAL_SORT_KEYS: ReadonlySet<string> = new Set(['serial_no', 'lot_no', 'last_date'])
 const sameSerial = (a: string, b: string) => a.trim().toLocaleLowerCase('vi') === b.trim().toLocaleLowerCase('vi')
 
 interface StockItemSerialsCardProps {
@@ -87,11 +93,20 @@ export function StockItemSerialsCard({ productId, siteId, companyId, brandId, se
   const [keyword, setKeyword] = useState('')
   const q = useDebouncedValue(keyword, 350).trim()
   const [status, setStatus] = useState(SERIAL_STATUS_ALL)
-  const [pageSize, setPageSize] = useState(PAGE_SIZE)
+  const [pageSize, setPageSize] = useState<number>(COMPACT_PAGE_SIZE)
   //  R5: đang xem một kho thì chỉ còn seri Trong kho.
   const inStockOnly = Boolean(siteId)
   const statusParam = inStockOnly ? 1 : status === SERIAL_STATUS_ALL ? undefined : Number(status)
-  const [page, setPage] = usePageResetOnFilterChange([productId, siteId, companyId, brandId, q, statusParam, pageSize])
+  //  Khoảng ngày của lần đi gần nhất, nằm trên đường dẫn; tên riêng để không lẫn với kỳ của trang (`date_from`).
+  const [dateFrom] = useUrlParamState('serial_from', '')
+  const [dateTo] = useUrlParamState('serial_to', '')
+  const setUrlParams = useSetUrlParams()
+  const setPeriod = (from: string, to: string) => setUrlParams({ serial_from: from || null, serial_to: to || null })
+  const tableSort = useUrlSort('serials.')
+  const sort = toServerSort(tableSort.sortBy, tableSort.sortDir, SERIAL_SORT_KEYS)
+  const [page, setPage] = usePageResetOnFilterChange([
+    productId, siteId, companyId, brandId, q, statusParam, dateFrom, dateTo, sort, pageSize,
+  ])
   const params = useMemo<StockSerialListParams>(
     () => ({
       product_id: productId,
@@ -100,15 +115,18 @@ export function StockItemSerialsCard({ productId, siteId, companyId, brandId, se
       ...(brandId !== undefined ? { brand_id: brandId } : {}),
       ...(q ? { q } : {}),
       ...(statusParam !== undefined ? { status: statusParam } : {}),
+      ...(dateFrom ? { date_from: dateFrom } : {}),
+      ...(dateTo ? { date_to: dateTo } : {}),
+      ...(sort ? { sort } : {}),
       page,
       page_size: pageSize,
     }),
-    [productId, siteId, companyId, brandId, q, statusParam, page, pageSize],
+    [productId, siteId, companyId, brandId, q, statusParam, dateFrom, dateTo, sort, page, pageSize],
   )
   const { data, isLoading, isError, error } = useStockSerials(params)
   //  Seri đang xem: không lọc kho (seri đã ra vẫn lên đầu), giữ thương hiệu đầu trang.
   const pinQuery = useStockSerials(
-    { q: serial, product_id: productId, ...(brandId !== undefined ? { brand_id: brandId } : {}), page_size: PAGE_SIZE },
+    { q: serial, product_id: productId, ...(brandId !== undefined ? { brand_id: brandId } : {}), page_size: PIN_LOOKUP_SIZE },
     Boolean(serial),
   )
   const pinned = serial ? ((pinQuery.data?.items ?? []).find((r) => sameSerial(r.serial_no, serial)) ?? null) : null
@@ -119,7 +137,7 @@ export function StockItemSerialsCard({ productId, siteId, companyId, brandId, se
   }, [data, pinned, page])
   const [opened, setOpened] = useState<StockSerialRow | null>(null)
   const columns = useMemo(() => serialColumns({ linkDoc: can('stock_doc', 'read') }), [can])
-  const filtering = Boolean(q) || (!inStockOnly && status !== SERIAL_STATUS_ALL)
+  const filtering = Boolean(q || dateFrom || dateTo) || (!inStockOnly && status !== SERIAL_STATUS_ALL)
 
   return (
     <Card className="mt-3 flex flex-col gap-2 p-4" data-testid="item-serials">
@@ -139,8 +157,13 @@ export function StockItemSerialsCard({ productId, siteId, companyId, brandId, se
         onResetFilters={() => {
           setKeyword('')
           setStatus(SERIAL_STATUS_ALL)
+          setPeriod('', '')
         }}
+        sortBy={sort ? tableSort.sortBy : ''}
+        sortDir={tableSort.sortDir}
+        onSortChange={tableSort.handleSortChange}
         pagination={{
+          ...COMPACT_PAGINATION,
           page,
           pageSize,
           total: data?.total ?? 0,
@@ -160,6 +183,7 @@ export function StockItemSerialsCard({ productId, siteId, companyId, brandId, se
               className="md:max-w-xs md:min-w-56"
             />
             <SerialStatusSelect value={status} onChange={setStatus} inStockOnly={inStockOnly} className="w-full md:w-60" />
+            <DateRangePicker from={dateFrom} to={dateTo} onChange={setPeriod} placeholder="Lần đi gần nhất..." />
           </>
         }
       />
