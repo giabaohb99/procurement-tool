@@ -194,6 +194,7 @@ def _counted_world(env):
     env.db.commit()
     held_sub = sub.id
     receipt(env, 6, cost=10, warehouse_id=held_sub, line={"owner_type": 2, "owner_id": env.supplier.id})
+    return doc
 
 
 def test_ton_sau_dong_moi_nhat_bang_o_ton_khong_gom_cho_huy_giu_ho(env, client_as):
@@ -219,3 +220,31 @@ def test_ton_sau_dong_moi_nhat_bang_o_ton_khong_gom_cho_huy_giu_ho(env, client_a
         "Dùng được sang Chờ hủy là một lần xuất khỏi tồn"
     assert D(str(in_leg["balance_qty"])) == D(str(out_leg["balance_qty"])), "dòng chỉ chạm Chờ hủy: Tồn sau không đổi"
     assert rows[-1]["counted"] is False and D(str(rows[-1]["balance_qty"])) == D(42), "nhập giữ hộ: liệt kê, Tồn sau không đổi"
+
+
+def _money_matches(client, code, **params):
+    """Khối Tiền trong kỳ (đến hôm nay) khớp ô giá trị tồn và giá trị Tồn sau của dòng mới nhất (L-4, A1 chốt 29/12)."""
+    detail = _old(client, code, with_orders=0, date_from=days_ago(10).isoformat(), **params)
+    period, kpi = detail["period"], detail["kpi"]
+    newest = _moves(client, code, page_size=1, **params)["items"][0]
+    closing = D(str(period["closing_value"]))
+    assert closing == D(str(kpi["value"])) == D(str(newest["balance_value"])), params
+    assert closing == D(str(period["opening_value"])) + D(str(period["in_value"])) - D(str(period["out_value"])) + \
+        D(str(period["adjust_value"]))
+    return period
+
+
+def test_tien_trong_ky_khop_gia_tri_ton_khi_co_cho_huy_giu_ho(env, client_as):
+    move = _counted_world(env)
+    client = client_as(env.viewer)
+    for params in ({}, {"site_id": env.tm.id}, {"site_id": env.nm.id}):
+        _money_matches(client, env.chai.code, **params)
+    tm = _money_matches(client, env.chai.code, site_id=env.tm.id)
+    assert (D(str(tm["in_value"])), D(str(tm["out_value"])), D(str(tm["scrap_value"]))) == (D(500), D(80), D(80)), \
+        "chuyển 8 sang Chờ hủy là Xuất ra; nhập giữ hộ không vào Nhập vào; Hàng Hủy đọc riêng"
+    total = _money_matches(client, env.chai.code)
+    assert D(str(total["out_value"])) == D(80), "Kho tổng: đưa sang Chờ hủy cũng làm đổi giá trị"
+    assert cancel(env, move).posted
+    for params in ({}, {"site_id": env.tm.id}):
+        after = _money_matches(client, env.chai.code, **params)
+        assert D(str(after["out_value"])) == 0 and D(str(after["scrap_value"])) == 0, ("hủy phiếu chuyển: trừ ngược", params)

@@ -138,13 +138,20 @@ def _period_and_moves(viewer: Viewer, product: Product, tree, warehouse_ids: lis
     company_id = param_int(params, "company_id")
     brand_id = param_int(params, "brand_id")
     base = _ledger_query(viewer, product, warehouse_ids, company_id, brand_id)
-    opening_qty, opening_value = base.filter(StockLedger.doc_date < date_from).with_entities(
+    #  L-4 (A1 chốt 29/12): cả trang chi tiết mã một cách tính: ô tồn, biểu đồ, *Tồn sau* và khối *Tiền trong kỳ* chỉ cộng các
+    #  ngăn tính vào tồn (`counted_rows`: không Chờ hủy, Giữ hộ), đúng câu trên thẻ (*Hàng Hủy không tính vào giá trị*, *đưa sang
+    #  Hủy mới làm đổi*). Phiếu nội bộ chỉ xét các dòng được tính, nên chuyển Dùng được sang Chờ hủy là *Xuất ra*. `scrap_value`
+    #  đọc riêng ngăn Chờ hủy, `expense_value` không đổi. Báo cáo KB02 giữ cách tính riêng từng ô hàng.
+    counted_ids = counted_warehouse_ids(tree)
+    counted = counted_cond(StockLedger, counted_ids)
+    opening_qty, opening_value = base.filter(StockLedger.doc_date < date_from, counted).with_entities(
         func.coalesce(func.sum(StockLedger.qty), 0), func.coalesce(func.sum(StockLedger.amount), 0)).one()
     opening_qty, opening_value = Decimal(str(opening_qty)), Decimal(str(opening_value))
     rows = (base.filter(StockLedger.doc_date >= date_from, StockLedger.doc_date <= date_to)
             .order_by(StockLedger.doc_date, StockLedger.posted_at, StockLedger.id).all())
+    own = {r.id: is_counted(r.warehouse_id, r.owner_type, counted_ids) for r in rows}
     scope_ids = set(warehouse_ids) if warehouse_ids is not None else None
-    internal = internal_doc_ids(rows)
+    internal = internal_doc_ids([r for r in rows if own[r.id]])
     companies = {r.company_id for r in rows} | {c for (c,) in base.with_entities(StockLedger.company_id).distinct()}
     money = viewer.sees_money(companies)
     scrap_ids = [w.id for w in tree.by_id.values() if int(w.sub_kind or 0) == int(SubWarehouseKind.SCRAP)
@@ -155,7 +162,7 @@ def _period_and_moves(viewer: Viewer, product: Product, tree, warehouse_ids: lis
     #  kỳ trước mà hủy trong kỳ này thì cột đó âm.
     in_value = out_value = adjust_value = ZERO
     for r in rows:
-        if r.doc_id in internal:
+        if r.doc_id in internal or not own[r.id]:
             continue
         qty, amount = Decimal(str(r.qty or 0)), Decimal(str(r.amount or 0))
         if not qty:
@@ -177,13 +184,7 @@ def _period_and_moves(viewer: Viewer, product: Product, tree, warehouse_ids: lis
     if not with_moves:     # màn Lô hàng đợt 1 đọc bảng phiếu ở `GET items/{code}/moves`
         return period, None, None, {"qty": None, "value": None}
 
-    #  L-4 (A1 chốt 29/12): *Tồn sau* chỉ cộng các ngăn tính vào tồn (không Chờ hủy, Giữ hộ), như ô tồn và biểu đồ; dòng chỉ
-    #  chạm hai ngăn đó vẫn liệt kê với `counted` false. Khối *Tiền trong kỳ* (`period`) giữ cách tính cũ, như báo cáo KB02.
-    counted_ids = counted_warehouse_ids(tree)
-    opening_qty, opening_value = (Decimal(str(v)) for v in base.filter(
-        StockLedger.doc_date < date_from, counted_cond(StockLedger, counted_ids)).with_entities(
-        func.coalesce(func.sum(StockLedger.qty), 0), func.coalesce(func.sum(StockLedger.amount), 0)).one())
-
+    #  *Tồn sau* cùng luật (L-4): dòng chỉ chạm Chờ hủy, Giữ hộ vẫn liệt kê với `counted` false, tồn không đổi.
     #  R7 (plan 261223 bản 0.4): lọc `serial` ở bảng phiếu là lịch sử vào ra của một cái, bỏ giới hạn kỳ. Cột *Tồn sau* tính trên
     #  mọi dòng sổ của mã (đúng phạm vi, bộ lọc) rồi mới giữ các dòng có seri đó, nên số tồn vẫn đúng; không có dòng tồn đầu kỳ.
     keep_lines = None
@@ -191,9 +192,9 @@ def _period_and_moves(viewer: Viewer, product: Product, tree, warehouse_ids: lis
         keep_lines = item_serials.serial_line_ids(db, product.id, str(params["serial"]))
         rows = base.order_by(StockLedger.doc_date, StockLedger.posted_at, StockLedger.id).all() if keep_lines else []
         opening_qty = opening_value = ZERO
+        own = {r.id: is_counted(r.warehouse_id, r.owner_type, counted_ids) for r in rows}
+        internal = internal_doc_ids([r for r in rows if own[r.id]])
 
-    own = {r.id: is_counted(r.warehouse_id, r.owner_type, counted_ids) for r in rows}
-    internal = internal_doc_ids([r for r in rows if own[r.id]])     # chuyển Dùng được sang Chờ hủy là một lần xuất
     describe = doc_describer(db, rows)
     moves, balance_qty, balance_value = [], opening_qty, opening_value
     for r in rows:
