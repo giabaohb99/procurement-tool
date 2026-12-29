@@ -19,9 +19,25 @@ import { Textarea } from '@/shared/ui/textarea'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatQuantity, formatUnitPrice } from '@/shared/utils/format-money'
-import { LABEL_APPROVAL_OPTIONS, PACKAGING_SURVEY_OPTIONS, REQUEST_TEXT_FIELDS } from '../config/request-line-fields'
+import {
+  LABEL_APPROVAL_OPTIONS,
+  PACKAGING_SURVEY_OPTIONS,
+  REQUEST_KIND_OPTIONS,
+  REQUEST_TEXT_FIELDS,
+  requestKindLabel,
+} from '../config/request-line-fields'
 import type { ProductionRequestLine } from '../types/production-request'
-import { leadDays, requestLineQty, type RequestLineDraft } from '../utils/request-line-draft'
+import {
+  cartonRemainderText,
+  leadDays,
+  setBottleQty,
+  setCartonQty,
+  setPackSize,
+  type RequestLineDraft,
+} from '../utils/request-line-draft'
+
+/** Hai ô theo dõi của dòng mà chỉ bên Sản xuất đổi (plan điều 59). */
+export type RequestLineCheckField = 'label_approval' | 'packaging_survey'
 
 interface RequestLineDialogProps {
   /** `null` là hộp đang đóng. */
@@ -36,6 +52,13 @@ interface RequestLineDialogProps {
     ProductionRequestLine,
     'qty_ordered' | 'qty_produced' | 'qty_received' | 'qty_remaining' | 'qty_skipped'
   >
+  /**
+   * Chỉ ở trang chi tiết, khi máy chủ cho (`can_set_checks`): hai ô duyệt nhãn, khảo sát VTBB thành ô chọn, đổi là lưu
+   * ngay. Không truyền thì hai ô chỉ hiện chữ (trang tạo, sửa và người không được đổi).
+   */
+  onSetCheck?: (field: RequestLineCheckField, value: number) => void
+  /** Đang lưu một ô theo dõi: khóa hai ô chọn tới khi xong. */
+  checkSaving?: boolean
 }
 
 /** Popup dòng của Yêu cầu sản xuất (M4): đủ mọi ô của dòng. Chỉ xem ở trang chi tiết, gõ được ở trang tạo và sửa. */
@@ -46,6 +69,8 @@ export function RequestLineDialog({
   onClose,
   onApply,
   progress,
+  onSetCheck,
+  checkSaving = false,
 }: RequestLineDialogProps) {
   const [draft, setDraft] = useState(line)
   //  Giữ dòng cuối cùng trong lúc hộp chạy hiệu ứng đóng, kẻo thân hộp trống một nhịp.
@@ -54,7 +79,8 @@ export function RequestLineDialog({
   if (!draft) return null
 
   const editable = Boolean(onApply)
-  const qty = requestLineQty(draft)
+  const qty = draft.qty
+  const remainder = cartonRemainderText(draft)
   const unit = draft.unit_name.toLowerCase()
   const days = leadDays(requestDate, draft.need_date)
   const patch = (values: Partial<RequestLineDraft>) => setDraft({ ...draft, ...values })
@@ -113,8 +139,11 @@ export function RequestLineDialog({
                   id="request-line-pack-size"
                   value={draft.pack_size}
                   decimals={false}
-                  onChange={(value) => patch({ pack_size: value })}
+                  onChange={(value) => setDraft(setPackSize(draft, value))}
                 />
+                {draft.pack_size <= 0 && (
+                  <p className="text-xs text-amber-700 dark:text-amber-400">Chưa có quy cách</p>
+                )}
               </div>
             ) : (
               <LockedField label="Quy cách thùng">
@@ -122,29 +151,72 @@ export function RequestLineDialog({
               </LockedField>
             )}
             <LockedField label="Số ngày sản xuất">{days === null ? '' : `${days} ngày`}</LockedField>
-            <LockedField label="SL thành phẩm (thùng)">{formatQuantity(draft.qty_carton)}</LockedField>
-            <LockedField label="SL thành phẩm (chai, gói)">{formatQuantity(qty)}</LockedField>
+            {editable ? (
+              <>
+                <div className="space-y-1.5">
+                  <Label htmlFor="request-line-qty-carton">SL thành phẩm (thùng)</Label>
+                  <NumberInput
+                    id="request-line-qty-carton"
+                    value={draft.qty_carton}
+                    maxDecimals={3}
+                    onChange={(value) => setDraft(setCartonQty(draft, value))}
+                  />
+                  {remainder && <p className="text-xs text-muted-foreground">{remainder}</p>}
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="request-line-qty">SL thành phẩm (chai, gói)</Label>
+                  <NumberInput
+                    id="request-line-qty"
+                    value={draft.qty}
+                    maxDecimals={3}
+                    onChange={(value) => setDraft(setBottleQty(draft, value))}
+                  />
+                </div>
+              </>
+            ) : (
+              <>
+                <LockedField label="SL thành phẩm (thùng)">
+                  {formatQuantity(draft.qty_carton)}
+                  {remainder && <span className="ml-2 text-xs text-muted-foreground">{remainder}</span>}
+                </LockedField>
+                <LockedField label="SL thành phẩm (chai, gói)">{formatQuantity(qty)}</LockedField>
+              </>
+            )}
             <LockedField label="Ngày yêu cầu sẵn kho NCC">
               {draft.need_date ? formatDate(draft.need_date) : <span className="font-medium text-destructive">Chưa nhập</span>}
             </LockedField>
             <LockedField label="NCC đề xuất, mong muốn">{draft.wish_processor_name}</LockedField>
 
-            {REQUEST_TEXT_FIELDS.slice(0, 2).map(renderTextField)}
+            {editable ? (
+              <ChoiceField
+                id="request-line-kind"
+                label="Loại yêu cầu"
+                options={REQUEST_KIND_OPTIONS}
+                value={draft.request_kind}
+                onChange={(value) => patch({ request_kind: value })}
+              />
+            ) : (
+              <LockedField label="Loại yêu cầu">{requestKindLabel(draft.request_kind)}</LockedField>
+            )}
+            {REQUEST_TEXT_FIELDS.slice(0, 1).map(renderTextField)}
+            {/*  Duyệt nhãn, khảo sát VTBB: Kinh doanh chỉ xem; bên Sản xuất đổi ở trang chi tiết, lưu ngay (plan điều 59). */}
             <ChoiceField
               id="request-line-label-approval"
               label="Trạng thái NCC duyệt nhãn"
-              options={LABEL_APPROVAL_OPTIONS}
+              options={toOptions(LABEL_APPROVAL_OPTIONS)}
               value={draft.label_approval}
-              onChange={editable ? (value) => patch({ label_approval: value }) : undefined}
+              disabled={checkSaving}
+              onChange={onSetCheck && ((value) => onSetCheck('label_approval', value))}
             />
             <ChoiceField
               id="request-line-packaging-survey"
               label="Khảo sát VTBB"
-              options={PACKAGING_SURVEY_OPTIONS}
+              options={toOptions(PACKAGING_SURVEY_OPTIONS)}
               value={draft.packaging_survey}
-              onChange={editable ? (value) => patch({ packaging_survey: value }) : undefined}
+              disabled={checkSaving}
+              onChange={onSetCheck && ((value) => onSetCheck('packaging_survey', value))}
             />
-            {REQUEST_TEXT_FIELDS.slice(2).map(renderTextField)}
+            {REQUEST_TEXT_FIELDS.slice(1).map(renderTextField)}
             {editable ? (
               <div className="space-y-1.5">
                 <Label htmlFor="request-line-price">{PRICE_LABEL}</Label>
@@ -232,32 +304,41 @@ function LockedField({
   )
 }
 
-/** Ô chọn hai mức. Không có `onChange` thì hiện dạng khóa. */
+type ChoiceOption = { readonly value: number; readonly label: string }
+
+/** Mảng chữ theo mã số (vị trí trong mảng là mã) thành danh sách lựa chọn. */
+function toOptions(labels: readonly string[]): ChoiceOption[] {
+  return labels.map((label, value) => ({ value, label }))
+}
+
+/** Ô chọn, không có lựa chọn trống. Không có `onChange` thì chỉ hiện chữ. */
 function ChoiceField({
   id,
   label,
   options,
   value,
+  disabled,
   onChange,
 }: {
   id: string
   label: string
-  options: readonly string[]
+  options: readonly ChoiceOption[]
   value: number
+  disabled?: boolean
   onChange?: (value: number) => void
 }) {
-  if (!onChange) return <LockedField label={label}>{options[value] ?? ''}</LockedField>
+  if (!onChange) return <LockedField label={label}>{options.find((option) => option.value === value)?.label ?? ''}</LockedField>
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id}>{label}</Label>
-      <Select value={String(value)} onValueChange={(next) => onChange(Number(next))}>
+      <Select value={String(value)} disabled={disabled} onValueChange={(next) => onChange(Number(next))}>
         <SelectTrigger id={id} className="w-full">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {options.map((option, index) => (
-            <SelectItem key={option} value={String(index)}>
-              {option}
+          {options.map((option) => (
+            <SelectItem key={option.value} value={String(option.value)}>
+              {option.label}
             </SelectItem>
           ))}
         </SelectContent>

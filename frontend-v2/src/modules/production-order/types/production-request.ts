@@ -45,7 +45,8 @@ export interface ProductionRequestListParams extends ListParams {
 
 /** Các ô chỉ có trong popup dòng, Kinh doanh gõ. */
 export interface RequestLineExtras {
-  request_kind: string
+  /** 1 Mới, 2 Xử lý (plan điều 59). Máy chủ cũ còn trả chữ thì đọc qua `parseRequestKind`. */
+  request_kind: number
   bdm_btp_code: string
   /** 0 Chưa duyệt, 1 Đã duyệt. */
   label_approval: number
@@ -58,9 +59,23 @@ export interface RequestLineExtras {
   note: string
 }
 
+/** Thân `PATCH .../lines/{line_id}/checks` (hợp đồng 5.8): gửi một hoặc cả hai ô, mỗi ô 0 hoặc 1. */
+export interface RequestLineChecks {
+  label_approval?: number
+  packaging_survey?: number
+}
+
+export interface RequestLineChecksInput {
+  id: number
+  lineId: number
+  checks: RequestLineChecks
+}
+
 export interface ProductionRequestLine extends RequestLineExtras {
   id: number
   line_no: number
+  /** Chữ của `request_kind`; máy chủ cũ chưa trả. */
+  request_kind_label?: string
   product_id: number
   product_code: string
   product_name: string
@@ -96,6 +111,11 @@ export interface ProductionRequestActions {
   can_create_order: boolean
   /** Nhân bản thành yêu cầu nháp mới (plan điều 58); máy chủ cũ chưa trả thì không hiện nút. */
   can_copy?: boolean
+  /**
+   * Đổi duyệt nhãn, khảo sát VTBB ở chi tiết dòng (plan điều 59): bên Sản xuất, Vật tư bao bì, khi yêu cầu ở 20, 30, 40,
+   * 60. Một cờ cho cả yêu cầu; máy chủ cũ chưa trả thì chỉ hiện chữ.
+   */
+  can_set_checks?: boolean
 }
 
 export interface ProductionRequestDetail {
@@ -176,6 +196,8 @@ export interface ProductionRequestLineInput extends RequestLineExtras {
   id: number | null
   product_id: number
   qty_carton: string
+  /** Số chai, gói người dùng gõ hoặc màn tính ra; máy chủ lưu đúng số này, không nhân ngược từ số thùng (plan điều 59). */
+  qty: string
   pack_size: number
   /** Lưu nháp được để trống (plan điều 31); gửi duyệt thì máy chủ đòi. */
   need_date: string | null
