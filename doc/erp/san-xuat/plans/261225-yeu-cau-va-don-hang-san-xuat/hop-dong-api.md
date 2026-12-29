@@ -2,6 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
+| 0.6 | 29/12/2026 | Agent 3 | Plan điều 64: thẻ Công nợ nơi gia công trả thêm ba phần không chồng nhau `split`, mỗi khoản có số hóa đơn, yêu cầu thanh toán của khoản, người lập phiếu, ba phần của khoản; `unpriced_lines`, `has_content` (mục 8.1). Plan điều 66: định nghĩa ô bảy khối có nhóm hiển thị, nhãn ngắn, hàng và cột của bảng cấu thành; khung trả `groups[]` (mục 6.9) | bao-CR-810 |
 | 0.5 | 29/12/2026 | Agent 3 | Plan điều 61 (bao-CR-810): L15 ô bảy khối có `lookup` và đường `meta/dept-lookup` (mục 6.9); L16 sửa ngày đủ sau khi khối đã duyệt `PATCH .../depts/{code}/ready-dates`, cờ `can_edit_dates` của khung (mục 6.9); L18 kho của lần nhập chỉ nhận kho của đơn, L20 nhắc ngày (mục 7.2); L22 đơn giá xét phạm vi công ty, chặn đơn đã đóng, đã hủy (mục 8.1) | bao-CR-810 |
 | 0.4 | 29/12/2026 | Agent 5 | Plan điều 59 (bao-CR-810): dòng yêu cầu nhận `qty` (số chai, gói là số gốc, máy chủ lưu đúng số gửi lên); `request_kind` thành số (1 *Mới*, 2 *Xử lý*) kèm `request_kind_label`; lập và sửa bỏ qua `label_approval`, `packaging_survey`; gửi duyệt báo thiếu số lượng ở ô `lines[n].qty`; Excel xuất thêm cột *Loại yêu cầu*. Bản nháp đầu của 0.4 có đường `PATCH .../lines/{line_id}/checks` và cờ `can_set_checks` trên yêu cầu; plan 0.10 chuyển hai ô sang dòng đơn hàng nên đã bỏ, chưa từng lên máy chủ. Phần đồng bộ từ đơn (chữ duyệt nhãn, khảo sát, mã dự trù, ngày) chờ bản sau | bao-CR-810 |
 | 0.3 | 26/12/2026 | Agent 5 | Khớp mã đã lập trình (lát b, c, d phía Agent 5) và plan mục 15 điều 18 tới 42. Thêm đường: `production-requests/meta/companies`, `/meta/requesters`, `/meta/pack-sizes`; `production-orders/meta/companies`, `/meta/processors`, `/meta/owners`; khung ghi bộ phận; lần nhập kho có `restore`; Tiến độ sản xuất. Ghi rõ: lỗi thiếu lý do 400 theo ô `reason` (điều 37), công ty trong phạm vi (điều 34, 42), đóng thiếu trả phần thiếu về chờ (điều 41), hai ô ngày khi chưa gửi chỉ nhắc (điều 38), ngày theo giờ Việt Nam (điều 39), hàm đồng bộ lần nhập (7.2b). In (6.10, 7.5) do Agent 3 làm theo thiết kế mẫu in | |
@@ -414,6 +415,28 @@ Ví dụ một phần kết quả của khối Nguyên liệu:
 - `GET /api/production-orders/meta/dept-lookup?source=<lookup>&q=<chữ gõ>&product_id=<id>` trả tối đa 20 mục `[{"value", "label"}]`. Công ty: `value` là tên công ty, `label` là *mã · tên*. Nơi gia công: `value` là tên, `label` là *mã · tên*. Bảng định mức: `value` là mã bảng, `label` là *mã · mã hàng*; gửi `product_id` (mã hàng của dòng) thì chỉ lấy bảng của mã đó. Tìm theo mã hoặc tên chứa chữ gõ. `source` lạ trả 400. Quyền `production_order.read`. Ngưỡng 150 ms, 1 câu (`company_or_processor` 2 câu).
 - Lưu (`PUT`, `approve`) mà chữ của ô có `lookup` không khớp mục nào trong danh mục (so không phân biệt hoa thường, bỏ khoảng trắng đầu cuối) thì vẫn lưu và trả cảnh báo `not_in_list` (*Chưa có trong danh mục: Dòng 1, Mã bảng định mức (nội bộ): BDM-X*).
 
+**Nhóm hiển thị (plan điều 66, bản 0.6).** Mỗi phần tử `fields[]` có thêm `group_code`, `group_name`, `short_label` (nhãn ngắn trong nhóm; rỗng thì màn chỉ hiện tên nhóm), `grid_row`, `grid_col` (chỉ ô cấu thành có, còn lại chuỗi rỗng). `fields[]` đã xếp theo thứ tự hiện. Khung trả thêm `groups[]` đúng thứ tự hiện, màn vẽ theo đây, không viết cứng:
+
+| Trường của nhóm | Ý nghĩa |
+|---|---|
+| `code`, `name` | Mã nhóm, tên nhóm hiện bên trái |
+| `layout` | `fields`: các ô của nhóm (lọc `fields[]` theo `group_code`) xếp cạnh nhau, nhãn là `short_label`. `grid`: bảng, hàng là `rows`, cột là `cols`, ô ở giao `grid_row` và `grid_col`; giao không có ô thì để trống. `ready_dates`: hai cột cố định `ready_date_internal`, `ready_date_tax`, nhãn trong `items` |
+| `rows`, `cols` | Chỉ ở `grid`: mảng `{code, label}` |
+| `items` | Chỉ ở `ready_dates`: `[{"key": "ready_date_internal", "label": "Nội bộ"}, {"key": "ready_date_tax", "label": "Thuế"}]` |
+
+Cách chia (mẫu BG, CTM ở bản mẫu 2.1):
+
+| Khối | Nhóm theo thứ tự |
+|---|---|
+| Pháp lý | `LABEL` *Trên nhãn* (Ngày sản xuất in trên bao bì, Đơn vị sản xuất trên nhãn); `INVOICE` *Hóa đơn* (Đơn vị NCC bán hàng, Công ty nhận hóa đơn, Công ty cấu thành, Dòng hóa đơn); `CONCLUSION` *Kết luận* (Rủi ro phải chấp nhận, Ghi chú) |
+| Nguyên liệu | `READY_DATES` *Ngày đủ*; `BOM` *Mã định mức* (Nội bộ, Thuế); `SEMI` *Bán thành phẩm* (Ngày sản xuất, Công thức, Màu); `COMPOSITION` *Cấu thành*; `NOTE` *Ghi chú* |
+| Vật tư bao bì | `READY_DATES`; `BOM`; `PACKAGING` *Vật tư* (Chai, xô, can; Nắp; Nhãn, túi; NDT; Thùng); `COMPOSITION`; `NOTE` |
+| Sự cố | `INCIDENT` *Sự cố* (Sự cố có liên quan); `NOTE` |
+| QLDL | `POLICY` *Chính sách* (Mã số chính sách giá, Hóa đơn lấy từ NCC); `NOTE` |
+| Giá vốn, Quản lý sản xuất | `NOTE` |
+
+Bảng cấu thành: hàng `internal` *Nội bộ*, `tax` *Thuế*; cột `own` *Bên mình*, `customer` *Khách hàng*, `processor` *NCC*. Hàng Thuế không có ô Khách hàng. Ô do quản trị thêm sau mà chưa có nhóm thì vào nhóm `OTHER` *Khác* ở cuối. Khóa ô, kiểu ô và giá trị đã ghi không đổi.
+
 **Sửa ngày đủ sau khi khối đã duyệt (plan điều 61, L16, bản 0.5).** Khung trả thêm `can_edit_dates`: đúng khi khối có hai ngày đủ (`has_ready_dates`), phần đã khóa (`locked`), đơn chưa đóng, chưa hủy, và người xem là người được giao việc duyệt nhánh này trên phiên mới nhất (đã duyệt hay chưa đều được). Khi `can_edit` đúng thì sửa ngày bằng `PUT` như cũ.
 
 `PATCH /api/production-orders/{id}/depts/{dept_code}/ready-dates`
@@ -590,6 +613,24 @@ Ghi chú bản 0.3 cho lát d: phiếu kho sinh từ lần nhập (nguồn 8) ch
 | `GET /api/production-orders/{id}/payment-request-prefill` | `source_type` (`production`), `source_ref_id`, `company_id`, `supplier_code`, `supplier_name`, `payable_ids` (khoản còn nợ chưa nằm trong yêu cầu thanh toán nào đang chạy) để mở trang tạo Yêu cầu thanh toán của Tài chính điền sẵn |
 
 Quyền đọc thẻ: `production_price.read`. Người không có quyền này gọi gói chính vẫn được, nhưng không có `unit_price` ở bất kỳ đâu. Ngưỡng 200 ms, 4 câu.
+
+Thẻ bày lại (plan điều 64, bản 0.6). Không đổi cách tính tiền; các trường cũ giữ nguyên, trả thêm:
+
+| Trường | Ý nghĩa |
+|---|---|
+| `split` | `{"paid", "pending", "unrequested"}`: ba phần không chồng nhau, cộng lại đúng bằng `payable` (tổng phải trả gồm thuế). `paid` đã trả; `pending` đang đề nghị (nằm trong yêu cầu thanh toán còn sống chưa chi: nháp, chờ duyệt, đã duyệt); `unrequested` phần còn lại |
+| `entries[]` thêm | `invoice_no` (rỗng thì màn ghi *Chưa có số hóa đơn*); `creator_name` người lập lần nhập; `paid`, `pending`, `unrequested` ba phần của khoản (cộng lại bằng `total` của khoản); `payment_requests[]` các yêu cầu thanh toán chạm khoản: `id`, `code`, `status`, `status_label`, `amount` (phần của khoản này) |
+| `unpriced_lines[]` | Dòng đã nhập hàng (số đã sản xuất lớn hơn 0) mà chưa có đơn giá: `order_line_id`, `product_code`, `qty`, `unit_name`. Màn nhắc *SXDEMO03 đã nhập 200 chai nhưng chưa có đơn giá nên chưa tính nợ* |
+| `has_content` | `true` khi có khoản phải trả, hoặc có yêu cầu thanh toán, hoặc `unpriced_lines` không rỗng; `false` thì màn ẩn cả thẻ |
+
+Luật chia ba phần của một khoản:
+- `paid` = tiền đã trả của khoản, kẹp trong khoảng 0 tới `total`.
+- `pending` = phần của khoản trong các dòng yêu cầu thanh toán còn sống chưa chi, kẹp không quá `total` trừ `paid`. Một dòng yêu cầu gom nhiều khoản (cùng số đơn, số hóa đơn) thì số tiền của dòng chia lần lượt cho các khoản theo thứ tự id khoản, mỗi khoản tối đa bằng `total` của nó.
+- `unrequested` = `total` trừ hai phần trên.
+- Yêu cầu bị từ chối hoặc đã hủy không tính vào `pending` (vẫn hiện trong `payment_requests[]` của khoản với nhãn trạng thái). Yêu cầu đã chi tính qua `paid` của khoản. Phiếu trả trước (`prepay`) không tính vào `pending`; khi Tài chính cấn trừ vào khoản thì hiện ở `paid`.
+- Khoản giữ số (`kept`, điều 50) chia theo số đang ghi của khoản.
+
+Quyền như cũ: thiếu `production_price.read` thì 403, không trả gì.
 
 Sửa đơn giá (plan điều 61, L22, bản 0.5): `PATCH .../price` xét phạm vi công ty của khóa `production_price.write` trên đơn; đơn ngoài phạm vi đó trả 404 cùng câu với đơn không có. Đơn đã đóng hoặc đã hủy trả 409. Cờ `can_edit_price` ở gói chính chỉ đúng khi có quyền, đơn trong phạm vi đó và đơn chưa đóng, chưa hủy.
 

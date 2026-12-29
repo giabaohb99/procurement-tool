@@ -1,4 +1,5 @@
 import { Boxes, ClipboardList, Loader2, Lock, PenLine, Printer, Save, Send, Split, Undo2 } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -20,20 +21,21 @@ import { CopyDocumentButton } from '../components/copy-document-button'
 import { MockDataBanner } from '../components/mock-data-banner'
 import { ChangeStatusDialog, CloseShortDialog, SplitOrderDialog } from '../components/order-action-dialogs'
 import { OrderApprovalCard, OrderTrailingCards } from '../components/order-activity-cards'
+import { OrderDraftInfoCard } from '../components/order-draft-fields'
 import { OrderDraftLinesCard } from '../components/order-draft-lines-card'
+import { OrderAttention, OrderHeadBadge, OrderOriginText } from '../components/order-head'
 import { OrderInfoCard } from '../components/order-info-card'
 import { OrderLineDialog } from '../components/order-line-dialog'
 import { OrderPayablesCard } from '../components/order-payables-card'
 import { OrderPrintDialog } from '../components/order-print-dialog'
 import { OrderLinesTable } from '../components/order-lines-table'
-import { OrderStatusBadge, OrderWarningBadge } from '../components/order-status-badge'
 import { ProductionReceiptCard } from '../components/production-receipt-card'
 import { APPROVAL_STATE } from '../config/order-status'
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
 import { useOrderDraft } from '../hooks/use-order-draft'
 import { useOrderMutations, useOrderPrefill, useProductionOrder } from '../hooks/use-production-orders'
 import type { ProductionOrderDetail } from '../types/production-order'
-import { isNotFound } from '../utils/api-error'
+import { isNotFound, isStaleDocument } from '../utils/api-error'
 
 /**
  * M7. Chi tiết Đơn hàng sản xuất (thiết kế màn hình M7, hợp đồng API mục 6.4 tới 6.8). Lát c gồm đầu trang cùng
@@ -124,10 +126,27 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
     if (saved) draft.reset()
     return saved !== null
   }
+  const submitVersion = async (updatedAt: string | undefined) => {
+    try {
+      await submit.mutateAsync(updatedAt)
+    } catch (error) {
+      if (isStaleDocument(error)) draft.markStale()
+    }
+  }
   /** Gửi duyệt lưu trước rồi mới gửi; lưu hỏng thì dừng, không gửi bản cũ. */
   const submitOrder = async () => {
-    if (dirty && !(await saveOrder())) return
-    await submit.mutateAsync()
+    if (!dirty) return submitVersion(draft.version)
+    const saved = await draft.submitSave()
+    if (!saved) return
+    draft.reset()
+    await submitVersion(saved.updated_at)
+  }
+
+  const queryClient = useQueryClient()
+  /** Bỏ phần đang gõ, lấy bản mới của người vừa sửa. */
+  const reloadOrder = async () => {
+    await queryClient.invalidateQueries({ queryKey: queryKeys.productionOrder.detail(order.id) })
+    draft.reset()
   }
 
   const openDraftIndex = editable ? draft.values.lines.findIndex((line) => line.id !== null && line.id === openLineId) : -1
@@ -171,13 +190,8 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
           title={order.code}
           badges={
             <>
-              <OrderStatusBadge
-                status={order.status}
-                label={order.status_label}
-                isManual={order.status_mode === 2}
-                approval={order}
-              />
-              <OrderWarningBadge warning={order.warning} />
+              <OrderHeadBadge order={order} />
+              <OrderOriginText order={order} />
             </>
           }
           actions={[
@@ -254,6 +268,17 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
                 </span>
               ),
             },
+            actions.can_submit && {
+              key: 'submit',
+              primary: true,
+              node: (
+                <Button disabled={submit.isPending || draft.saving} onClick={() => void run(submitOrder)}>
+                  {submit.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+                  {order.approval_state === APPROVAL_STATE.NOT_SUBMITTED ? 'Gửi duyệt' : 'Gửi duyệt lại'}
+                </Button>
+              ),
+            },
+            //  Lưu đứng cuối, sát mép phải như Đơn mua hàng (A1 chốt L26).
             editable && {
               key: 'save',
               primary: true,
@@ -273,28 +298,40 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
                 </Button>
               ),
             },
-            actions.can_submit && {
-              key: 'submit',
-              primary: true,
-              node: (
-                <Button disabled={submit.isPending || draft.saving} onClick={() => void run(submitOrder)}>
-                  {submit.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-                  {order.approval_state === APPROVAL_STATE.NOT_SUBMITTED ? 'Gửi duyệt' : 'Gửi duyệt lại'}
-                </Button>
-              ),
-            },
           ]}
         />
 
         <MockDataBanner areas={['order']} />
+        {draft.stale && (
+          <div
+            role="alert"
+            className="mb-3 flex flex-wrap items-center gap-3 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm"
+          >
+            <span>
+              Phiếu vừa có người khác sửa nên chưa lưu được. Phần bạn đang gõ vẫn còn trên màn, chép lại chỗ cần giữ rồi
+              tải lại; tải lại sẽ lấy bản mới và bỏ phần đang gõ.
+            </span>
+            <Button type="button" size="sm" variant="outline" className="ml-auto" onClick={() => void reloadOrder()}>
+              Tải lại
+            </Button>
+          </div>
+        )}
         <div ref={attachForm} className="space-y-4">
-          <OrderInfoCard
+          <OrderAttention
             order={order}
-            draft={editable ? draft : undefined}
-            onStatusAuto={() => run(() => statusAuto.mutateAsync())}
-            onPatch={(value) => patch.mutateAsync(value)}
-            onPatchDates={(value) => patchDates.mutateAsync(value)}
+            processorName={editable ? draft.hintContext.processorName : order.processor_name}
+            isDraft={editable}
+            onStatusAuto={actions.can_change_status ? () => void run(() => statusAuto.mutateAsync()) : undefined}
           />
+          {editable ? (
+            <OrderDraftInfoCard draft={draft} ownerName={order.owner_name} canEditOwner={Boolean(actions.can_edit_owner)} />
+          ) : (
+            <OrderInfoCard
+              order={order}
+              onPatch={(value) => patch.mutateAsync(value)}
+              onPatchDates={(value) => patchDates.mutateAsync(value)}
+            />
+          )}
           {editable ? (
             <OrderDraftLinesCard draft={draft} onOpenLine={setOpenLineId} />
           ) : (
@@ -314,23 +351,26 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
             </FormCard>
           )}
           <OrderApprovalCard order={order} />
-          <ProductionReceiptCard
-            orderId={order.id}
-            onOpenLine={setOpenLineId}
-            actions={
-              canPrint && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => window.open(appRoutes.production.orderPickingListPrint(order.id), '_blank', 'noopener')}
-                >
-                  <ClipboardList className="size-4" />
-                  Danh sách nhận hàng
-                </Button>
-              )
-            }
-          />
+          {/*  Đơn nháp chưa thể có hàng nên ẩn thẻ; đơn bị trả lại mà đã ghi lần nhập thì vẫn phải thấy. */}
+          {(!editable || order.lines.some((line) => line.receipt_count > 0)) && (
+            <ProductionReceiptCard
+              orderId={order.id}
+              onOpenLine={setOpenLineId}
+              actions={
+                canPrint && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => window.open(appRoutes.production.orderPickingListPrint(order.id), '_blank', 'noopener')}
+                  >
+                    <ClipboardList className="size-4" />
+                    Danh sách nhận hàng
+                  </Button>
+                )
+              }
+            />
+          )}
           {/*  Plan điều 52 (A1 chốt): người chỉ có quyền lập yêu cầu thanh toán cũng thấy thẻ để bấm nút, nhưng không thấy đơn giá. */}
           {(canSeePrice || can('payment_request', 'create')) && (
             <OrderPayablesCard orderId={order.id} canSeePrice={canSeePrice} canEditPrice={Boolean(actions.can_edit_price)} />

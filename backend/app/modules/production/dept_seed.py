@@ -78,6 +78,19 @@ SYSTEM_FIELDS: dict[str, tuple[tuple, ...]] = {
 }
 
 
+#  Plan điều 61, L15: ô chữ có danh mục để chọn có gõ tìm (vẫn gõ tay được, giá trị vẫn là chữ). Theo `field_key` nên dữ liệu
+#  và ô đã có trên prod không phải sửa. Năm ô cấu thành giữ là chữ.
+FIELD_LOOKUPS: dict[str, str] = {
+    "label_maker": "company_or_processor",
+    "processor_seller": "processor",
+    "composition_company": "company",
+    "invoice_company": "company",
+    "bom_code_internal": "bom",
+    "bom_code_tax": "bom",
+}
+LOOKUP_SOURCES = frozenset(FIELD_LOOKUPS.values())
+
+
 def ensure_production_depts(db: Session) -> int:
     """Chèn bộ phận và ô còn thiếu. Trả số dòng đã chèn (bộ phận + ô). Không commit."""
     depts = {d.code: d for d in db.query(ProductionDept)}

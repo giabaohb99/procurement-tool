@@ -21,8 +21,8 @@ from . import dept_service, order_query, order_service, receipt_service
 from .common import FieldErrors, LockConflictRoute, employee_of_user, page_params, parse_int_list, sort_params
 from .model import ProductionOrder, ProductionOrderLine, ProductionRequest, ProductionRequestLine
 from .order_approval_bridge import ENTITY, order_for_approver
-from .schema import (DeptApproveIn, DeptSaveIn, OrderCloseIn, OrderDatesIn, OrderIn, OrderLineIn, OrderLinePatchIn,
-                     OrderPatchIn, OrderSplitIn, OrderStatusIn, PriceIn, ReasonIn, ReceiptBatchIn)
+from .schema import (DeptApproveIn, DeptReadyDatesIn, DeptSaveIn, OrderCloseIn, OrderDatesIn, OrderIn, OrderLineIn,
+                     OrderLinePatchIn, OrderPatchIn, OrderSplitIn, OrderStatusIn, PriceIn, ReasonIn, ReceiptBatchIn)
 
 #  Trần xuất một lần, cùng mức với Tiến độ sản xuất (hợp đồng 7.6, đo của Agent 3).
 EXPORT_LIMIT = 10_000
@@ -129,11 +129,21 @@ def _actions(db: Session, order: ProductionOrder, user, lines: list[ProductionOr
         #  Ngày đủ NVL và ngày dự kiến: chưa có ngày gửi thì máy nhắc, không chặn (điều 26).
         "can_edit_dates": can_write and not closed,
         "can_edit_texts": can_write,
-        "can_edit_price": user_has_permission(db, user, "production_price", "write"),
+        "can_edit_price": not closed and _price_writable(db, order, user),
         "can_upload": can_write,
         "can_create_order": user_has_permission(db, user, ENTITY, "create"),
         "can_copy": user_has_permission(db, user, ENTITY, "create"),   # plan điều 58
     }
+
+
+def _price_writable(db: Session, order: ProductionOrder, user) -> bool:
+    """Có `production_price.write` phủ công ty của đơn (plan điều 61, L22)."""
+    if not user_has_permission(db, user, "production_price", "write"):
+        return False
+    cond = scope_condition(ProductionOrder, "production_price", user, get_perm_profile(db, user), "write")
+    if cond is None:
+        return True
+    return db.query(ProductionOrder.id).filter(ProductionOrder.id == order.id, cond).first() is not None
 
 
 def _detail(db: Session, order: ProductionOrder, user, **extra) -> dict:
@@ -254,6 +264,13 @@ def meta_companies(db: Session = Depends(get_db), user=Depends(require(ENTITY, "
 @router.get("/meta/owners")
 def meta_owners(db: Session = Depends(get_db), user=Depends(require(ENTITY, "read"))):
     return success(order_query.meta_owners(db, _base(db, user)))
+
+
+@router.get("/meta/dept-lookup")
+def meta_dept_lookup(source: str = Query(...), q: str = Query("", max_length=100), product_id: int | None = None,
+                     db: Session = Depends(get_db), user=Depends(require(ENTITY, "read"))):
+    """Gợi ý cho ô chọn có gõ tìm của khung bộ phận (plan điều 61, L15; hợp đồng 6.9)."""
+    return success(dept_service.dept_lookup(db, source, q, product_id))
 
 
 @router.get("/prefill")
@@ -453,10 +470,38 @@ def _rows(data) -> list[dict]:
     return [r.model_dump() for r in data.rows]
 
 
+def _dept_readable(db: Session, oid: int, user, dept) -> ProductionOrder:
+    """Như `_readable`, thêm người được giao nhánh của bộ phận trên phiên mới nhất: khối đã duyệt thì việc của họ không còn
+    treo, mà họ vẫn phải mở khung để sửa ngày đủ (plan điều 61, L16)."""
+    try:
+        return _readable(db, oid, user)
+    except HTTPException:
+        order = dept_service.order_for_member(db, oid, user, dept.code)
+        if order is None:
+            raise
+        return order
+
+
 @router.get("/{oid}/depts/{code}")
 def get_dept_frame(oid: int, code: str, db: Session = Depends(get_db), user=Depends(require(ENTITY, "read"))):
-    order = _readable(db, oid, user)
-    return success(dept_service.frame(db, order, dept_service.dept_or_404(db, code), user))
+    dept = dept_service.dept_or_404(db, code)
+    order = _dept_readable(db, oid, user, dept)
+    return success(dept_service.frame(db, order, dept, user))
+
+
+@router.patch("/{oid}/depts/{code}/ready-dates")
+def save_dept_ready_dates(oid: int, code: str, data: DeptReadyDatesIn, db: Session = Depends(get_db),
+                          user=Depends(require(ENTITY, "read"))):
+    """Sửa hai ngày đủ sau khi khối đã duyệt, chỉ người được giao nhánh (plan điều 61, L16; hợp đồng 6.9)."""
+    dept = dept_service.dept_or_404(db, code)
+    order = _dept_readable(db, oid, user, dept)
+    rows = [r.model_dump(exclude_unset=True) for r in data.rows]
+    try:
+        changed = dept_service.save_ready_dates(db, order, dept, rows, user)
+    except FieldErrors as exc:
+        db.rollback()
+        return exc.response()
+    return success({"changed": changed}, "Đã lưu ngày đủ")
 
 
 @router.put("/{oid}/depts/{code}")
@@ -604,5 +649,9 @@ def set_line_price(oid: int, line_id: int, data: PriceIn, db: Session = Depends(
     from . import payable_service
 
     order = _readable(db, oid, user)
+    #  Plan điều 61, L22: khóa đơn giá xét phạm vi công ty của chính nó; đơn đã đóng, đã hủy thì không sửa.
+    if get_scoped(db, ProductionOrder, "production_price", order.id, user, get_perm_profile(db, user), "write") is None:
+        raise HTTPException(404, "Không tìm thấy đơn hàng sản xuất")
+    order_service.ensure_open(order)
     warnings = payable_service.set_price(db, order, _line_of(db, order, line_id), data.unit_price, user)
     return success({"warnings": warnings}, "Đã lưu đơn giá gia công")

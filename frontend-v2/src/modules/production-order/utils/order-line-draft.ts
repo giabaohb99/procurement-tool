@@ -34,15 +34,7 @@ export interface OrderLineDraft {
 export type OrderLineField = 'product_id' | 'qty_ordered' | 'qty_sample'
 export type OrderLineErrors = Partial<Record<OrderLineField, string>>
 
-const HEADER_FIELDS = [
-  'company_id',
-  'processor_id',
-  'note',
-  'material_ready_date',
-  'expected_date',
-  'plan_change_note',
-  'processor_note',
-] as const
+const HEADER_FIELDS = ['company_id', 'processor_id', 'owner_id', 'note'] as const
 export type OrderHeaderErrors = Partial<Record<(typeof HEADER_FIELDS)[number], string>>
 
 let keySeed = 0

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -16,13 +16,15 @@ vi.mock('@/core/authorization/use-permission', () => ({
   usePermission: () => ({ can: () => true, canAccess: () => true }),
 }))
 
-const api = vi.hoisted(() => ({ calls: [] as string[], save: vi.fn(), submit: vi.fn() }))
+const api = vi.hoisted(() => ({
+  calls: [] as string[],
+  save: vi.fn(),
+  submit: vi.fn(),
+  realSave: undefined as undefined | ((...args: unknown[]) => unknown),
+}))
 vi.mock('../api/production-order-api', async (importOriginal) => {
   const original = await importOriginal<typeof OrderApi>()
-  api.save.mockImplementation((...args: Parameters<typeof original.saveProductionOrder>) => {
-    api.calls.push('save')
-    return original.saveProductionOrder(...args)
-  })
+  api.realSave = original.saveProductionOrder as (...args: unknown[]) => unknown
   api.submit.mockImplementation((id: number) => {
     api.calls.push('submit')
     return original.submitProductionOrder(id)
@@ -76,6 +78,10 @@ beforeEach(() => {
   localStorage.clear()
   api.calls.length = 0
   api.save.mockClear()
+  api.save.mockImplementation(async (...args: unknown[]) => {
+    api.calls.push('save')
+    return api.realSave!(...args)
+  })
   Object.values(toasts).forEach((fn) => fn.mockClear())
   confirmMock.mockReset().mockResolvedValue(true)
 })
@@ -86,7 +92,7 @@ describe('Sửa thẳng đơn nháp trên trang chi tiết (plan điều 60)', (
     expect(await qtyBox(1)).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Công ty' })).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Nơi gia công' })).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: 'Ghi chú' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Ghi chú đơn' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Sửa' })).toBeNull()
     expect(saveButton()).toHaveAttribute('aria-disabled', 'true')
     fireEvent.click(saveButton())
@@ -99,32 +105,33 @@ describe('Sửa thẳng đơn nháp trên trang chi tiết (plan điều 60)', (
     expect(router.state.location.pathname).toBe(routes.orderDetail(50))
   })
 
-  it('đổi số đặt, ngày dự kiến, ghi chú NCC: chưa ghi gì tới khi bấm Lưu, bấm một lần là lưu cả ba, ở lại trang', async () => {
+  it('đổi số đặt, ghi chú: chưa ghi gì tới khi bấm Lưu, bấm một lần là lưu cả hai trong một lượt gọi, ở lại trang', async () => {
     const { router } = openPage(routes.orderDetail(50))
     type(await qtyBox(1), '1234')
-    type(screen.getByRole('textbox', { name: 'Ngày dự kiến NCC có hàng' }), '30/12/2026')
-    type(screen.getByRole('textbox', { name: 'Ghi chú NCC' }), 'giao buổi sáng')
-    expect(order(50).processor_note).not.toBe('giao buổi sáng')
-    expect(order(50).expected_date).toBeNull()
+    type(screen.getByRole('textbox', { name: 'Ghi chú đơn' }), 'giao buổi sáng')
+    expect(order(50).note).not.toBe('giao buổi sáng')
     expect(saveButton()).toHaveAttribute('aria-disabled', 'false')
 
     fireEvent.click(saveButton())
     await waitFor(() => expect(order(50).lines[0].qty_ordered).toBe(1234))
-    expect(order(50).expected_date).toBe('2026-12-30')
-    expect(order(50).processor_note).toBe('giao buổi sáng')
+    expect(order(50).note).toBe('giao buổi sáng')
+    expect(api.save).toHaveBeenCalledTimes(1)
     expect(router.state.location.pathname).toBe(routes.orderDetail(50))
     await waitFor(() => expect(saveButton()).toHaveAttribute('aria-disabled', 'true'))
     expect(await qtyBox(1)).toHaveValue('1.234')
   })
 
-  it('không đụng ngày và ô chữ thì chỉ gửi đường lưu cả đơn', async () => {
-    order(50).processor_note = 'chữ người khác ghi'
-    openPage(routes.orderDetail(50))
-    type(await qtyBox(1), '77')
-    order(50).processor_note = 'chữ mới hơn'
-    fireEvent.click(saveButton())
-    await waitFor(() => expect(order(50).lines[0].qty_ordered).toBe(77))
-    expect(order(50).processor_note).toBe('chữ mới hơn')
+  it('gõ rồi sửa lại đúng số cũ: Lưu mờ lại, rời trang không hỏi', async () => {
+    const { router } = openPage(routes.orderDetail(50))
+    const input = (await qtyBox(1)) as HTMLInputElement
+    const old = input.value
+    type(input, '1234')
+    expect(saveButton()).toHaveAttribute('aria-disabled', 'false')
+    type(input, old)
+    expect(saveButton()).toHaveAttribute('aria-disabled', 'true')
+    void router.navigate('/khac')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/khac'))
+    expect(confirmMock).not.toHaveBeenCalled()
   })
 
   it('Gửi duyệt khi còn thay đổi: lưu trước rồi gửi', async () => {
@@ -158,15 +165,6 @@ describe('Sửa thẳng đơn nháp trên trang chi tiết (plan điều 60)', (
     expect(await screen.findByText('Số này quá lớn')).toBeInTheDocument()
     expect(api.calls).not.toContain('submit')
     expect(await qtyBox(1)).toHaveValue('99.999')
-  })
-
-  it('gõ ngày không có thật thì không lưu được', async () => {
-    openPage(routes.orderDetail(50))
-    await qtyBox(1)
-    type(screen.getByRole('textbox', { name: 'Ngày dự kiến NCC có hàng' }), '45/12')
-    fireEvent.click(saveButton())
-    expect(toasts.error).toHaveBeenCalledWith('Còn ô bắt buộc chưa điền đúng, xem các ô báo đỏ')
-    expect(api.save).not.toHaveBeenCalled()
   })
 
   it('còn thay đổi chưa lưu: rời trang thì hỏi, chọn Ở lại thì chữ còn nguyên; lưu xong thì đi thẳng', async () => {
@@ -233,9 +231,16 @@ describe('Sửa thẳng đơn nháp trên trang chi tiết (plan điều 60)', (
     expect(screen.queryByText(/bảy bộ phận sẽ duyệt lại từ đầu/)).toBeNull()
   })
 
-  it('bỏ một dòng từ yêu cầu rồi Lưu; đơn tự do có Thêm SP, dòng chưa lưu thì chưa mở được chi tiết', async () => {
+  it('bỏ dòng đã lưu: hỏi trước, Giữ lại thì dòng còn; đồng ý rồi Lưu mới bỏ hẳn (L28)', async () => {
+    confirmMock.mockResolvedValueOnce(false)
     openPage(routes.orderDetail(50))
     fireEvent.click(await screen.findByRole('button', { name: 'Bỏ dòng 2' }))
+    await waitFor(() => expect(confirmMock).toHaveBeenCalledTimes(1))
+    expect(screen.getByRole('button', { name: 'Bỏ dòng 2' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bỏ dòng 2' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Bỏ dòng/ })).toBeNull())
+    expect(order(50).lines).toHaveLength(2)
     fireEvent.click(saveButton())
     await waitFor(() => expect(order(50).lines).toHaveLength(1))
   })
@@ -244,6 +249,11 @@ describe('Sửa thẳng đơn nháp trên trang chi tiết (plan điều 60)', (
     openPage(routes.orderDetail(52))
     fireEvent.click(await screen.findByRole('button', { name: /Thêm SP/ }))
     expect(screen.getByRole('button', { name: /Lưu đơn rồi mới mở được chi tiết dòng/ })).toBeDisabled()
+    //  Dòng mới chưa lưu: bỏ luôn, không hỏi (L28).
+    const count = screen.getAllByRole('button', { name: /^Bỏ dòng/ }).length
+    fireEvent.click(screen.getByRole('button', { name: `Bỏ dòng ${count}` }))
+    expect(screen.queryByRole('button', { name: `Bỏ dòng ${count}` })).toBeNull()
+    expect(confirmMock).not.toHaveBeenCalled()
   })
 
   it('dòng đã có lần nhập: nút bỏ dòng bị khóa', async () => {
@@ -253,6 +263,55 @@ describe('Sửa thẳng đơn nháp trên trang chi tiết (plan điều 60)', (
     openPage(routes.orderDetail(31))
     expect(await screen.findByRole('button', { name: 'Bỏ dòng 1' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Bỏ dòng 2' })).toBeEnabled()
+  })
+})
+
+describe('Hai người cùng sửa một đơn nháp (L25)', () => {
+  const stale = { response: { status: 409, data: { error: { code: 'stale_document', message: 'Phiếu vừa có người sửa' } } } }
+
+  it('máy chủ báo bản cũ: hiện dải báo, giữ chữ đang gõ; Tải lại thì lấy bản mới', async () => {
+    openPage(routes.orderDetail(50))
+    type(await qtyBox(1), '321')
+    api.save.mockRejectedValueOnce(stale)
+    order(50).lines[0].qty_ordered = 900
+    fireEvent.click(saveButton())
+    expect(await screen.findByText(/vừa có người khác sửa/)).toBeInTheDocument()
+    expect(await qtyBox(1)).toHaveValue('321')
+    fireEvent.click(screen.getByRole('button', { name: 'Tải lại' }))
+    await waitFor(async () => expect(await qtyBox(1)).toHaveValue('900'))
+    expect(screen.queryByText(/vừa có người khác sửa/)).toBeNull()
+    expect(saveButton()).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('409 khác (đơn đã gửi duyệt) thì không hiện dải bản cũ', async () => {
+    openPage(routes.orderDetail(50))
+    type(await qtyBox(1), '321')
+    api.save.mockRejectedValueOnce({ response: { status: 409, data: { error: { code: 'conflict' } } } })
+    fireEvent.click(saveButton())
+    await waitFor(() => expect(api.save).toHaveBeenCalled())
+    expect(screen.queryByText(/vừa có người khác sửa/)).toBeNull()
+  })
+
+  it('mốc gửi kèm: chỉ mốc nhảy (vừa ghi lần nhập kho) thì gửi mốc mới; nội dung đổi thì giữ mốc cũ', async () => {
+    const { client } = openPage(routes.orderDetail(50))
+    const key = queryKeys.productionOrder.detail(50)
+    await qtyBox(1)
+    //  Bộ đệm báo cho trang ở nhịp sau, nên đợi một nhịp cho trang vẽ lại.
+    const put = (patch: object) =>
+      act(async () => {
+        client.setQueryData(key, (now: object | undefined) => ({ ...now, ...patch }))
+        await new Promise((resolve) => setTimeout(resolve, 20))
+      })
+    await put({ updated_at: 't1' })
+    type(await qtyBox(1), '321')
+    await put({ updated_at: 't2' })
+    api.save.mockRejectedValue(stale)
+    fireEvent.click(saveButton())
+    await waitFor(() => expect(api.save.mock.calls.at(-1)![1]).toMatchObject({ updated_at: 't2' }))
+    await put({ updated_at: 't3', note: 'người khác sửa ghi chú' })
+    await screen.findByText(/vừa có người khác sửa/)
+    fireEvent.click(saveButton())
+    await waitFor(() => expect(api.save.mock.calls.at(-1)![1]).toMatchObject({ updated_at: 't1' }))
   })
 })
 
