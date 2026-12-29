@@ -78,11 +78,19 @@ describe('M1 danh sách Yêu cầu sản xuất', () => {
       'Công ty',
       'Thương hiệu',
       'Sản phẩm',
+      'Dự kiến có hàng',
       'Đã nhận về',
       'Trạng thái',
       'Đang vướng',
       'Người lập',
     ])
+    //  Điều 71: yêu cầu đã duyệt thì cột Dự kiến có hàng ghi ngày (hoặc Chưa có ngày); chưa duyệt thì trống.
+    const expectedColumn = screen
+      .getAllByRole('columnheader')
+      .findIndex((cell) => cell.textContent?.trim() === 'Dự kiến có hàng')
+    const cellOf = (code: string) =>
+      screen.getByText(code).closest('tr')!.querySelectorAll('td')[expectedColumn].textContent
+    expect(cellOf('YCSX00012')).toMatch(/\d{2}\/\d{2}\/\d{4}|Chưa có ngày/)
     await user.click(screen.getByText('YCSX00023').closest('tr')!.querySelectorAll('td')[2])
     expect(router.state.location.pathname).toBe(routes.requestDetail(23))
   })
@@ -623,6 +631,35 @@ describe('bảng nhập lúc nháp (plan điều 62, 71, L09)', () => {
     expect(within(strip).getByRole('button', { name: 'Sửa' })).toBeInTheDocument()
   })
 
+  it('L07: Mã BDM BTP gợi ý theo mã hàng; mã ngoài danh mục vẫn ghi được, máy nhắc', async () => {
+    const { user } = openPage(routes.requestDetail(24))
+    await user.click(await screen.findByRole('button', { name: 'Chi tiết dòng 1' }))
+    const dialog = await screen.findByRole('dialog')
+    const field = within(dialog).getByLabelText('Mã BDM BTP')
+    await user.type(field, 'BDM')
+    await waitFor(() =>
+      expect(dialog.querySelectorAll('datalist option').length).toBeGreaterThan(0),
+    )
+    const suggestion = (dialog.querySelector('datalist option') as HTMLOptionElement).value
+    await user.clear(field)
+    await user.type(field, suggestion)
+    await waitFor(() =>
+      expect(
+        within(dialog).queryByText('Mã chưa có trong danh mục định mức'),
+      ).not.toBeInTheDocument(),
+    )
+    await user.clear(field)
+    await user.type(field, 'MA-LA-99')
+    expect(
+      await within(dialog).findByText('Mã chưa có trong danh mục định mức'),
+    ).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Ghi vào dòng' }))
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    await waitFor(() =>
+      expect((stored(24).lines[0] as { bdm_btp_code?: string }).bdm_btp_code).toBe('MA-LA-99'),
+    )
+  })
+
   it('L09: ngày yêu cầu sẵn kho trước ngày lập thì nhắc, vẫn lưu được', async () => {
     const { user } = openPage(routes.requestDetail(24))
     const date = await screen.findByRole('textbox', { name: 'Ngày yêu cầu sẵn kho dòng 1' })
@@ -681,11 +718,44 @@ describe('bảng sản phẩm và popup dòng khi chỉ xem (plan điều 62, 68
     ).toBeInTheDocument()
   })
 
-  it('dòng lên từ hai đơn trở lên thì có nhóm Theo từng đơn; một đơn thì không', async () => {
+  it('hợp đồng 0.9: nhóm Theo từng đơn đọc orders[] trên dòng, không gọi thêm', async () => {
+    const real = await productionRequestApi.detail(12)
+    const [first, ...rest] = real.lines
+    const row = (code: string, expected: string | null) => ({
+      order_id: 60,
+      order_code: code,
+      processor_name: 'Nơi gia công 2',
+      qty_ordered: '500',
+      expected_date: expected,
+      qty_produced: '100',
+      qty_received: '0',
+    })
+    const lines = [
+      {
+        ...first,
+        order_count: 2,
+        orders: [row('DHSX09101', '2027-02-01'), row('DHSX09102', null)],
+      },
+      ...rest,
+    ]
+    vi.spyOn(productionRequestApi, 'detail').mockResolvedValue({ ...real, lines })
+    const orders = vi.spyOn(productionRequestApi, 'orders')
+    const { user } = openPage(routes.requestDetail(12))
+    await user.click(await screen.findByRole('button', { name: 'Chi tiết dòng 1' }))
+    const perOrder = await within(await screen.findByRole('dialog')).findByRole('region', {
+      name: 'Theo từng đơn',
+    })
+    expect(within(perOrder).getByRole('link', { name: 'DHSX09101' })).toBeInTheDocument()
+    expect(within(perOrder).getByRole('link', { name: 'DHSX09102' })).toBeInTheDocument()
+    expect(orders.mock.calls.every(([id]) => id === 12)).toBe(true)
+    vi.restoreAllMocks()
+  })
+
+  it('máy chủ cũ chưa có orders[]: dòng lên từ hai đơn thì đọc thẻ đơn liên kết; một đơn thì không có nhóm', async () => {
     const real = await productionRequestApi.detail(12)
     const [first, second] = real.lines
     const lines = [
-      { ...first, order_count: 2, expected_date_count: 1 },
+      { ...first, order_count: 2, expected_date_count: 1, orders: undefined },
       { ...second, order_count: 1, expected_date_count: 1 },
     ]
     vi.spyOn(productionRequestApi, 'detail').mockResolvedValue({ ...real, lines })

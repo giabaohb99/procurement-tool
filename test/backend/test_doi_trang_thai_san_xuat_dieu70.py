@@ -121,5 +121,25 @@ def test_l14_chi_quan_ly_doi_nguoi_phu_trach_co_lich_su_va_chan_don_da_dong(sx):
     sx.db.commit()
     assert a3.patch(f"{ORDER_URL}/{oid}", json={"owner_id": sx.world.emp["a2"]}).status_code == 409
     old_day = (date.today() - timedelta(days=1)).isoformat()
-    assert a3.patch(f"{ORDER_URL}/{oid}", json={"order_date": old_day}).status_code == 409
+    before = sx.db.get(ProductionOrder, oid).order_date
+    data(a3.patch(f"{ORDER_URL}/{oid}", json={"order_date": old_day}))
+    sx.db.expire_all()
+    assert sx.db.get(ProductionOrder, oid).order_date == before, "L24: ngày đơn gửi lên bị bỏ qua"
     data(a3.patch(f"{ORDER_URL}/{oid}", json={"note": "Ghi chú sau khi đóng"}))
+
+
+def test_ngay_gui_truoc_ngay_don_chi_nhac_va_so_ngay_tre_khong_am(sx):
+    from app.modules.production.model import ProductionOrder
+
+    oid = _order_id(sx)
+    _approve_order(sx, oid)
+    a2 = sx.client_as(sx.world.actor("a2"))
+    early = (date.today() - timedelta(days=2)).isoformat()
+    out = data(a2.patch(f"{ORDER_URL}/{oid}/dates", json={"sent_date": early}))
+    assert [w["code"] for w in out["warnings"]] == ["sent_before_order"]
+    sx.db.expire_all()
+    order = sx.db.get(ProductionOrder, oid)
+    assert order.sent_date.isoformat() == early and order.send_delay_days == 0
+    future = (date.today() + timedelta(days=1)).isoformat()
+    assert field_errors(a2.patch(f"{ORDER_URL}/{oid}/dates", json={"sent_date": future})) == ["sent_date"], \
+        "chặn khác về ngày giữ nguyên"

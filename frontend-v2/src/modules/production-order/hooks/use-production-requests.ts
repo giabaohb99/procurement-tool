@@ -72,6 +72,16 @@ export function useRequestProducts(keyword: string) {
   })
 }
 
+/** Gợi ý mã định mức cho ô Mã BDM BTP (L07); `data` null là máy chủ chưa có đường gợi ý. */
+export function useRequestBomLookup(q: string, productId: number | null) {
+  return useQuery({
+    queryKey: [...keys.all, 'bom-lookup', q, productId ?? 0],
+    queryFn: () => productionRequestApi.bomLookup(q, productId),
+    placeholderData: keepPreviousData,
+    staleTime: CATALOG_STALE_TIME,
+  })
+}
+
 export function useApproverPreview(companyId: number | null) {
   return useQuery({
     queryKey: [...keys.all, 'approver', companyId],
