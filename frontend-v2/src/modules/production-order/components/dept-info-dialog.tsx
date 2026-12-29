@@ -223,7 +223,7 @@ function DeptBody({
             <section key={row.order_line_id} className="space-y-3 rounded-md border p-3.5" aria-label={`Dòng ${index + 1}`}>
               <RowHead info={info} row={row} />
               {info.can_edit ? (
-                <RowForm info={info} row={rows[index]} unit={row.unit_name.toLowerCase()} position={index + 1} onPatch={(patch) => patchRow(index, patch)} />
+                <RowForm info={info} row={rows[index]} productId={line?.product_id} unit={row.unit_name.toLowerCase()} position={index + 1} onPatch={(patch) => patchRow(index, patch)} />
               ) : (
                 <RowView orderId={order.id} info={info} row={row} position={index + 1} />
               )}
@@ -361,12 +361,14 @@ function LockedReadyDates({ orderId, info, row, position }: { orderId: number; i
 function RowForm({
   info,
   row,
+  productId,
   unit,
   position,
   onPatch,
 }: {
   info: DeptInfo
   row: DeptRowDraft
+  productId: number | undefined
   unit: string
   position: number
   onPatch: (patch: Partial<DeptRowDraft>) => void
@@ -398,7 +400,7 @@ function RowForm({
       )}
       {deptGroups(info).map((group) => (
         <FormGroup key={group.code} title={group.name}>
-          <DeptGroupInputs info={info} group={group} row={row} position={position} onPatch={onPatch} />
+          <DeptGroupInputs info={info} group={group} row={row} productId={productId} position={position} onPatch={onPatch} />
         </FormGroup>
       ))}
     </div>

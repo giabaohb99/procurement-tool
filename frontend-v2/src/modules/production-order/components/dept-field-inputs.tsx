@@ -48,12 +48,15 @@ export function DeptGroupInputs({
   info,
   group,
   row,
+  productId,
   position,
   onPatch,
 }: {
   info: DeptInfo
   group: DeptGroup
   row: DeptRowDraft
+  /** Mã hàng của dòng, để gợi ý bảng định mức của đúng mã đó. */
+  productId: number | undefined
   position: number
   onPatch: (patch: Partial<DeptRowDraft>) => void
 }) {
@@ -61,6 +64,7 @@ export function DeptGroupInputs({
   const input = (field: DeptField) => (
     <FieldInput
       field={field}
+      productId={productId}
       ariaLabel={`${field.label} dòng ${position}`}
       //  Nhóm chỉ có một ô chữ (Ghi chú, Sự cố) thì cho ô cao, gõ được nhiều dòng.
       long={group.layout === 'fields' && fields.length === 1 && field.data_type === 1 && !field.lookup}
@@ -146,12 +150,14 @@ function Labeled({ label, children }: { label: string; children: React.ReactNode
 /** Một ô theo `data_type`: 1 chữ, 2 ngày, 3 số, 4 chọn (thiết kế dữ liệu mục 4.8). */
 function FieldInput({
   field,
+  productId,
   ariaLabel,
   long,
   value,
   onChange,
 }: {
   field: DeptField
+  productId: number | undefined
   ariaLabel: string
   long: boolean
   value: string | null
@@ -176,7 +182,7 @@ function FieldInput({
       </Select>
     )
   }
-  if (field.lookup) return <LookupInput source={field.lookup} ariaLabel={ariaLabel} value={value ?? ''} onChange={onChange} />
+  if (field.lookup) return <LookupInput source={field.lookup} productId={productId} ariaLabel={ariaLabel} value={value ?? ''} onChange={onChange} />
   if (long) {
     return (
       <Textarea rows={2} maxLength={500} aria-label={ariaLabel} value={value ?? ''} onChange={(event) => onChange(event.target.value || null)} />
@@ -199,17 +205,19 @@ function FieldInput({
  */
 function LookupInput({
   source,
+  productId,
   ariaLabel,
   value,
   onChange,
 }: {
   source: string
+  productId: number | undefined
   ariaLabel: string
   value: string
   onChange: (value: string | null) => void
 }) {
   const listId = useId()
-  const { data: options = [] } = useDeptLookup(source, useDebouncedValue(value.trim(), 250), true)
+  const { data: options = [] } = useDeptLookup(source, useDebouncedValue(value.trim(), 250), source === 'bom' ? productId : undefined)
   return (
     <>
       <Input

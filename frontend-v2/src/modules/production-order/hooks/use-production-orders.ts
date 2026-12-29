@@ -345,11 +345,10 @@ export function useReadyDates(id: number, deptCode: string) {
 }
 
 /** Gợi ý của ô có danh mục trong khung bộ phận. */
-export function useDeptLookup(source: string, q: string, enabled: boolean) {
+export function useDeptLookup(source: string, q: string, productId?: number) {
   return useQuery({
-    queryKey: ['production-order', 'lookup', 'dept', source, q],
-    queryFn: () => searchDeptLookup(source, q),
-    enabled,
+    queryKey: ['production-order', 'lookup', 'dept', source, q, productId ?? 0],
+    queryFn: () => searchDeptLookup(source, q, productId),
     staleTime: LOOKUP_STALE,
     placeholderData: keepPreviousData,
   })
