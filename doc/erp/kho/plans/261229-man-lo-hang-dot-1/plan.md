@@ -2,6 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
+| 0.2 | 29/12/2026 | NSU209 (A1 Điều phối) | Chốt mười điểm Agent 4 rà hợp đồng (mục 9) | bao-CR-810 |
 | 0.1 | 29/12/2026 | NSU209 (A1 Điều phối) | Chủ dự án duyệt làm đợt 1, giao song song | bao-CR-810 |
 
 ## Mục lục
@@ -14,6 +15,7 @@
 6. [Hợp đồng dữ liệu](#6-hợp-đồng-dữ-liệu)
 7. [Chia việc](#7-chia-việc)
 8. [Điều kiện xong](#8-điều-kiện-xong)
+9. [Điểm đã chốt sau khi rà hợp đồng](#9-điểm-đã-chốt-sau-khi-rà-hợp-đồng)
 
 ## 1. Mục đích
 
@@ -61,10 +63,10 @@ Thẻ mới ở *Chi tiết một mã* của Kho, ngay sau thẻ *Số lượng 
 
 | Gõ số lô | Máy làm |
 |---|---|
-| Trùng đúng một lô đã có của mã | Gắn lô đó, hiện hạn dùng |
-| Trùng số ở nhiều nơi làm ra | Hiện các lô trùng để chọn một, không tự đoán |
+| Trùng một lô đã có (không phân biệt chữ hoa, chữ thường), nơi làm ra không chọi với phiếu | Gắn lô đó, hiện hạn dùng |
+| Trùng số nhưng của nơi làm ra khác, hoặc ở nhiều nơi làm ra | Hiện các lô trùng để chọn, kèm lựa chọn *Tạo lô mới cho nơi này*; không tự đoán |
 | Chưa có | Gắn nhãn *Lô mới*, hiện ô Ngày sản xuất, Hạn dùng (không bắt buộc); lưu phiếu thì máy tạo lô |
-| Gần giống một lô đã có (khác chữ hoa, dấu gạch, khoảng trắng) | Nhắc *Có phải lô L-0512 không?*, người dùng quyết |
+| Gần giống một lô đã có (chỉ khác dấu gạch, dấu chấm, khoảng trắng) | Nhắc *Có phải lô L-0512 không?*, người dùng quyết |
 | Để trống | Không lô, như cũ |
 
 - Chỉ áp cho phiếu **nhập** và dòng tăng của điều chỉnh. Phiếu **xuất, chuyển** chỉ chọn lô đang có hàng, gõ số không có thì báo *Kho này không có lô …*, không tạo lô.
@@ -100,9 +102,11 @@ Quyền `stock.read`, cùng phạm vi công ty và kho với KB05. Lô ngoài ph
 
 **`GET /api/stock/items/{product_code}/lots?warehouse_id&company_id&brand_id&page&page_size=10`**: `items[] {lot_id, lot_no, supplier, exp_date, days_left, warehouse, qty}`, `total`, `lot_count`, `no_lot_qty`, `total_qty`.
 
+**`GET /api/stock/lots/match?product_id&lot_no&supplier_id`** (Agent 3): `exact[]`, `similar[]`, mỗi mục `{id, lot_no, supplier, exp_date}`; màn gọi khi rời ô để nhắc, không gọi từng phím.
+
 **Bảng phiếu của mã:** đường chi tiết mã đang có nhận `page, page_size`; tách riêng thành đường chỉ trả bảng phiếu để đổi trang không tính lại cả trang.
 
-**Dòng phiếu kho:** khi lưu, dòng nhập nhận thêm `lot_no, lot_mfg_date, lot_exp_date` lúc `lot_id` trống. Máy chủ tìm theo mã và số lô đã chuẩn hóa: một kết quả thì gắn; không có thì tạo (nơi làm ra lấy theo nhà cung cấp trên phiếu nếu có); nhiều kết quả thì 409 `lot_ambiguous` kèm `line_no` và `candidates[]`. Phiếu xuất, chuyển gửi `lot_no` không có hàng thì 400 nêu dòng.
+**Dòng phiếu kho:** khi lưu, dòng nhập nhận thêm `lot_no, lot_mfg_date, lot_exp_date` lúc `lot_id` trống. Máy chủ tìm theo mã và số lô đã chuẩn hóa, luật ở mục 9 điểm 1 và 3; không quyết được thì 409 `lot_ambiguous` kèm `line_no` và `candidates[]`, người dùng chọn xong thì màn gửi `lot_id` hoặc `lot_create_new: true`. Phiếu xuất, chuyển gửi `lot_no` không có hàng thì 400 nêu dòng.
 
 ## 7. Chia việc
 
@@ -127,3 +131,16 @@ Màn hình dựng trước bằng dữ liệu mẫu theo mục 6. Muốn đổi 
 6. Tốc độ với 50.000 lô và 1 triệu dòng sổ: danh sách dưới 300 ms, tối đa 8 câu truy vấn; đổi trang một bảng dưới 200 ms.
 7. Phiếu kho, nhận hàng, seri, máy chọn lô chạy y như cũ; bài kiểm cũ không đỏ.
 8. Dữ liệu thử trên dev đủ ca: một lô ở hai kho; một mã nhiều hơn 10 lô; hết hạn, sắp hết hạn, chưa ghi hạn; không dùng được; hết hàng; hai nơi làm ra trùng số lô; lô có seri; mã có phần chưa ghi lô; mã có hơn 30 phiếu. Kèm bảng tra và bài bấm thử.
+
+## 9. Điểm đã chốt sau khi rà hợp đồng
+
+1. **Thế nào là cùng một số lô.** Bỏ khoảng trắng hai đầu, gộp khoảng trắng giữa, không phân biệt hoa thường: giống nhau là **cùng lô** (đúng cách `lot_service` và khóa duy nhất đang chạy). Bỏ hết ký tự không phải chữ, số mà giống nhau thì là **gần giống**, chỉ nhắc.
+2. **Cột Tồn của lô** tính đúng như tồn của mã ở *Chi tiết một mã*: không gồm ngăn Chờ hủy, Giữ hộ. Lô chỉ còn hàng ở hai ngăn đó thì coi là hết hàng, chỉ hiện khi tick *Gồm lô đã hết hàng*. Thẻ *Đang ở đâu* của chi tiết lô vẫn liệt kê mọi ngăn, hai ngăn đó ghi *không tính vào tồn*. So với KB05 thì bỏ hai ngăn đó ra rồi mới so.
+3. **Nơi làm ra.** Phiếu có nhà cung cấp X: có lô đúng (mã, số lô, X) thì gắn; chỉ có lô của nơi khác hoặc lô chưa ghi nơi làm ra thì hỏi: dùng lô đó, hay tạo lô mới cho X. Phiếu không có nhà cung cấp: đúng một lô thì gắn, từ hai lô thì hỏi.
+4. **Ngoài phạm vi** là không có dòng tồn và không có dòng sổ nào trong phạm vi xem tồn của người đó. Trả 404 ở ba đường mới và ở cả `GET /lots/{id}` đang có; riêng lô chưa có dòng sổ thì người tạo ra nó vẫn mở được, như `GET /lots`.
+5. **Bốn ô số** tính theo mọi bộ lọc, trừ *Tình trạng* và *Gồm lô đã hết hàng*.
+6. **Sắp hết hạn** là còn từ 0 tới 30 ngày, không gồm lô đã hết hạn. So với KB05 thì trừ phần đã hết hạn.
+7. **Phiếu kho của lô** theo cùng luật với *Phiếu kho của mã này*, chỉ thêm điều kiện lô. *Tồn sau* là tồn của lô trên các kho người xem thấy. Phiếu chuyển giữa hai kho hiện hai dòng.
+8. **Lúc tạo lô.** Tạo lúc lưu nháp. Xóa nháp, hoặc đổi dòng sang lô khác, thì máy xóa lô cũ khi nó chưa có dòng sổ và không còn dòng phiếu, lần nhận nào trỏ tới. Có chỗ khác vừa dùng thì để yên, không báo lỗi.
+9. **Xuất Excel** sang KB05 chỉ mang theo Kho, Công ty, Mã hàng, Số lô; tên nút là *Xem và xuất ở KB05*. Không thêm ô lọc cho KB05 đợt này.
+10. **Các lô của mã này:** mỗi dòng là một lô ở một kho vật lý. Dòng *Chưa ghi lô* và dòng Tổng nằm ở chân bảng, trang nào cũng thấy. `sort` của `lot-list`: `exp_date` (mặc định), `-exp_date`, `lot_no`, `-lot_no`, `product_code`, `qty`, `-qty`.
