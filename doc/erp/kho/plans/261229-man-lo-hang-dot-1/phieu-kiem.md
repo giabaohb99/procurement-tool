@@ -2,6 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
+| 0.4 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | L09 theo mười giá trị `sort` của danh sách lô (A1 chốt, plan mục 9 điểm 10 đã sửa cho khớp mục 5.2); giá trị lạ trả 400 | bao-CR-810 |
 | 0.3 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan 0.3 mục 5.2, 5.3, 8 điểm 7: thêm ca sắp xếp theo cột (S01–S09), lọc thời gian (F01–F08), tốc độ khi xếp (H07, H08) | bao-CR-810 |
 | 0.2 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | Sửa ca theo plan 0.2 mục 9 (A1 chốt mười điểm): cùng lô và gần giống, ngăn Chờ hủy Giữ hộ, hỏi khi khác nơi làm ra, phạm vi gồm cả GET /lots/{id}, bốn ô số, sắp hết hạn, tồn sau của lô, dọn lô rỗng, nút sang KB05, dòng chân bảng, giá trị sort | bao-CR-810 |
 | 0.1 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | Viết trước khi có mã, theo [plan.md](plan.md) 0.1. Mục 10 ghi các chỗ hợp đồng còn hở, đã gửi A1 | bao-CR-810 |
@@ -70,7 +71,7 @@ Dữ liệu thử trên dev (plan điều kiện 8), Agent 3 dựng, kèm bảng
 | L06 | Kho vật lý gồm ngăn | Chọn kho vật lý có ngăn con: thấy lô ở mọi ngăn; chọn đúng một ngăn: chỉ lô ở ngăn đó | | |
 | L07 | Ô tìm | Gõ một phần số lô, một phần mã, một phần tên hàng: ra đúng; gõ `%` hoặc `_` không làm lọc sai (giống ô Số lô của KB05) | | |
 | L08 | Cột | Đủ cột: Số lô, Mã hàng, Tên hàng, Nơi làm ra, Ngày sản xuất, Hạn dùng kèm số ngày còn (màu như màn một kho), Tồn kèm đơn vị, Đang ở, Số seri (D7 có số), Tình trạng. Không có cột tiền, không có cột Thao tác | | |
-| L09 | Sắp xếp | Mặc định hạn gần nhất trước, lô chưa ghi hạn nằm cuối. Xếp được theo bảy giá trị `sort` đã chốt: `exp_date`, `-exp_date`, `lot_no`, `-lot_no`, `product_code`, `qty`, `-qty`; giá trị khác thì 400 hoặc về mặc định, không 500 | | |
+| L09 | Sắp xếp | Mặc định hạn gần nhất trước, lô chưa ghi hạn nằm cuối. Xếp được theo mười giá trị `sort` đã chốt (tăng, giảm ở năm cột Số lô, Mã hàng, Ngày sản xuất, Hạn dùng, Tồn): `lot_no`, `-lot_no`, `product_code`, `-product_code`, `mfg_date`, `-mfg_date`, `exp_date`, `-exp_date`, `qty`, `-qty`. Gọi đủ mười giá trị, không giá trị nào trả 400; giá trị khác thì 400, không 500 | | |
 | L10 | Bấm dòng, Xuất Excel | Bấm dòng mở chi tiết lô. Nút tên *Xem và xuất ở KB05* mở KB05 mang theo đúng Kho, Công ty, Mã hàng, Số lô (chốt 9); các ô khác không mang theo | | |
 
 ### 4.2 Chi tiết một lô
@@ -231,4 +232,4 @@ Mười chỗ hở của bản 0.1 đã gửi A1 ngày 29/12. A1 chốt ở [pla
 | 7 | Tồn sau của lô tính trên các kho người xem thấy; phiếu chuyển hai kho hiện hai dòng | C05 |
 | 8 | Tạo lô lúc lưu nháp; xóa nháp hoặc đổi dòng thì dọn lô chưa có dòng sổ và không còn ai trỏ tới | N13 |
 | 9 | Nút *Xem và xuất ở KB05*, chỉ mang Kho, Công ty, Mã hàng, Số lô | L10 |
-| 10 | Thẻ Các lô của mã: một dòng là một lô ở một kho vật lý; dòng Chưa ghi lô và Tổng ở chân bảng mọi trang; bảy giá trị `sort` | L09, L14, L15 |
+| 10 | Thẻ Các lô của mã: một dòng là một lô ở một kho vật lý; dòng Chưa ghi lô và Tổng ở chân bảng mọi trang; mười giá trị `sort` của danh sách lô (A1 chốt lại 29/12, plan mục 9 điểm 10 đã sửa) | L09, L14, L15 |
