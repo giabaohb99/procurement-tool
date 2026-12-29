@@ -370,3 +370,14 @@ def test_dieu_72_truong_chi_xem_cua_thong_tin_chung(sx):
     assert "processor_vat_rate" not in out, "thuế suất chỉ cho người xem được đơn giá"
     sx.world.grant("a2", "production_price", "company", actions=("read",))
     assert data(c.get(f"{ORDER_URL}/{oid}"))["processor_vat_rate"] == "0.08"
+
+
+def test_danh_muc_noi_gia_cong_kem_thue_suat_theo_quyen_gia(sx):
+    sx.db.query(Supplier).filter_by(id=sx.cat.ngc.id).update({"vat": 8})
+    sx.db.commit()
+    c = sx.client_as(coordinator(sx.world, "a2"))
+    item = next(i for i in data(c.get(f"{ORDER_URL}/meta/processors")) if i["id"] == sx.cat.ngc.id)
+    assert "vat_rate" not in item
+    sx.world.grant("a2", "production_price", "company", actions=("read",))
+    item = next(i for i in data(c.get(f"{ORDER_URL}/meta/processors")) if i["id"] == sx.cat.ngc.id)
+    assert item["vat_rate"] == "0.08"
