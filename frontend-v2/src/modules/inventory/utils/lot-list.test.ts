@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   buildLotReportUrl,
+  lotReportSearch,
   LOT_LIST_SORT_KEYS,
   LOT_MOVES_SORT_KEYS,
   lotSitesText,
@@ -67,6 +68,24 @@ describe('buildLotReportUrl: Xuất Excel sang KB05 cùng bộ lọc', () => {
   it('chưa có danh sách ô lọc hoặc không lọc gì thì chỉ mở báo cáo', () => {
     expect(buildLotReportUrl(undefined, { warehouseId: 5 })).toBe('/inventory/reports/KB05')
     expect(buildLotReportUrl(specs, {})).toBe('/inventory/reports/KB05')
+  })
+})
+
+describe('lotReportSearch: chữ tìm mang sang KB05 (L-3)', () => {
+  const items = [{ lot_no: 'DEMO-L01', product: { id: 5, code: 'DEMO-NAP01', name: 'Nắp', unit: 'Cái' } }]
+
+  it('đúng số lô thì mang sang làm số lô', () => {
+    expect(lotReportSearch(' demo-l01 ', items)).toEqual({ q: 'demo-l01' })
+  })
+
+  it('đúng mã hàng thì mang theo mã hàng', () => {
+    expect(lotReportSearch('demo-nap01', items)).toEqual({ productId: 5 })
+  })
+
+  it('chữ khác (một phần, tên hàng) thì không mang', () => {
+    expect(lotReportSearch('DEMO', items)).toEqual({})
+    expect(lotReportSearch('Nắp', items)).toEqual({})
+    expect(lotReportSearch(undefined, items)).toEqual({})
   })
 })
 
