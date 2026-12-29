@@ -4,7 +4,9 @@
 (cột Kho), hạn dùng gần nhất trước, chưa ghi hạn nằm cuối. `no_lot_qty` là phần tồn không gắn lô (dòng *Chưa ghi lô*),
 `total_qty` là tổng tồn của mã cùng bộ lọc, để tổng của thẻ bằng tồn của mã: `Σ qty các lô + no_lot_qty == total_qty`.
 
-Cùng nguồn với bảng *Số lượng ở …* (`StockBalance`, phạm vi `stock.read`, kho có tồn xếp vào cột theo `column_of`), không trả
+Tồn tính đúng luật ô *Tồn tại kho* / *Kho tổng* (`kpi.qty` của chi tiết mã): chỉ các ngăn cộng vào tồn (`COUNTED_BUCKETS` theo
+`balance_bucket`: Dùng được, Chờ kiểm, Lỗi), KHÔNG gồm Chờ hủy, Giữ hộ (kể cả giữ hộ ở Đang vận chuyển); lô chỉ còn hàng ở hai
+ngăn đó coi là hết hàng, không hiện dòng (plan bản 0.2 mục 9 chốt 2; Agent 4 rà 29/12). Phạm vi `stock.read`, không trả
 tiền. `warehouse_id` là kho vật lý (gồm mọi ngăn) hoặc một ngăn; `site_id` (tên của trang chi tiết mã) cũng nhận.
 """
 from collections import defaultdict
@@ -19,7 +21,7 @@ from app.modules.supplier.model import Supplier
 from .item_serials import brand_cond
 from .model import StockBalance, StockLot
 from .stock_matrix import ZERO, Viewer, column_of, param_int
-from .warehouse_tree import load_tree
+from .warehouse_tree import COUNTED_BUCKETS, balance_bucket, load_tree
 
 PAGE_SIZE = 10
 PAGE_SIZE_MAX = 100
@@ -52,7 +54,8 @@ def build_item_lots(viewer: Viewer, product_code: str, params: dict) -> dict:
         warehouse_id = param_int(params, "site_id")
     wids = _warehouse_ids(tree, warehouse_id)
 
-    query = db.query(StockBalance.warehouse_id, StockBalance.lot_id, StockBalance.qty).filter(
+    query = db.query(StockBalance.warehouse_id, StockBalance.lot_id, StockBalance.qty, StockBalance.condition,
+                     StockBalance.owner_type).filter(
         StockBalance.product_id == product.id, StockBalance.qty != 0)
     cond = viewer.scope(StockBalance)
     if cond is not None:
@@ -69,9 +72,9 @@ def build_item_lots(viewer: Viewer, product_code: str, params: dict) -> dict:
     per_lot_site: dict[tuple[int, int], Decimal] = defaultdict(lambda: ZERO)
     sites: dict[int, object] = {}
     total = no_lot = ZERO
-    for wid, lot_id, qty in query:
-        located = column_of(tree, wid)      # cùng cách bảng *Số lượng ở …* xếp dòng tồn vào kho
-        if located is None:
+    for wid, lot_id, qty, condition, owner_type in query:
+        located = column_of(tree, wid)      # cùng cách ô tồn xếp dòng tồn vào kho
+        if located is None or balance_bucket(tree.by_id[wid], located[1], condition, owner_type) not in COUNTED_BUCKETS:
             continue
         qty = Decimal(qty or 0)
         total += qty
