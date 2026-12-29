@@ -113,6 +113,20 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## KHO-LO-HANG-DOT1-A3-2912 | Kho: màn Lô hàng đợt 1, phần máy chủ của Agent 3
+- status: dang-lam
+- date: 2026-12-29
+- pic: NSU209
+- tag: Kho
+
+Phần (2), đã xong: đường `GET /api/stock/items/{mã}/lots` cho thẻ *Các lô của mã này* ở Chi tiết một mã. Mỗi lô mỗi kho vật lý một dòng (số lô, nơi làm ra, hạn dùng, số ngày còn, kho, tồn), hạn gần nhất trước, chưa ghi hạn nằm cuối, phân trang ở máy chủ (mặc định 10). Kèm số lô còn hàng, phần tồn chưa ghi lô và tổng tồn của mã cùng bộ lọc, để tổng của thẻ bằng tồn của mã ở mọi kho, công ty, thương hiệu. Cùng phạm vi xem tồn như bảng *Số lượng ở …*; người chỉ có một kho không thấy lô kho khác, kể cả gõ thẳng kho; không trả tiền.
+
+Còn: lưu phiếu kho nhận số lô gõ thẳng (tìm hoặc tạo lô lúc lưu), phân trang bảng phiếu, seri, ĐMH ở chi tiết mã, dữ liệu thử đủ ca.
+
+Mã nguồn: `backend/app/modules/stock/item_lots.py`, `backend/app/modules/stock/warehouse_controller.py` (một đường), `test/backend/test_cac_lo_cua_ma_lo_hang_dot1.py`.
+Commit: commit kế.
+Deploy: chưa.
+
 ## ERP-NHAT-KY-TRAO-DOI-NHANH-2612 | Dùng chung: Lịch sử thao tác và Trao đổi đọc ít câu hơn (đo H11, H12)
 - status: xong
 - date: 2026-12-26
