@@ -15,8 +15,8 @@ import type {
   ProductionRequestList,
   ProductionRequestListItem,
   ProductionRequestListParams,
-  RequestLineChecks,
   RequestLineExtras,
+  RequestLineSyncTexts,
   RequestLinkedOrders,
   RequestOption,
   RequestProductOption,
@@ -54,6 +54,17 @@ function findRequest(id: number): MockRequest {
   const request = getMockDb().requests.find((row) => row.id === id)
   if (!request) throw mockNotFound('yêu cầu sản xuất')
   return request
+}
+
+/**
+ * Bốn chữ đồng bộ từ dòng đơn hàng (plan điều 59, L05). Dữ liệu mẫu chưa ghi bốn ô ấy trên đơn nên chỉ có hai mức: chưa lên
+ * đơn, hoặc đã lên đơn mà bên Sản xuất chưa ghi.
+ */
+function syncTexts(hasOrder: boolean): RequestLineSyncTexts {
+  if (!hasOrder) {
+    return { label_approval_text: 'Chưa lên đơn', packaging_survey_text: 'Chưa lên đơn', label_plan_text: '', semi_plan_text: '' }
+  }
+  return { label_approval_text: 'Chưa duyệt', packaging_survey_text: 'Chưa khảo sát', label_plan_text: '', semi_plan_text: '' }
 }
 
 function packSizeOf(line: StoredLine): number {
@@ -185,10 +196,7 @@ function toLine(line: StoredLine, request: MockRequest): ProductionRequestLine {
     request_kind: parseRequestKind(line.request_kind),
     request_kind_label: requestKindLabel(line.request_kind),
     bdm_btp_code: line.bdm_btp_code ?? '',
-    label_approval: line.label_approval ?? 0,
-    packaging_survey: line.packaging_survey ?? 0,
-    label_plan_ref: line.label_plan_ref ?? '',
-    semi_plan_ref: line.semi_plan_ref ?? '',
+    ...syncTexts(Number(progress.qty_ordered) > 0),
     other_material_note: line.other_material_note ?? '',
     customer_material_note: line.customer_material_note ?? '',
     min_sale_price: line.min_sale_price ?? null,
@@ -237,7 +245,6 @@ function toDetail(request: MockRequest): ProductionRequestDetail {
       can_return: pending,
       can_create_order: approved && lines.some((line) => Number(line.qty_remaining) > 0),
       can_copy: true,
-      can_set_checks: CHECK_STATUSES.includes(status),
     },
     lines,
   }
@@ -320,10 +327,6 @@ export async function copyRequest(id: number): Promise<IdCode> {
       ...toRequestLineInput(toRequestLineDraft(line)),
       id: null,
       need_date: null,
-      label_plan_ref: '',
-      semi_plan_ref: '',
-      label_approval: 0,
-      packaging_survey: 0,
     })),
   })
   return { id: saved.id, code: saved.code }
@@ -365,19 +368,6 @@ export async function saveRequest(id: number | null, input: ProductionRequestInp
     return stored
   })
   if (input.submit) submitTo(request)
-  return toDetail(request)
-}
-
-/** Trạng thái đổi được duyệt nhãn, khảo sát VTBB (hợp đồng 5.8): đã gửi duyệt mà chưa hoàn thành, chưa hủy. */
-const CHECK_STATUSES: number[] = [REQUEST_STATUS.PENDING, REQUEST_STATUS.WAITING_ORDER, REQUEST_STATUS.IN_PROGRESS, REQUEST_STATUS.RETURNED]
-
-export async function setLineChecks(id: number, lineId: number, checks: RequestLineChecks): Promise<ProductionRequestDetail> {
-  await mockDelay()
-  const request = findRequest(id)
-  if (!CHECK_STATUSES.includes(toListItem(request).status)) throw new MockApiError('Yêu cầu ở trạng thái này không đổi được', 409)
-  const line = request.lines.find((row) => row.id === lineId) as StoredLine | undefined
-  if (!line) throw mockNotFound('dòng yêu cầu')
-  Object.assign(line, checks)
   return toDetail(request)
 }
 
