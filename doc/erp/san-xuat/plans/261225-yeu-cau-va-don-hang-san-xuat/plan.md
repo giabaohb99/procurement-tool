@@ -13,6 +13,7 @@
 | 0.9 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 60: sửa thẳng trên trang chi tiết, bỏ nút Sửa; xếp lại popup dòng | bao-CR-810 |
 | 0.10 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 59: duyệt nhãn và khảo sát VTBB chuyển sang dòng đơn hàng, yêu cầu chỉ hiện kết quả đồng bộ (chủ dự án chốt) | bao-CR-810 |
 | 0.11 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 61: chốt cách sửa các chỗ lệch ở bảng rà soát kiểu ô và quyền | bao-CR-810 |
+| 0.12 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 62: cách bày bảng sản phẩm, popup dòng, cụm thời gian đồng bộ từ đơn (chủ dự án xem bản phác và góp ý) | bao-CR-810 |
 
 Trạng thái kế hoạch: **bản mẫu màn hình đã được chủ dự án duyệt ngày 25/12/2026**; chờ chủ dự án cho bắt đầu cổng 1 (thiết kế chi tiết). Chưa agent nào được lập trình theo bản này.
 
@@ -509,6 +510,12 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
     | L23 | Thêm ô ghi chú ở popup dòng đơn |
     | L05 | **Chờ chủ dự án**: ai ghi hai ô *Đã dự trù nhãn*, *Đã dự trù BTP*. Tạm giữ ở yêu cầu, người lập ghi |
     | L21 | **Chờ chủ dự án**: ai ghi năm ô Lab của lần nhập. Tạm giữ Chuyên viên và Quản lý sản xuất |
+62. **Bày bảng sản phẩm và popup dòng** (chủ dự án xem bản phác ngày 29/12, đồng ý hướng, góp ý: bảng ngoài chỉ để thông tin đọc nhanh, tiến độ chi tiết nằm trong popup, các ngày đồng bộ từ đơn gom thành cụm và làm nổi). Áp dụng cho Yêu cầu; Đơn hàng làm cùng kiểu với các số của đơn.
+    - **Bảng lúc Nháp, Bị trả lại:** Sản phẩm (mã, dòng phụ là tên, đơn vị), Thùng, Quy cách, Chai, Ngày yêu cầu sẵn kho, NCC đề xuất, Thao tác. Gõ được hết.
+    - **Bảng khi đã gửi duyệt trở đi, chỉ xem, sáu cột:** Sản phẩm; SL yêu cầu (chai, dòng phụ *12 thùng x 20*); Ngày yêu cầu sẵn kho; **Dự kiến có hàng** (đồng bộ từ đơn, chữ đậm, dòng phụ *sớm 3 ngày*, *đúng hẹn* hoặc *muộn 5 ngày* so với ngày yêu cầu; muộn thì chữ đỏ); **Đã nhận về** (một thanh kèm phần trăm); nút con mắt. Cột khác bật ở nút *Cột*.
+    - **Ba ô số lớn trên bảng:** Đã lên đơn, NCC đã làm, Đã nhận về, tính cho cả yêu cầu theo cách tính phần trăm đang dùng. Chỉ hiện khi đã duyệt.
+    - **Đồng bộ ngày từ đơn về dòng yêu cầu** (máy tính lúc đọc, không lưu bản chép, bỏ đơn đã hủy): *Ngày gửi NCC*, *NCC đủ NVL*, *Dự kiến có hàng*, *Nhận về gần nhất*. Dòng lên nhiều đơn: dự kiến có hàng lấy ngày **muộn nhất** vì lúc đó mới đủ hàng; đơn nào chưa có ngày thì ghi *1/2 đơn có ngày*. Chưa lên đơn thì ghi *Chưa lên đơn*. Ngày nơi gia công đổi trên đơn thì yêu cầu đổi theo ngay.
+    - **Popup dòng, các nhóm theo thứ tự đọc:** *Thời gian* (năm mốc xếp thành một hàng: yêu cầu sẵn kho, gửi NCC, NCC đủ NVL, dự kiến có hàng, nhận về gần nhất; mốc *dự kiến có hàng* nổi nhất); *Tiến độ* (ba thanh kèm số và phần trăm, dòng dưới là duyệt nhãn, khảo sát); *Theo từng đơn* (chỉ hiện khi dòng lên từ hai đơn: số đơn, nơi gia công, số đặt, dự kiến có hàng, đã nhận về); *Số lượng*; *Thông tin thêm*; *Từ danh mục sản phẩm*. Lúc nháp chỉ có ba nhóm cuối và ngày yêu cầu.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
