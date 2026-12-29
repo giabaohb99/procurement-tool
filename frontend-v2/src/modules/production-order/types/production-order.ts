@@ -135,6 +135,8 @@ export interface OrderSaveInput {
   order_date: string
   note: string
   lines: OrderSaveLineInput[]
+  /** Chỉ gửi khi đổi người phụ trách. */
+  owner_id?: number
   /** Mốc của bản đơn đã đọc (A1 chốt L25); khác mốc máy chủ đang giữ thì bị trả 409. */
   updated_at?: string
 }
@@ -169,6 +171,8 @@ export interface OrderActions {
   can_edit_sent_date?: boolean
   can_edit_dates?: boolean
   can_edit_texts?: boolean
+  /** Đổi người phụ trách (điều 61, L14): Quản lý sản xuất. */
+  can_edit_owner?: boolean
   can_edit_price?: boolean
   can_upload?: boolean
   can_create_order?: boolean
@@ -199,6 +203,8 @@ export interface OrderDetailLine {
   request_line_id: number | null
   request_code: string
   wish_processor_name: string
+  /** Ngày Kinh doanh yêu cầu sẵn kho; dòng không từ yêu cầu thì trống. */
+  need_date?: string | null
 }
 
 export interface ProductionOrderDetail {
@@ -241,6 +247,10 @@ export interface ProductionOrderDetail {
   processor_check: 'match' | 'mismatch' | null
   last_receipt_date: string | null
   qty_invoiced_not_received_total: string
+  /** Ngày giờ lập tới giây (điều 63). Máy chủ cũ chưa trả. */
+  created_at?: string
+  /** Ngày nhận về kho công ty gần nhất; khác `last_receipt_date` (nhập kho cuối ở nơi gia công). */
+  last_return_date?: string | null
   /** Mốc của bản đơn; gửi lại nguyên văn khi lưu. Máy chủ cũ chưa trả. */
   updated_at?: string
   lines: OrderDetailLine[]
