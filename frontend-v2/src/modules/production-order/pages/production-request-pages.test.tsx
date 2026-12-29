@@ -572,6 +572,37 @@ describe('đầu trang gọn, dải khóa, Rút lại và Trả lại để sử
     }
   })
 
+  it('điều 72: cùng một bộ trường Thông tin chung ở mọi trạng thái có trong dữ liệu mẫu', async () => {
+    const LABELS = [
+      'Công ty',
+      'Thương hiệu',
+      'Ghi chú',
+      'Người lập',
+      'Phòng ban',
+      'Ngày giờ lập',
+      'Yêu cầu sẵn kho sớm nhất',
+      'Dự kiến có hàng muộn nhất',
+      'Số đơn hàng đã lên',
+      'Còn chờ lên đơn',
+    ]
+    //  Một yêu cầu đại diện cho mỗi trạng thái (10 nháp, 20 chờ duyệt, 30, 40, 50, 60 bị trả lại, 70 đã hủy).
+    const byStatus = new Map<number, number>()
+    for (const request of getMockDb().requests) {
+      const detail = await productionRequestApi.detail(request.id)
+      if (!byStatus.has(detail.status)) byStatus.set(detail.status, request.id)
+    }
+    expect(byStatus.size).toBeGreaterThanOrEqual(4)
+    for (const [status, id] of byStatus) {
+      openPage(routes.requestDetail(id))
+      const card = (await screen.findByText('Thông tin chung')).closest<HTMLElement>(
+        '[data-slot="card"]',
+      )!
+      const missing = LABELS.filter((label) => !within(card).queryByText(label, { exact: true }))
+      expect({ status, missing }).toEqual({ status, missing: [] })
+      cleanup()
+    }
+  })
+
   it('điều 72: trang tạo cũng đủ trường, chưa có thì ghi Chưa có', async () => {
     openPage(routes.requestNew)
     const card = (await screen.findByText('Thông tin chung')).closest<HTMLElement>(
