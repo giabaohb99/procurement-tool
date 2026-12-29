@@ -403,6 +403,13 @@ def ensure_draft(doc: StockDoc, verb: str) -> None:
 
 
 def create_doc(db: Session, data: dict, actor_id: int, *, from_receive: bool = False) -> StockDoc:
+    """Tạo phiếu nháp (xem `_create_doc`); lưu hỏng thì gỡ lô vừa tạo từ số lô gõ thẳng."""
+    created: list[int] = []
+    with lot_service.drop_created_on_error(db, created):
+        return _create_doc(db, data, actor_id, created, from_receive=from_receive)
+
+
+def _create_doc(db: Session, data: dict, actor_id: int, created: list[int], *, from_receive: bool = False) -> StockDoc:
     """Tạo phiếu nháp kèm các dòng. Nơi gọi tự commit, và phải gọi hàm này TRƯỚC mọi lần ghi khác của giao dịch.
 
     `from_receive=True` chỉ cho đường *Nhận hàng* (`transit_receive_service`): được lập phiếu đi ra khỏi Đang vận chuyển.
@@ -412,9 +419,9 @@ def create_doc(db: Session, data: dict, actor_id: int, *, from_receive: bool = F
     source_sub_kind = values.pop("source_sub_kind", None)
     _check_header(db, values)
     #  Số lô gõ thẳng (Lô hàng đợt 1): tìm hoặc tạo lô TRƯỚC mọi lần ghi của phiếu (`ensure_lots` tự commit).
-    lot_service.resolve_typed_lots(db, lines, doc_type=int(values.get("doc_type") or 0),
-                                   warehouse_id=values.get("warehouse_id"), partner_id=values.get("partner_id"),
-                                   actor_id=actor_id)
+    created += lot_service.resolve_typed_lots(db, lines, doc_type=int(values.get("doc_type") or 0),
+                                              warehouse_id=values.get("warehouse_id"), partner_id=values.get("partner_id"),
+                                              actor_id=actor_id)
     values["doc_date"] = values.get("doc_date") or vn_today()
     if "po_sync_mode" not in values:
         values["po_sync_mode"] = default_po_sync_mode(db, values.get("source_type"), values.get("reason_id"))
@@ -451,6 +458,13 @@ def _is_auto_po_receipt(doc: StockDoc) -> bool:
 
 
 def update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int) -> StockDoc:
+    """Sửa phiếu (xem `_update_doc`); lưu hỏng thì gỡ lô vừa tạo từ số lô gõ thẳng."""
+    created: list[int] = []
+    with lot_service.drop_created_on_error(db, created):
+        return _update_doc(db, doc, values, actor_id, created)
+
+
+def _update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int, created: list[int]) -> StockDoc:
     """Sửa phiếu: nháp thì ghi các ô gửi lên; đã xác nhận thì chỉ nhận các ô chữ được phép. Nơi gọi tự commit."""
     values = dict(values)
     lines = values.pop("lines", None)
@@ -487,7 +501,7 @@ def update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int) -> Stock
             raise HTTPException(400, "Công ty, kho và ngày của phiếu không được để trống")
     _check_header(db, values)
     if lines is not None:     # số lô gõ thẳng: tìm hoặc tạo lô trước khi ghi gì vào phiếu (Lô hàng đợt 1)
-        lot_service.resolve_typed_lots(
+        created += lot_service.resolve_typed_lots(
             db, lines, doc_type=int(values.get("doc_type") or doc.doc_type or 0),
             warehouse_id=values.get("warehouse_id", doc.warehouse_id),
             partner_id=values.get("partner_id", doc.partner_id), actor_id=actor_id)
