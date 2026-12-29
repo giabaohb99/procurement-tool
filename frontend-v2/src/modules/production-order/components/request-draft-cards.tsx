@@ -55,7 +55,11 @@ export function RequestDraftInfoCard({
             onChange={(event) => patch({ note: event.target.value })}
           />
         </div>
-        <RequestFacts request={request} fallbackRequester={user?.full_name} />
+        <RequestFacts
+          request={request}
+          draftNeedDates={values.lines.map((line) => line.need_date)}
+          fallbackRequester={{ name: user?.full_name, department: user?.department_name }}
+        />
       </div>
     </FormCard>
   )
@@ -130,7 +134,11 @@ function RequiredSelect({
         className={cn('w-full', error && 'border-destructive')}
         onChange={(next) => next && onChange(Number(next))}
       />
-      {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
+      {error && (
+        <p data-field-error className="mt-1 text-xs text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   )
 }

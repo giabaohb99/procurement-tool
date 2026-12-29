@@ -287,11 +287,7 @@ function ReadBody({
         <PlainField label="Yêu cầu khác" full multiline>
           {draft.note}
         </PlainField>
-        {saved && (
-          <GroupNote>
-            Yêu cầu đã gửi duyệt nên khóa, muốn sửa thì nhờ Trưởng phòng trả lại.
-          </GroupNote>
-        )}
+        {/*  Vì sao khóa và cách mở lại đã nói ở dải khóa đầu trang (plan điều 71), không lặp một câu cố định ở đây. */}
       </FieldGroup>
     </>
   )

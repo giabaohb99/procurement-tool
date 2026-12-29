@@ -174,6 +174,15 @@ export interface ProductionRequestDetail {
   lines: ProductionRequestLine[]
   /** Nhắc không chặn, chỉ có ở kết quả lưu và gửi duyệt. `no_flow`: chưa khai luồng duyệt nên chưa gửi được. */
   warnings?: { code: string; message: string }[]
+  /** Các số tóm tắt của đầu phiếu (hợp đồng 0.9, điều 72); máy chủ cũ chưa trả thì màn tự tính từ các dòng. */
+  earliest_need_date?: string | null
+  expected_date?: string | null
+  /** Dự kiến có hàng trừ ngày yêu cầu của dòng lệch nhiều nhất, dương là muộn. */
+  expected_diff_days?: number | null
+  /** Số đơn chưa hủy đã lên từ yêu cầu. */
+  order_count?: number
+  /** Số dòng còn chờ lên đơn. */
+  waiting_line_count?: number
   /** Ngày giờ lập tới giây (plan điều 63); máy chủ cũ chưa trả thì đầu trang chỉ ghi ngày lập. */
   created_at?: string
   /**
