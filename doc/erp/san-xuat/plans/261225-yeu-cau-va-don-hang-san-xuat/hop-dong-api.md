@@ -624,7 +624,7 @@ Thẻ bày lại (plan điều 64, bản 0.6). Không đổi cách tính tiền;
 | Trường | Ý nghĩa |
 |---|---|
 | `split` | `{"paid", "pending", "unrequested"}`: ba phần không chồng nhau, cộng lại đúng bằng `payable` (tổng phải trả gồm thuế). `paid` đã trả; `pending` đang đề nghị (nằm trong yêu cầu thanh toán còn sống chưa chi: nháp, chờ duyệt, đã duyệt); `unrequested` phần còn lại |
-| `entries[]` thêm | `invoice_no` (rỗng thì màn ghi *Chưa có số hóa đơn*); `creator_name` người lập lần nhập trên đơn (cũng là người lập phiếu kho máy sinh từ lần nhập đó; họ tên, không có hồ sơ nhân sự thì email); `paid`, `pending`, `unrequested` ba phần của khoản (cộng lại bằng `total` của khoản); `payment_requests[]` các yêu cầu thanh toán chạm khoản: `id`, `code`, `status`, `status_label`, `amount` (phần của khoản này) |
+| `entries[]` thêm | `invoice_no` (rỗng thì màn ghi *Chưa có số hóa đơn*); `receipt_creator_name` người lập lần nhập trên đơn (họ tên, không có hồ sơ nhân sự thì email); `paid`, `pending`, `unrequested` ba phần của khoản (cộng lại bằng `total` của khoản); `payment_requests[]` các yêu cầu thanh toán chạm khoản: `id`, `code`, `status`, `status_label`, `creator_name` (**người lập phiếu** ở plan điều 64 là người lập yêu cầu thanh toán, A1 chốt), `amount` (phần của khoản này) |
 | `unpriced_lines[]` | Dòng đã nhập hàng (số đã sản xuất lớn hơn 0) mà chưa có đơn giá: `order_line_id`, `product_code`, `qty`, `unit_name`. Màn nhắc *SXDEMO03 đã nhập 200 chai nhưng chưa có đơn giá nên chưa tính nợ* |
 | `has_content` | `true` khi có khoản phải trả, hoặc có yêu cầu thanh toán, hoặc `unpriced_lines` không rỗng; `false` thì màn ẩn cả thẻ |
 
@@ -632,7 +632,7 @@ Luật chia ba phần của một khoản:
 - `paid` = tiền đã trả của khoản, kẹp trong khoảng 0 tới `total`.
 - `pending` = phần của khoản trong các dòng yêu cầu thanh toán còn sống chưa chi, kẹp không quá `total` trừ `paid`. Một dòng yêu cầu gom nhiều khoản (cùng số đơn, số hóa đơn) thì số tiền của dòng chia lần lượt cho các khoản theo thứ tự id khoản, mỗi khoản tối đa bằng `total` của nó.
 - `unrequested` = `total` trừ hai phần trên.
-- *Đang đề nghị* tính cả yêu cầu **nháp** (chủ ý: đã có người lập yêu cầu cho khoản, chưa chi). Yêu cầu thanh toán không chi một phần: Tài chính chi thì cả yêu cầu thành *Đã chi* và tiền vào `paid` của khoản; tiền trả một phần của khoản (từ yêu cầu khác đã chi, hoặc cấn trừ) nằm ở `paid`, phần còn lại của khoản chia tiếp theo luật trên.
+- *Đang đề nghị* tính cả yêu cầu **nháp** (chủ ý: đã có người lập yêu cầu cho khoản, chưa chi). Chi một phần (A1 chốt): phần đã chi vào *Đã trả*, phần còn lại của yêu cầu đó vẫn là *Đang đề nghị*, phần chưa nằm trong yêu cầu nào là *Chưa đề nghị*. Cách máy làm: tiền đã chi luôn đọc từ `paid` của khoản (Tài chính chi thì cả yêu cầu thành *Đã chi*, phân hệ Yêu cầu thanh toán chưa có trạng thái chi dở), phần đang đề nghị kẹp không quá `total` trừ `paid`, nên ba số luôn cộng đúng tổng.
 - Yêu cầu bị từ chối hoặc đã hủy không tính vào `pending` (vẫn hiện trong `payment_requests[]` của khoản với nhãn trạng thái). Yêu cầu đã chi tính qua `paid` của khoản. Phiếu trả trước (`prepay`) không tính vào `pending`; khi Tài chính cấn trừ vào khoản thì hiện ở `paid`.
 - Khoản giữ số (`kept`, điều 50) chia theo số đang ghi của khoản.
 
