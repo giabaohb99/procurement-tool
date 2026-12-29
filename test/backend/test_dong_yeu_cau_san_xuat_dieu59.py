@@ -97,29 +97,14 @@ def test_excel_xuat_co_cot_loai_yeu_cau(sx):
 # ── duyệt nhãn, khảo sát: lập và sửa bỏ qua ───────────────────────────────────────────────────────────────────────
 
 
-def test_lap_va_sua_bo_qua_hai_o_theo_doi(sx):
-    out = _create(sx, [_line(sx, qty="10", label_approval=1, packaging_survey=1)])
+def test_dong_yeu_cau_khong_con_bon_o_nhan_gui_kem_thi_bo_qua(sx):
+    """Hợp đồng 0.9: bốn ô ghi trên dòng đơn; lập, sửa yêu cầu gửi kèm thì máy chủ bỏ qua, không lỗi."""
+    extra = {"label_approval": 1, "packaging_survey": 1, "label_plan_ref": "NH-1", "semi_plan_ref": "BTP-1"}
+    out = _create(sx, [_line(sx, qty="10", **extra)])
     line = out["lines"][0]
-    assert (line["label_approval"], line["packaging_survey"]) == (0, 0), "dòng mới luôn Chưa duyệt, Chưa khảo sát"
-    rid, lid = out["id"], line["id"]
-    row = lines_of(sx.db, rid)[0]
-    row.label_approval = 1
-    sx.db.commit()
-    body = request_body(sx.world, sx.cat, lines=[_line(sx, id=lid, qty="10", label_approval=0, packaging_survey=1)])
-    line = data(sx.client_as(sx.world.actor("a1")).put(f"{REQ_URL}/{rid}", json=body))["lines"][0]
-    assert (line["label_approval"], line["packaging_survey"]) == (1, 0), "sửa giữ số đang lưu"
-
-
-def test_sua_khong_gui_hai_ma_du_tru_thi_ma_cu_con_nguyen(sx):
-    out = _create(sx, [_line(sx, qty="10", label_plan_ref="NH-1", semi_plan_ref="BTP-1")])
-    rid, lid = out["id"], out["lines"][0]["id"]
-    assert (out["lines"][0]["label_plan_ref"], out["lines"][0]["semi_plan_ref"]) == ("", ""), "dòng mới để trống"
-    row = lines_of(sx.db, rid)[0]
-    row.label_plan_ref, row.semi_plan_ref = "NH-12", "BTP-7"
-    sx.db.commit()
-    body = request_body(sx.world, sx.cat, lines=[_line(sx, id=lid, qty="20")])   # màn mới không gửi hai ô
-    line = data(sx.client_as(sx.world.actor("a1")).put(f"{REQ_URL}/{rid}", json=body))["lines"][0]
-    assert (line["label_plan_ref"], line["semi_plan_ref"], line["qty"]) == ("NH-12", "BTP-7", "20.000")
+    assert not set(extra) & set(line) and line["label_approval_text"] == "Chưa lên đơn"
+    body = request_body(sx.world, sx.cat, lines=[_line(sx, id=line["id"], qty="20", **extra)])
+    assert data(sx.client_as(sx.world.actor("a1")).put(f"{REQ_URL}/{out['id']}", json=body))["lines"][0]["qty"] == "20.000"
 
 
 # ── L25: hai người cùng sửa một phiếu nháp (phiếu kiểm T58) ─────────────────────────────────────────────────────────

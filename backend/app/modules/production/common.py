@@ -128,16 +128,35 @@ STALE_MESSAGE = "Phiếu vừa có người khác lưu. Tải lại trang để 
 
 
 class StaleDocument(FieldErrors):
-    """Plan điều 61 L25: màn cầm bản cũ. 409, mã `stale_document`. Kế thừa `FieldErrors` để mọi chỗ đang bắt lỗi theo ô (lùi giao
-    dịch rồi trả) bắt luôn lỗi này."""
+    """Plan điều 61 L25: màn cầm bản cũ. 409, mã `stale_document`, kèm người và giờ lưu sau cùng (hợp đồng 0.9). Kế thừa
+    `FieldErrors` để mọi chỗ đang bắt lỗi theo ô (lùi giao dịch rồi trả) bắt luôn lỗi này."""
 
     status_code = 409
 
-    def __init__(self):
+    def __init__(self, details: dict | None = None):
         super().__init__([{"field": "content_version", "message": STALE_MESSAGE}])
+        self.details = details or {}
 
     def response(self):
-        return error(STALE_MESSAGE, code="stale_document", status_code=409)
+        return error(STALE_MESSAGE, code="stale_document", status_code=409, details=self.details)
+
+
+def _last_editor(row) -> dict:
+    """Người và giờ lưu sau cùng của phiếu, số phiên bản đang lưu: cho màn ghi *A vừa lưu lúc 10:15*."""
+    from sqlalchemy.orm import object_session
+
+    name = ""
+    db = object_session(row)
+    if db is not None and getattr(row, "updated_by", None):
+        from app.modules.employee.model import Employee
+        from app.modules.user.model import User
+
+        found = (db.query(Employee.full_name, User.email).select_from(User)
+                 .outerjoin(Employee, Employee.id == User.employee_id).filter(User.id == row.updated_by).first())
+        if found is not None:
+            name = found[0] or found[1] or ""
+    return {"updated_by_name": name, "updated_at": row.updated_at.isoformat() if row.updated_at else None,
+            "content_version": int(row.content_version or 1)}
 
 
 def check_fresh(row, sent: int | None) -> None:
@@ -145,7 +164,7 @@ def check_fresh(row, sent: int | None) -> None:
     đổi gì. Không gửi thì không kiểm (màn cũ, gọi API tay). Nơi gọi khóa hàng (`lock_fresh`, `lock_order_tree`) trước khi gọi để
     hai lượt đi lần lượt và lượt sau đọc số mới."""
     if sent is not None and int(row.content_version or 1) != int(sent):
-        raise StaleDocument()
+        raise StaleDocument(_last_editor(row))
 
 
 def bump_content(row) -> None:
