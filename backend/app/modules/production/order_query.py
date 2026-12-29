@@ -316,6 +316,22 @@ def produce_label(line: ProductionOrderLine) -> str:
     return "exact" if produced == sent else "over"
 
 
+def _material_ready_all_date(db: Session, line_ids: list[int]) -> date | None:
+    """Ngày đủ NVL của cả đơn (plan 18.2): mọi dòng có ngày đủ nội bộ ở cả khối Nguyên liệu và khối Vật tư bao bì thì lấy
+    ngày muộn nhất, thiếu một ô thì None. Một câu đếm và lấy lớn nhất."""
+    from .dept_seed import DEPTS_WITH_READY_DATES
+    from .model import ProductionDept, ProductionOrderDeptInfo
+
+    if not line_ids:
+        return None
+    filled, latest = (db.query(func.count(ProductionOrderDeptInfo.ready_date_internal),
+                               func.max(ProductionOrderDeptInfo.ready_date_internal))
+                      .join(ProductionDept, ProductionDept.id == ProductionOrderDeptInfo.dept_id)
+                      .filter(ProductionDept.code.in_(DEPTS_WITH_READY_DATES),
+                              ProductionOrderDeptInfo.order_line_id.in_(line_ids)).one())
+    return latest if filled == len(line_ids) * len(DEPTS_WITH_READY_DATES) else None
+
+
 def detail(db: Session, order: ProductionOrder, build_actions) -> dict:
     """Gói chính của trang chi tiết (M7 thẻ 1 và 2). `build_actions(lines)` dựng khối nút từ các dòng đã đọc."""
     from app.modules.catalog.model import Unit
@@ -408,8 +424,8 @@ def detail(db: Session, order: ProductionOrder, build_actions) -> dict:
         "warning": order_warning(order, today),
         "delay_days": (order.send_delay_days if order.sent_date else
                        ((today - order.order_date).days if order.order_date else None)),
-        #  Hai ngày đủ của khối Nguyên liệu và Vật tư bao bì: nối khung ghi bộ phận ở lát c phần hai.
-        "material_ready_all_date": None,
+        #  Plan 18.2: ngày muộn nhất trong ngày đủ (nội bộ) của hai khối Nguyên liệu, Vật tư bao bì; thiếu ô nào thì None.
+        "material_ready_all_date": _material_ready_all_date(db, [ln.id for ln in lines]),
         "processor_check": (None if not wish_set else ("match" if wish_set == {order.processor_id} else "mismatch")),
         "last_receipt_date": order.last_receipt_date,
         "qty_invoiced_not_received_total": dec(sum((max((ln.qty_invoiced or ZERO) - (ln.qty_received or ZERO), ZERO)
