@@ -3,7 +3,7 @@
 Thứ tự mọi đường ghi: khóa BỘ của cặp (`lock_pair_and_set`, mọi luồng cùng chiều theo `id`) -> kiểm -> ghi -> `flush_or_conflict` ->
 `commit_or_conflict` -> `safe_record` (nhật ký SAU commit). Cấm `db.flush()` / `db.commit()` trần và `query.delete()` trong module.
 Vòng đời: thêm = 1; duyệt 1 -> 2 (`approve_service`); ngưng 1 / 2 -> 3; mở lại 3 -> 1 (phải duyệt lại); xóa được ở mọi trạng thái.
-Quyền (`product.write`, `product.approve`) và phạm vi do controller (đợt B) gác; service không đọc người dùng.
+Quyền (`product_supplier_code.write`, `product_supplier_code.approve`) và phạm vi do controller (đợt B) gác; service không đọc người dùng.
 """
 from dataclasses import dataclass, field
 from decimal import Decimal

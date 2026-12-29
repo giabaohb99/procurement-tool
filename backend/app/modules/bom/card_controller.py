@@ -9,6 +9,7 @@ from app.core.scoping import get_scoped
 from app.modules.product.model import Product
 
 from .card_service import get_product_card
+from .formula_access import can_read_formula
 from .formula_view_log import log_detail_views
 
 router = APIRouter(prefix="/api/products", tags=["bom"])
@@ -30,6 +31,7 @@ def get_card(product_id: int,
         raise HTTPException(404, "Không tìm thấy mã")
     card = get_product_card(db, product, processor_id=processor_id if processor_id and processor_id > 0 else None, bom_id=bom_id,
                             can_read_bom=user_has_permission(db, user, "bom", "read"),
+                            can_read_formula=can_read_formula(db, user),
                             can_read_legal=user_has_permission(db, user, "legal_name", "read"))
     if card.get("bom") and card["bom"].get("lines"):
         log_detail_views(db, user.id, card["bom"], "thẻ sản phẩm")      # duoc-CR-816: chỉ khi thẻ trả dòng (đã có `bom.read`)

@@ -4,7 +4,7 @@
   * `product_legal_status`  — tên pháp lý, hồ sơ, giấy tờ của một mã, hoặc các giấy sắp hết hạn (duoc-CR-812).
 
 Không công thức, không chạm định mức (định mức ở `product_bom_tool.py`, tệp DUY NHẤT được phép). Gác quyền TRƯỚC, tra mã SAU:
-`bom.read` HOẶC `supplier.read` (cặp mã, như màn), `legal_name.read` (pháp lý). Mã ngoài phạm vi và mã không có cùng một câu.
+`product_supplier_code.read` (cặp mã, như màn), `legal_name.read` (pháp lý). Mã ngoài phạm vi và mã không có cùng một câu.
 Trường trả theo danh sách TRẮNG: bỏ tên người duyệt, ghi chú cặp; chữ tự do chỉ đi trong khóa `*_text`, cắt 200 ký tự.
 """
 from __future__ import annotations
@@ -20,9 +20,9 @@ from app.modules.legal_name.check_controller import LegalCheckRequest, check_leg
 from app.modules.legal_name.document_controller import list_expiring_legal_documents
 from app.modules.legal_name.model import LegalName
 from app.modules.product.model import Product
+from app.modules.product_supplier_code.controller import ENTITY as PAIR_ENTITY
 from app.modules.product_supplier_code.controller import list_product_supplier_codes
 from app.modules.product_supplier_code.resolve import SupplierItemMatch, resolve_supplier_items
-from app.modules.product_supplier_code.scope import pick_read_entity
 from app.modules.supplier.model import Supplier
 
 from .base import ToolContext, ToolSpec, denied
@@ -124,10 +124,10 @@ def _to_theirs(ctx: ToolContext, supplier: Supplier, codes: list[tuple[str, int]
 
 @guarded
 def supplier_item_resolve(ctx: ToolContext, args: dict) -> dict:
-    if not (ctx.can("bom") or ctx.can("supplier")):
+    if not ctx.can(PAIR_ENTITY):
         return denied(DENIED_PAIR)
     direction = "to_theirs" if str(args.get("direction") or "").strip().lower() == "to_theirs" else "to_ours"
-    supplier = _find_supplier(ctx, args, pick_read_entity(ctx.db, ctx.user))
+    supplier = _find_supplier(ctx, args, PAIR_ENTITY)
     if supplier is None:
         return {"error": NOT_FOUND}
     pairs = _item_inputs(args.get("items"), MAX_ITEMS if direction == "to_ours" else MAX_ITEMS_THEIRS)

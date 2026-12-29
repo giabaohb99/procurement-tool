@@ -20,6 +20,7 @@ from app.modules.company.model import Company
 from app.modules.product.model import Product
 from app.modules.supplier.model import Supplier
 
+from .formula_access import hidden_line_condition
 from .model import Bom, BomLine
 from .production_usage import find_boms_in_production
 from .serializer import bom_out
@@ -95,8 +96,8 @@ def _names(db: Session, model, ids: set[int]) -> dict[int, str]:
 
 
 def list_boms(db: Session, query, sort_by: str | None, sort_dir: str | None, offset: int, limit: int,
-              *, with_usage: bool = True) -> dict:
-    """`{total, items}` của trang. `query` là truy vấn Bom đã lọc phạm vi và bộ lọc."""
+              *, with_usage: bool = True, with_formula: bool) -> dict:
+    """`{total, items}` của trang. `query` là truy vấn Bom đã lọc phạm vi và bộ lọc. Thiếu quyền công thức thì số dòng chỉ đếm dòng được thấy."""
     order = sort_clauses(sort_by, sort_dir)
     total = query.count()
     rows = query.order_by(*order).offset(offset).limit(limit).all()
@@ -106,7 +107,7 @@ def list_boms(db: Session, query, sort_by: str | None, sort_dir: str | None, off
         unnamed = case((BomLine.component_id.is_(None) & (BomLine.supplied_by != bc.BomSupplier.PROCESSOR), 1), else_=0)
         counts = {r.bom_id: (int(r.n), int(r.u or 0)) for r in db.execute(
             select(BomLine.bom_id, func.count(BomLine.id).label("n"), func.sum(unnamed).label("u"))
-            .where(BomLine.bom_id.in_(ids)).group_by(BomLine.bom_id))}
+            .where(BomLine.bom_id.in_(ids), *([] if with_formula else [~hidden_line_condition()])).group_by(BomLine.bom_id))}
     products = _names(db, Product, {b.product_id for b in rows})
     suppliers = _names(db, Supplier, {b.processor_id for b in rows if b.processor_id})
     companies = _names(db, Company, {b.company_id for b in rows if b.company_id})

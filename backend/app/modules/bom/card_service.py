@@ -25,6 +25,7 @@ from app.modules.legal_name.model import LegalName, LegalNameProduct
 from app.modules.product.model import Product, ProductBrand
 from app.modules.supplier.model import Supplier
 
+from .formula_access import FORMULA_PRODUCT_ROLES
 from .model import Bom
 from .pick import _COLS, BomRow, row_from, select_bom
 from .serializer import serialize_bom_detail
@@ -43,8 +44,11 @@ def _product_header(db: Session, product: Product) -> dict:
 
 
 def get_product_card(db: Session, product: Product, *, processor_id: int | None = None, bom_id: int | None = None,
-                     can_read_bom: bool = False, can_read_legal: bool = False) -> dict:
+                     can_read_bom: bool = False, can_read_formula: bool = False, can_read_legal: bool = False) -> dict:
     """Thẻ của `product` (đã qua `get_scoped`). `bom_id` không thuộc mã này thì 404."""
+    #  Mã nguyên liệu, bán thành phẩm: thiếu quyền công thức thì coi như không có quyền định mức (duoc-CR-927).
+    if not can_read_formula and int(product.item_role or 0) in FORMULA_PRODUCT_ROLES:
+        can_read_bom = False
     heads = db.execute(select(*_COLS, Bom.code, Bom.company_id, Supplier.name.label("pname"))
                        .outerjoin(Supplier, Supplier.id == Bom.processor_id)
                        .where(Bom.product_id == product.id).order_by(Bom.version_no, Bom.id)).all()
@@ -70,7 +74,7 @@ def get_product_card(db: Session, product: Product, *, processor_id: int | None 
     if chosen is not None:
         if can_read_bom:
             bom = db.execute(select(Bom).where(Bom.id == chosen.id)).scalar_one()
-            out["bom"] = serialize_bom_detail(db, bom)
+            out["bom"] = serialize_bom_detail(db, bom, with_formula=can_read_formula)
         else:
             out["bom"] = {"id": chosen.id, "code": meta[chosen.id].code, "carton_qty": chosen.carton_qty, "box_qty": chosen.box_qty}
     proc = chosen.processor_id if chosen is not None else processor_id

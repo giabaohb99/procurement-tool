@@ -6,6 +6,7 @@ Giá trị dòng định mức nay lưu thật; ai thiếu `bom.read` thấy ô 
 import uuid
 from datetime import datetime
 
+from quyen_tab_san_pham_cr927 import grant_with_tabs
 import pytest
 
 from app.core import change_log_read_policy as pol
@@ -21,8 +22,9 @@ from hdld_factory import client_as  # noqa: F401
 from san_pham_p4_factory_cr814 import RAW, add_units, line, make_bom, make_products
 from san_pham_p1_factory_cr809 import fk_db  # noqa: F401
 
-B_READ = frozenset({("bom", "read")})
-S_READ = frozenset({("supplier", "read")})
+F_READ = frozenset({("bom", "read"), ("bom_formula", "read")})       # xem đủ công thức
+B_READ = frozenset({("bom", "read")})                                 # chỉ vật tư bao bì (duoc-CR-927)
+S_READ = frozenset({("product_supplier_code", "read")})
 L_READ = frozenset({("legal_name", "read")})
 NONE: frozenset = frozenset()
 
@@ -36,7 +38,8 @@ def _op2(field="qty", before="1", after="2", masked=False, table="tab_bom_line")
 def test_update_row_of_gated_column_masked_without_bom_read_and_real_with_it():
     out = pol.mask_change_row(_op2(), NONE)
     assert (out["before_value"], out["after_value"], out["is_masked"], out["mask_reason"]) == (None, None, True, "no_permission")
-    out = pol.mask_change_row(_op2(), B_READ)
+    assert pol.mask_change_row(_op2(), B_READ)["after_value"] is None          # `bom.read` một mình không đủ
+    out = pol.mask_change_row(_op2(), F_READ)
     assert (out["before_value"], out["after_value"], out["is_masked"], out["mask_reason"]) == ("1", "2", False, None)
 
 
@@ -61,15 +64,15 @@ def test_snapshot_rows_mask_gated_keys_only():
     assert out["snapshot_json"]["line_role"] == "9" and out["snapshot_json"]["bom_id"] == "3"
     assert (out["is_masked"], out["mask_reason"]) == (True, "no_permission")
     assert snap["qty"] == "1.5"                                                    # không sửa dòng gốc
-    assert pol.mask_change_row(row, B_READ)["snapshot_json"] == snap
+    assert pol.mask_change_row(row, F_READ)["snapshot_json"] == snap
 
 
-def test_gated_table_dropped_unless_one_of_two_keys():
+def test_gated_table_dropped_without_its_own_key():
     row = {"table_name": "tab_product_supplier_code", "op": CHANGE_OP_ADD, "field": "", "before_value": None,
            "after_value": None, "snapshot_json": {"supplier_code": "A-001"}, "is_masked": False}
     assert pol.mask_change_row(row, NONE) is None
     assert pol.mask_change_row(row, L_READ) is None
-    assert pol.mask_change_row(row, B_READ) is not None and pol.mask_change_row(row, S_READ) is not None
+    assert pol.mask_change_row(row, F_READ) is None and pol.mask_change_row(row, S_READ) is not None
     assert len(pol.mask_changes_for_viewer([row, _op2()], NONE)) == 1
 
 
@@ -77,17 +80,17 @@ def test_action_message_generic_without_gate_and_original_with_it():
     msg = "Đổi mã A-001 của nơi giả"
     assert "A-001" not in pol.audit_message_for_viewer("product_supplier_code", msg, NONE)
     assert pol.audit_message_for_viewer("product_supplier_code", msg, S_READ) == msg
-    assert pol.audit_message_for_viewer("product_supplier_code", msg, B_READ) == msg
+    assert pol.audit_message_for_viewer("product_supplier_code", msg, F_READ) != msg
     assert pol.audit_message_for_viewer("legal_change", "Giấy GIẢ-P6-01", B_READ) != "Giấy GIẢ-P6-01"
     assert pol.audit_message_for_viewer("legal_change", "Giấy GIẢ-P6-01", L_READ) == "Giấy GIẢ-P6-01"
     assert pol.audit_message_for_viewer("update", "Sửa", NONE) == "Sửa"
     assert pol.blocked_actions(NONE) == {"product_supplier_code", "legal_change"}
-    assert pol.blocked_actions(B_READ | L_READ) == set()
+    assert pol.blocked_actions(S_READ | L_READ) == set()
 
 
 def test_required_pairs_derived_from_the_three_tables():
     #  ("stock_value", "read"): tiền phiếu kho (bao-CR-810 D18, lỗi nhỏ 8 của bản rà D18/D19).
-    assert pol.REQUIRED_PAIRS == {("bom", "read"), ("supplier", "read"), ("legal_name", "read"), ("stock_value", "read"),
+    assert pol.REQUIRED_PAIRS == {("bom", "read"), ("bom_formula", "read"), ("product_supplier_code", "read"), ("legal_name", "read"), ("stock_value", "read"),
                                   ("production_price", "read")}   # đơn giá gia công (Sản xuất, plan mục 11)
 
 
@@ -145,7 +148,7 @@ def _viewer(db, user):
 def test_system_log_detail_masks_formula_values_for_viewer_without_bom_read(db, world):
     world.grant("a1", "change_log", "all", actions=("read",))
     world.grant("a2", "change_log", "all", actions=("read",))
-    world.grant("a2", "bom", "all", actions=("read",))
+    grant_with_tabs(world, "a2", bom=("read",))
     rid = uuid.uuid4().bytes
     req = _request(db, rid)
     db.add(ChangeLog(request_id=rid, table_name="tab_bom_line", row_id=4, op=CHANGE_OP_UPDATE, field="qty", before_value="1",
@@ -171,7 +174,7 @@ def test_system_log_detail_masks_formula_values_for_viewer_without_bom_read(db, 
 
 def test_system_log_page_and_detail_hide_gated_action_text_even_without_change_log_read(db, world):
     world.grant("a3", "audit", "all", actions=("read",))                                # UA: audit.read, không change_log.read
-    world.grant("a2", "supplier", "all", actions=("read",))
+    grant_with_tabs(world, "a2", supplier=("read",))
     rid = uuid.uuid4().bytes
     req = _request(db, rid, "/api/products/1/supplier-codes")
     _audit(db, rid, "product_supplier_code", "Đổi mã A-001 của Nơi gia công A (giả)")
@@ -217,8 +220,8 @@ def _logs(c, **params):
 
 def test_audit_logs_endpoint_masks_message_and_search_cannot_probe(db, world, client_as):  # noqa: F811
     for key in ("a1", "a2"):
-        world.grant(key, "product", "all", actions=("read",))
-    world.grant("a2", "supplier", "all", actions=("read",))
+        grant_with_tabs(world, key, product=("read",))
+    grant_with_tabs(world, "a2", supplier=("read",))
     db.add(AuditLog(entity="product", entity_id=77, action="product_supplier_code", message="Đổi mã A-001 của NGC9001", created_by=1))
     db.add(AuditLog(entity="product", entity_id=77, action="update", message="Sửa tên ghi chú A-001 công khai", created_by=1))
     db.commit()

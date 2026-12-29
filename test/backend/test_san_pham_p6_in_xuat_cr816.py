@@ -1,6 +1,7 @@
 """duoc-CR-816 P6-05 (F6): in một bản định mức, xuất Excel một bản, xuất Excel danh sách tên pháp lý — (S) SQLite. Dữ liệu GIẢ."""
 from io import BytesIO
 
+from quyen_tab_san_pham_cr927 import grant_with_tabs
 import pytest
 from openpyxl import load_workbook
 
@@ -17,8 +18,7 @@ def sample(fk_db):  # noqa: F811
 
 
 def _client(world, client_as, **ents):  # noqa: F811
-    for ent, acts in ents.items():
-        world.grant("a1", ent, "all", actions=acts)
+    grant_with_tabs(world, "a1", **ents)
     return client_as(world.actor("a1"))
 
 

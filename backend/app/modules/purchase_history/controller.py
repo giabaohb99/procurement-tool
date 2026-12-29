@@ -1,6 +1,6 @@
 """Lịch sử mua hàng — 2 route (theo SP / theo NCC) dùng chung 1 service, mỗi route kèm một route `/filters` đổ ô lọc.
 
-Tách 2 route để quyền đúng ngữ nghĩa: xem lịch sử ở màn Sản phẩm cần `product.read`,
+Tách 2 route để quyền đúng ngữ nghĩa: xem lịch sử ở màn Sản phẩm cần `product_purchase_history.read`,
 ở màn NCC cần `supplier.read`. Không áp `apply_scope` — mọi user có quyền đọc đều thấy
 toàn bộ lịch sử (đã chốt trong thiết kế: dữ liệu tham chiếu giá nội bộ).
 """
@@ -61,9 +61,9 @@ def product_purchase_history(
     filters: HistoryFilter = Depends(read_history_filter),
     pg: dict = Depends(pagination),
     db: Session = Depends(get_db),
-    user=Depends(require("product", "read")),
+    user=Depends(require("product_purchase_history", "read")),
 ):
-    # Màn này chỉ đòi `product.read` (người YÊU CẦU cũng vào được để tham chiếu giá cũ),
+    # Màn này chỉ đòi `product_purchase_history.read` (người YÊU CẦU cũng vào được để tham chiếu giá cũ),
     # nhưng NCC là thông tin riêng của khối thu mua -> ai không có `supplier.read` thì
     # không được thấy. Chặn ở BACKEND chứ không chỉ ẩn cột: ẩn ở giao diện thì gọi thẳng
     # API vẫn đọc được nguyên tên NCC.
@@ -89,7 +89,7 @@ def supplier_purchase_history(
 
 
 @router.get("/api/products/{code}/purchase-history/filters")
-def product_purchase_history_filters(code: str, db: Session = Depends(get_db), user=Depends(require("product", "read"))):
+def product_purchase_history_filters(code: str, db: Session = Depends(get_db), user=Depends(require("product_purchase_history", "read"))):
     """Ô chọn của bộ lọc lịch sử mua một mặt hàng: nhà cung cấp (rỗng khi thiếu `supplier.read`) và công ty, kèm số lần mua."""
     show_supplier = user_has_permission(db, user, "supplier", "read")
     return success(list_filter_service.list_filter_options(db, product_code=code, show_supplier=show_supplier))

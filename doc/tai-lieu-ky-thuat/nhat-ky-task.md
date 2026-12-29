@@ -1971,6 +1971,21 @@ Lịch sử mua hàng ở trang sản phẩm và trang nhà cung cấp nay lọc
 
 Mã nguồn: `purchase_history/controller.py`, `purchase_history/list_filter_service.py`, `purchase-history-qty-range.tsx`, `purchase-history-columns.tsx`, `use-purchase-history-filters.ts`
 
+## duoc-CR-927-quyen-theo-tab-san-pham | Mỗi tab của trang sản phẩm một quyền riêng, giấu được công thức bán thành phẩm
+
+- status: xong
+- date: 2026-12-29
+- pic: NSU231
+- tag: Được
+
+Trước đây nhiều tab của trang sản phẩm dùng chung một quyền, nên cho xem định mức là lộ luôn công thức. Nay mỗi tab có một quyền riêng, nằm chung nhóm Sản phẩm ở màn Phân quyền: thông tin, định mức, dùng trong sản phẩm, lịch sử mua hàng, lịch sử thay đổi, mã nhà cung cấp, pháp lý, tệp đính kèm. Tab tồn kho dùng quyền ở nhóm Kho sản xuất.
+
+Định mức có hai quyền: vật tư bao bì và bán thành phẩm. Người chỉ có quyền bao bì không thấy dòng ruột, nguyên liệu, phụ gia, cũng không mở được định mức của mã bán thành phẩm. Máy chủ không gửi các dòng đó ra màn hình, bản in, tệp Excel hay Trợ lý. Người đó sửa phần bao bì rồi lưu thì phần đang giấu vẫn giữ nguyên.
+
+Vai trò đang có quyền gì thì vẫn giữ quyền đó sau khi nâng cấp, trừ công thức bán thành phẩm: vai Quản lý sản xuất và vai Lập định mức được xem, vai Pháp lý và vai Xem định mức chỉ thấy vật tư bao bì. Vai tự tạo nào không được biết công thức thì quản trị bỏ tick quyền bán thành phẩm.
+
+Mã nguồn: `bom/formula_access.py`, `core/permissions.py`, `seed.py`, `permission-groups.ts`, `product-detail-tabs.tsx`
+
 ## duoc-CR-926-sua-thang-ban-hieu-luc | Sửa thẳng định mức đang hiệu lực, không qua bản nháp
 
 - status: xong

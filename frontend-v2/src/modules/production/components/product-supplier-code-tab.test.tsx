@@ -64,15 +64,15 @@ const renderTab = () =>
 describe('ProductSupplierCodeTab', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    state.perms = new Set(['supplier.read'])
+    state.perms = new Set(['supplier.read', 'product_supplier_code.read'])
     state.list = { items: [pair(), pair({ id: 2, supplier_item_code: 'B-12', status: 2, status_label: 'Hiệu lực', is_default: false })], total: 2 }
     state.enabled = []
     state.mutationHookCalls = 0
     state.confirm.mockResolvedValue(true)
   })
 
-  it('thiếu cả bom.read lẫn supplier.read: báo thiếu quyền và hook tắt', () => {
-    state.perms = new Set(['product.write'])
+  it('thiếu product_supplier_code.read: báo thiếu quyền và hook tắt', () => {
+    state.perms = new Set(['product_supplier_code.write'])
     renderTab()
     expect(screen.getByText('Bạn chưa được cấp quyền xem mã nhà cung cấp.')).toBeInTheDocument()
     expect(state.enabled.every((e) => e === false)).toBe(true)
@@ -85,31 +85,31 @@ describe('ProductSupplierCodeTab', () => {
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
 
-  it('có product.write cùng quyền đọc nhà cung cấp và đơn vị tính: có nút Thêm cặp mã', () => {
-    state.perms = new Set(['supplier.read', 'unit.read', 'product.write'])
+  it('có product_supplier_code.write cùng quyền đọc nhà cung cấp và đơn vị tính: có nút Thêm cặp mã', () => {
+    state.perms = new Set(['supplier.read', 'product_supplier_code.read', 'unit.read', 'product_supplier_code.write'])
     renderTab()
     expect(screen.getByRole('button', { name: /Thêm cặp mã/ })).toBeInTheDocument()
   })
 
   it('thiếu quyền đọc đơn vị tính hoặc nhà cung cấp thì không có nút Thêm (hộp sẽ ăn 403)', () => {
-    state.perms = new Set(['supplier.read', 'product.write'])
+    state.perms = new Set(['supplier.read', 'product_supplier_code.read', 'product_supplier_code.write'])
     const { unmount } = renderTab()
     expect(screen.queryByRole('button', { name: /Thêm cặp mã/ })).not.toBeInTheDocument()
     unmount()
-    state.perms = new Set(['bom.read', 'unit.read', 'product.write'])
+    state.perms = new Set(['product_supplier_code.read', 'unit.read', 'product_supplier_code.write'])
     renderTab()
     expect(screen.queryByRole('button', { name: /Thêm cặp mã/ })).not.toBeInTheDocument()
   })
 
   it('chỉ dựng MỘT bộ mutation cho cả bảng, không mỗi dòng một bộ', () => {
-    state.perms = new Set(['supplier.read', 'product.write', 'product.approve'])
+    state.perms = new Set(['supplier.read', 'product_supplier_code.read', 'product_supplier_code.write', 'product_supplier_code.approve'])
     state.list = { items: [pair(), pair({ id: 2 }), pair({ id: 3 }), pair({ id: 4 })], total: 4 }
     renderTab()
     expect(state.mutationHookCalls).toBeLessThan(4)
   })
 
   it('bấm Xóa ở hai dòng khác nhau: dòng sau không chạy song song với dòng trước', async () => {
-    state.perms = new Set(['supplier.read', 'product.write'])
+    state.perms = new Set(['supplier.read', 'product_supplier_code.read', 'product_supplier_code.write'])
     state.list = { items: [pair({ id: 1 }), pair({ id: 2, supplier_item_code: 'B-12', is_default: false })], total: 2 }
     state.remove.mockReturnValue(new Promise(() => {})) // dòng đầu chưa xong
     const user = userEvent.setup()
@@ -125,7 +125,7 @@ describe('ProductSupplierCodeTab', () => {
   })
 
   it('Ngưng: một hộp ghi chú chung của tab, gửi đúng dòng đã chọn', async () => {
-    state.perms = new Set(['supplier.read', 'product.write'])
+    state.perms = new Set(['supplier.read', 'product_supplier_code.read', 'product_supplier_code.write'])
     state.stop.mockResolvedValue({})
     const user = userEvent.setup()
     renderTab()
@@ -139,7 +139,7 @@ describe('ProductSupplierCodeTab', () => {
   })
 
   it('duyệt nhiều cặp hỏi lại; Hủy thì không duyệt và giữ tick; duyệt một dòng bằng menu không hỏi', async () => {
-    state.perms = new Set(['supplier.read', 'product.approve'])
+    state.perms = new Set(['supplier.read', 'product_supplier_code.read', 'product_supplier_code.approve'])
     state.list = { items: [pair({ id: 1 }), pair({ id: 3, supplier_item_code: 'C-3' })], total: 2 }
     state.approve.mockResolvedValue({ approved: [1, 3], skipped: [], approved_count: 2, skipped_count: 0 })
     state.confirm.mockResolvedValueOnce(false)
@@ -160,7 +160,7 @@ describe('ProductSupplierCodeTab', () => {
   })
 
   it('duyệt lô lỗi 400: hiện NGUYÊN chuỗi, giữ tick, không gọi lại', async () => {
-    state.perms = new Set(['supplier.read', 'product.approve'])
+    state.perms = new Set(['supplier.read', 'product_supplier_code.read', 'product_supplier_code.approve'])
     const message = 'Cặp id 2 đã ngưng dùng; Không có cặp mã id 9 (và 3 lỗi nữa)'
     state.approve.mockRejectedValue({ response: { status: 400, data: { error: { message } } }, message })
     renderTab()
@@ -175,7 +175,7 @@ describe('ProductSupplierCodeTab', () => {
   })
 
   it('chưa tick thì nút Duyệt tắt, bấm đúp lúc duyệt chỉ gọi một lần', async () => {
-    state.perms = new Set(['supplier.read', 'product.approve'])
+    state.perms = new Set(['supplier.read', 'product_supplier_code.read', 'product_supplier_code.approve'])
     state.approve.mockResolvedValue({ approved: [1], skipped: [], approved_count: 1, skipped_count: 0 })
     renderTab()
     expect(screen.getByRole('button', { name: 'Duyệt 0 cặp đã chọn' })).toBeDisabled()
@@ -199,7 +199,7 @@ describe('ProductSupplierCodeTab', () => {
   })
 
   it('narrows by status and by the extra filters, and never approves a ticked pair that got filtered out', async () => {
-    state.perms = new Set(['supplier.read', 'product.approve'])
+    state.perms = new Set(['supplier.read', 'product_supplier_code.read', 'product_supplier_code.approve'])
     state.list = { items: [pair(), pair({ id: 2, supplier_item_code: 'B-12', supplier_unit_id: 6, supplier_unit_name: 'bao' })], total: 2 }
     const user = userEvent.setup()
     renderTab()
@@ -214,7 +214,7 @@ describe('ProductSupplierCodeTab', () => {
 
   //  Tick rồi mới gõ tìm: cặp bị ẩn không được duyệt theo.
   it('drops hidden pairs from the approval batch while searching', () => {
-    state.perms = new Set(['supplier.read', 'product.approve'])
+    state.perms = new Set(['supplier.read', 'product_supplier_code.read', 'product_supplier_code.approve'])
     state.list = { items: [pair(), pair({ id: 2, supplier_item_code: 'B-12' })], total: 2 }
     renderTab()
     for (const c of screen.getAllByRole('checkbox', { name: /NCC01/ })) fireEvent.click(c)

@@ -25,6 +25,7 @@ from app.modules.product.model import Product
 from .common import NOT_FOUND, fresh_map
 from .cycle_check import check_bom_graph
 from .edit_rules import check_active_edit
+from .formula_access import check_submitted_lines, hidden_line_ids
 from .line_rules import MAX_LINES, VALUE_FIELDS, check_line, normalize_line
 from .lines_signature import lines_signature, stale_message
 from .model import Bom, BomLine
@@ -59,7 +60,8 @@ def _check_same_as_chains(db: Session, owner_product_id: int, same_as_ids: set[i
         raise HTTPException(400, "Mã được làm ra đang là mã gốc của một mã khác (cùng ruột), không được trỏ sang mã khác")
 
 
-def _apply(db: Session, bom: Bom, items: list[dict], existing: dict[int, BomLine], user_id: int) -> LineChanges:
+def _apply(db: Session, bom: Bom, items: list[dict], existing: dict[int, BomLine], user_id: int,
+           protected: set[int]) -> LineChanges:
     ids = [i.get("id") for i in items if i.get("id")]
     if len(ids) != len(set(ids)):
         raise HTTPException(400, "Có dòng trùng id")
@@ -92,7 +94,7 @@ def _apply(db: Session, bom: Bom, items: list[dict], existing: dict[int, BomLine
             old.updated_by = user_id
             changes.updated += 1
     _check_same_as_chains(db, bom.product_id, new_same_as)
-    kept = set(ids)
+    kept = set(ids) | protected
     for line_id, line in existing.items():
         if line_id not in kept:
             db.delete(line)
@@ -112,11 +114,12 @@ def _check_editable(db: Session, bom: Bom, items: list[dict], can_edit_active: b
 
 
 def save_lines(db: Session, bom_id: int, items: list[dict], user_id: int, expected_signature: str | None = None,
-               *, can_edit_active: bool = False) -> LineChanges:
+               *, can_edit_active: bool = False, with_formula: bool = True) -> LineChanges:
     """Lưu cả bộ dòng của một bản. Trả số dòng thêm, sửa, bỏ.
 
     `can_edit_active`: người lưu có quyền duyệt định mức, tức được sửa thẳng bản đang hiệu lực (xem `_check_editable`).
 
+    `with_formula = False`: người lưu không thấy dòng công thức, nên các dòng đó vắng trong `items` mà vẫn được giữ (duoc-CR-927).
     `expected_signature` có thì so với chữ ký các dòng hiện có SAU khi đã khóa (duoc-CR-824 BE-2); lệch là 409 nêu người sửa cuối.
     """
     if len(items) > MAX_LINES:
@@ -127,7 +130,13 @@ def save_lines(db: Session, bom_id: int, items: list[dict], user_id: int, expect
         existing = {line.id: line for line in lock_rows(db, BomLine, BomLine.bom_id == bom.id)}
         if expected_signature and expected_signature != lines_signature(existing.values()):
             raise HTTPException(409, stale_message(resolve_actor(db, bom.updated_by) if bom.updated_by else "", bom.updated_at))
-        changes = _apply(db, bom, items, existing, user_id)
+        protected: set[int] = set()
+        if not with_formula:
+            protected = hidden_line_ids(db, bom.id)
+            check_submitted_lines(db, items, protected)
+            if len(items) + len(protected) > MAX_LINES:
+                raise HTTPException(400, f"Một bản định mức tối đa {MAX_LINES} dòng, kể cả dòng bán thành phẩm")
+        changes = _apply(db, bom, items, existing, user_id, protected)
         if not changes.any:
             db.rollback()
             return changes

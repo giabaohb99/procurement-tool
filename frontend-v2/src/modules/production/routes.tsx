@@ -74,7 +74,7 @@ export const productionModule: ErpModule = {
       label: 'Nhật ký sản phẩm',
       path: appRoutes.production.productLogs,
       icon: History,
-      entities: ['product', 'bom', 'legal_name'],
+      entities: ['product_history', 'product', 'bom', 'legal_name'],
       group: 'Sản phẩm',
     },
     {
@@ -86,12 +86,12 @@ export const productionModule: ErpModule = {
     },
     {
       //  Mã nhà cung cấp (duoc-CR-824, B13) gộp màn Duyệt của CR-817. Mục menu là cái GÁC `/production/supplier-codes` và đường cũ `/pending`
-      //  (gác điều hướng mặc định mở, khớp tiền tố): thiếu cả `bom.read` lẫn `supplier.read` thì không có mục và gõ thẳng bị chặn.
-      //  Nút Duyệt trong màn vẫn gác `product.approve` riêng.
+      //  (gác điều hướng mặc định mở, khớp tiền tố): thiếu `product_supplier_code.read` thì không có mục và gõ thẳng bị chặn.
+      //  Nút Duyệt trong màn vẫn gác `product_supplier_code.approve` riêng.
       label: 'Mã nhà cung cấp',
       path: appRoutes.production.supplierCodes,
       icon: ClipboardCheck,
-      entities: ['bom', 'supplier'],
+      entity: 'product_supplier_code',
       //  Ẩn khỏi menu (người chủ yêu cầu 28/12/2026); giữ mục khai báo vì nó gác quyền của đường này.
       hidden: true,
       group: 'Nhà cung cấp',

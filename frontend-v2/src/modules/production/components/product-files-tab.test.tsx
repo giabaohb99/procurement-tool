@@ -36,13 +36,13 @@ describe('ProductFilesTab', () => {
     expect(state.cards.map((c) => c.defaultDocType)).toEqual(['product_design', 'product_certification'])
   })
 
-  it('thiếu product.write thì chỉ xem (không tải lên, không xóa)', () => {
+  it('thiếu product_file.write thì chỉ xem (không tải lên, không xóa)', () => {
     render(wrap(new QueryClient(), 1))
     expect(state.cards.every((c) => c.canManage === false)).toBe(true)
   })
 
-  it('có product.write thì được quản lý tệp', () => {
-    state.perms = new Set(['product.read', 'product.write'])
+  it('có product_file.write thì được quản lý tệp', () => {
+    state.perms = new Set(['product.read', 'product_file.write'])
     render(wrap(new QueryClient(), 1))
     expect(state.cards.every((c) => c.canManage === true)).toBe(true)
   })

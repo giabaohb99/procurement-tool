@@ -20,18 +20,16 @@ def _call(c, method, url, body=None):
 
 @pytest.mark.parametrize("method,url", READ_ROUTES)
 def test_only_product_read_gets_403_on_read_routes(fk_db, world, client_as, method, url):  # noqa: F811
-    c = pair_client(world, client_as, product=("read", "write", "approve"), supplier=(), bom=())
+    c = pair_client(world, client_as, code=(), product=("read", "write", "approve"), supplier=("read",), bom=("read",))
     assert _call(c, method, url).status_code == 403
 
 
-@pytest.mark.parametrize("grants", [{"bom": ("read",), "supplier": ()}, {"bom": (), "supplier": ("read",)},
-                                    {"bom": ("read",), "supplier": ("read",)}])
-def test_either_bom_read_or_supplier_read_sees_rows_not_empty(fk_db, world, client_as, grants):  # noqa: F811
-    """Quyết 20: người chỉ có `bom.read` không được thấy rỗng (gác `supplier` cố định ra `false()`)."""
+def test_own_read_key_alone_sees_rows_not_empty(fk_db, world, client_as):  # noqa: F811
+    """duoc-CR-927: chỉ cần `product_supplier_code.read`, không cần `bom` hay `supplier`, và không được thấy rỗng."""
     w = make_world(fk_db)
     add_pair(fk_db, w.p.cht, w.s.a, "A-001", approve=True)
     pair = add_pair(fk_db, w.p.nap, w.s.a, "A-002")
-    c = pair_client(world, client_as, product=("read",), **grants)
+    c = pair_client(world, client_as, code=("read",), supplier=())
     got = data(c.get(BASE))
     assert got["total"] == 2 and len(got["items"]) == 2
     assert data(c.get(f"{BASE}/{pair.id}"))["supplier_item_code"] == "A-002"
@@ -46,7 +44,7 @@ def test_dept_head_seed_role_can_read_every_pair_but_not_write(fk_db, world, cli
     assert perms["supplier"] == (["read"], "all") and "bom" not in perms
     w = make_world(fk_db)
     add_pair(fk_db, w.p.cht, w.s.a, "A-001", approve=True)
-    for entity in ("supplier", "product"):
+    for entity in ("supplier", "product", "product_supplier_code"):
         actions, scope = perms[entity]
         world.grant("a1", entity, scope, actions=tuple(actions))
     c = client_as(world.actor("a1"))
@@ -56,25 +54,25 @@ def test_dept_head_seed_role_can_read_every_pair_but_not_write(fk_db, world, cli
 
 
 @pytest.mark.parametrize("method,url,body", WRITE_ROUTES)
-def test_write_routes_need_product_write(fk_db, world, client_as, method, url, body):  # noqa: F811
-    c = pair_client(world, client_as, product=("read", "approve"), supplier=("read",), bom=("read",))
+def test_write_routes_need_their_own_write_key(fk_db, world, client_as, method, url, body):  # noqa: F811
+    c = pair_client(world, client_as, code=("read", "approve"), product=("read", "write"))
     assert _call(c, method, url, body).status_code == 403, url
 
 
-def test_approve_needs_product_approve_and_admin_has_everything(fk_db, world, client_as):  # noqa: F811
+def test_approve_needs_its_own_approve_key_and_admin_has_everything(fk_db, world, client_as):  # noqa: F811
     w = make_world(fk_db)
     pair = add_pair(fk_db, w.p.cht, w.s.a, "A-001")
-    writer = pair_client(world, client_as, product=("read", "write"), key="a1")
+    writer = pair_client(world, client_as, code=("read", "write"), product=("read", "approve"), key="a1")
     assert writer.post(f"{BASE}/approve", json={"ids": [pair.id]}).status_code == 403
-    full = pair_client(world, client_as, product=("read", "write", "approve"), key="a2")
+    full = pair_client(world, client_as, key="a2")
     assert data(full.post(f"{BASE}/approve", json={"ids": [pair.id]}))["approved"] == [pair.id]
     assert writer.post(f"{BASE}/{pair.id}/stop").status_code == 200                       # ngưng, mở lại là việc của `write`
     assert data(writer.post(f"{BASE}/{pair.id}/reopen"))["status"] == 2
 
 
-def test_no_new_permission_key_was_added():
-    """Quyết 1: dùng khóa có sẵn, bài đếm khóa vẫn 99 và không có khóa `product_supplier_code`."""
-    assert "product_supplier_code" not in ENTITIES and len(ENTITIES) == 102 == len(SCOPE_FIELDS)  # 102 từ Yêu cầu / Đơn hàng sản xuất (ba khóa production_*)
+def test_supplier_codes_have_their_own_permission_key():
+    """duoc-CR-927 thay quyết 1 của P5 (dùng ké `product`, `bom`, `supplier`) bằng khóa riêng của tab."""
+    assert "product_supplier_code" in ENTITIES and len(ENTITIES) == 108 == len(SCOPE_FIELDS)
 
 
 def test_every_controller_file_calls_apply_scope_or_get_scoped_itself():

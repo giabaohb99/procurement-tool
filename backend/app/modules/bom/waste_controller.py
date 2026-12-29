@@ -8,6 +8,7 @@ from app.core.response import success
 from app.core.scoping import get_scoped
 
 from .common import NOT_FOUND
+from .formula_access import can_read_formula, ensure_bom_visible
 from .formula_view_log import log_lines_views
 from .material_need_service import calculate_materials
 from .model import Bom
@@ -22,7 +23,7 @@ def _ensure_visible(db: Session, bom_id: int, user) -> Bom:
     bom = get_scoped(db, Bom, "bom", bom_id, user, get_perm_profile(db, user), "read")
     if bom is None:
         raise HTTPException(404, NOT_FOUND)
-    return bom
+    return ensure_bom_visible(db, user, bom)
 
 
 @router.post("/{bom_id}/materials")
@@ -35,7 +36,7 @@ def calculate_bom_materials(bom_id: int, data: BomMaterialRequest, db: Session =
     """
     _ensure_visible(db, bom_id, user)
     try:
-        result = calculate_materials(db, bom_id, data.qty)
+        result = calculate_materials(db, bom_id, data.qty, with_formula=can_read_formula(db, user))
     except BomExplodeError as exc:
         raise HTTPException(400, str(exc)) from None
     log_lines_views(db, user.id, [(ln["parent_bom_id"], role) for ln in result["lines"] for role in ln["line_roles"]], "tính vật tư")

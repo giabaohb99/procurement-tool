@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { apiGet, apiPost, apiPut } from '@/core/api'
@@ -12,11 +13,19 @@ const name = (id: number, label: string, over = {}) => ({
   id, code: `PL${id}`, name: label, category: 2, category_label: 'Phân bón', active_ingredient: '', note: '', is_active: true, record_count: 0, product_count: 0, lessee_names: '', ...over,
 })
 
+function Where() {
+  const { pathname } = useLocation()
+  return pathname === '/' ? null : <p>Trang {pathname}</p>
+}
+
 function show(attachedIds: number[] = [], canCreate = false) {
   const onClose = vi.fn()
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <LegalNamePickerDialog productId={7} productLabel="HH01" attachedIds={attachedIds} canCreate={canCreate} onClose={onClose} />
+      <MemoryRouter>
+        <LegalNamePickerDialog productId={7} productLabel="HH01" attachedIds={attachedIds} canCreate={canCreate} onClose={onClose} />
+        <Where />
+      </MemoryRouter>
     </QueryClientProvider>,
   )
   return onClose
@@ -66,18 +75,32 @@ describe('LegalNamePickerDialog', () => {
     expect(screen.getByRole('listitem')).toHaveTextContent('CÔNG TY B')
   })
 
-  it('creates a missing name from the typed text, picks it, and attaches it on confirm', async () => {
-    const user = userEvent.setup()
+  const quickCreate = async (user: ReturnType<typeof userEvent.setup>) => {
     vi.mocked(apiPost).mockReset().mockResolvedValue(name(9, 'Kali vàng'))
-    show([], true)
     await user.click(screen.getByRole('combobox', { name: 'Tên pháp lý' }))
     await user.type(screen.getByPlaceholderText(/hoạt chất/), 'Kali vàng')
     await user.click(await screen.findByRole('button', { name: /Kali vàng/ }))
-    expect(await screen.findByRole('listitem')).toHaveTextContent('Kali vàng')
+  }
+
+  it('quick create makes the name, attaches it to the product and opens its page', async () => {
+    const user = userEvent.setup()
+    const onClose = show([], true)
+    await quickCreate(user)
+    expect(await screen.findByText('Trang /production/legal-names/9')).toBeInTheDocument()
     expect(vi.mocked(apiPost).mock.calls[0][1]).toMatchObject({ name: 'Kali vàng' })
-    expect(apiPut).not.toHaveBeenCalled()
-    await user.click(screen.getByRole('button', { name: 'Thêm pháp lý' }))
-    await vi.waitFor(() => expect(vi.mocked(apiPut).mock.calls[0]?.[1]).toEqual({ product_ids: [7], legal_name_id: 9 }))
+    expect(vi.mocked(apiPut).mock.calls.map((c) => c[1])).toEqual([{ product_ids: [7], legal_name_id: 9 }])
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('stays in the dialog with the new name picked when attaching fails', async () => {
+    const user = userEvent.setup()
+    vi.mocked(apiPut).mockReset().mockRejectedValue(new Error('x'))
+    const onClose = show([], true)
+    await quickCreate(user)
+    expect(await screen.findByRole('listitem')).toHaveTextContent('Kali vàng')
+    await vi.waitFor(() => expect(apiPut).toHaveBeenCalledTimes(1))
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.queryByText(/^Trang /)).not.toBeInTheDocument()
   })
 
   it('offers no quick create without the right', async () => {

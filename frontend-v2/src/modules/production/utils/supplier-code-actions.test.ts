@@ -4,11 +4,11 @@ import type { PermissionAction, PermissionEntity } from '@/core/authorization/pe
 import { getSupplierCodeActions, isSupplierCodeSelectable } from './supplier-code-actions'
 
 const can = (...grants: string[]) => (entity: PermissionEntity, action: PermissionAction) => grants.includes(`${entity}.${action}`)
-const WRITE = can('product.write')
-const ALL = can('product.write', 'product.approve')
+const WRITE = can('product_supplier_code.write')
+const ALL = can('product_supplier_code.write', 'product_supplier_code.approve')
 
 describe('getSupplierCodeActions', () => {
-  it('pending pair: edit, default (when not default), stop, delete; approve only with product.approve', () => {
+  it('pending pair: edit, default (when not default), stop, delete; approve only with product_supplier_code.approve', () => {
     expect(getSupplierCodeActions({ status: 1, is_default: false }, WRITE)).toEqual(['edit', 'setDefault', 'stop', 'delete'])
     expect(getSupplierCodeActions({ status: 1, is_default: false }, ALL)).toEqual(['edit', 'setDefault', 'stop', 'approve', 'delete'])
   })
@@ -18,9 +18,9 @@ describe('getSupplierCodeActions', () => {
   it('stopped pair: edit, reopen, delete only', () => {
     expect(getSupplierCodeActions({ status: 3, is_default: false }, ALL)).toEqual(['edit', 'reopen', 'delete'])
   })
-  it('without product.write nothing but approve is offered', () => {
-    expect(getSupplierCodeActions({ status: 1, is_default: false }, can('product.approve'))).toEqual(['approve'])
-    expect(getSupplierCodeActions({ status: 2, is_default: false }, can('product.read'))).toEqual([])
+  it('without product_supplier_code.write nothing but approve is offered', () => {
+    expect(getSupplierCodeActions({ status: 1, is_default: false }, can('product_supplier_code.approve'))).toEqual(['approve'])
+    expect(getSupplierCodeActions({ status: 2, is_default: false }, can('product_supplier_code.read'))).toEqual([])
   })
 })
 

@@ -3,6 +3,7 @@ Quyền kiểm TRƯỚC khi tra mã; chữ tự do chỉ trong khóa `*_text`; k
 import json
 from datetime import date, timedelta
 
+from quyen_tab_san_pham_cr927 import grant_with_tabs
 import pytest
 
 from app.core.logging_codes import AI_CHANNEL_TELEGRAM
@@ -25,7 +26,7 @@ def run(db, user, name, args, channel=AI_CHANNEL_TELEGRAM):
 @pytest.fixture
 def env(fk_db, world):
     w = make_world(fk_db)
-    world.grant("a1", "bom", "all", actions=("read",))
+    grant_with_tabs(world, "a1", bom=("read",))
     return fk_db, w, world, world.actor("a1").user
 
 
@@ -66,7 +67,7 @@ def test_quyen_mot_trong_hai_va_thieu_ca_hai_bi_tu_choi_truoc_khi_tra_ma(env):
     db, w, world, user = env
     add_pair(db, w.p.cht, w.s.b, "B-001", approve=True)
     args = {"supplier_code": "NCC9002", "items": ["B-001"]}
-    world.grant("a2", "supplier", "all", actions=("read",))                      # chỉ supplier.read: vẫn được (như màn)
+    grant_with_tabs(world, "a2", supplier=("read",))                      # chỉ supplier.read: vẫn được (như màn)
     assert run(db, world.actor("a2").user, RESOLVE, args)["items"][0]["result"] == "matched"
     none = world.actor("a3").user                                                # không có bom.read lẫn supplier.read
     denied = run(db, none, RESOLVE, args)
@@ -91,7 +92,7 @@ def test_nha_cung_cap_khong_co_va_tham_so_xau_khong_vo(env):
 def legal(env):
     db, w, world, _user = env
     world.grant("b1", "legal_name", "all", actions=("read",))
-    world.grant("b1", "product", "all", actions=("read",))
+    grant_with_tabs(world, "b1", product=("read",))
     today = date.today()
     name = add_name(db, "Tên thử L9021", code="L9021-CODE")
     rec = add_record(db, name.id, 1)
@@ -131,7 +132,7 @@ def test_giay_sap_het_han_dung_ngay_con_lai_va_bo_thieu_ngay(legal):
 def test_phap_ly_thieu_quyen_va_ma_khong_co_cung_mot_cau(legal):
     db, world, user, prod = legal
     nobody = world.actor("a2").user                                              # có product.read, không legal_name.read
-    world.grant("a2", "product", "all", actions=("read",))
+    grant_with_tabs(world, "a2", product=("read",))
     denied = run(db, nobody, LEGAL, {"product_code": "HH9021"})
     assert denied["denied"] is True and denied == run(db, nobody, LEGAL, {"product_code": "KHONGCO"})
     assert denied == run(db, nobody, LEGAL, {"expiring_within_days": 30})

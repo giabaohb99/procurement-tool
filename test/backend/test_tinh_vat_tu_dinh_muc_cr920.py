@@ -2,6 +2,7 @@
 import io
 from decimal import Decimal as D
 
+from quyen_tab_san_pham_cr927 import grant_with_tabs
 import pytest
 from openpyxl import load_workbook
 
@@ -16,7 +17,7 @@ FEE = BomLineRole.PACKING_FEE
 
 
 def _client(world, client_as, key="a1", actions=("read", "write", "approve", "create")):  # noqa: F811
-    world.grant(key, "bom", "all", actions=actions)
+    grant_with_tabs(world, key, bom=actions)
     return client_as(world.actor(key))
 
 
@@ -222,7 +223,7 @@ def test_retired_bom_is_locked(world, client_as, no_sync):  # noqa: F811
 def test_read_and_write_follow_bom_permission(world, client_as, no_sync):  # noqa: F811
     s = build_sample(world.db)
     need_url, items_url = f"/api/boms/{s.hh.id}/materials", f"/api/boms/{s.hh.id}/waste-items"
-    world.grant("a2", "product", "all", actions=("read", "write"))
+    grant_with_tabs(world, "a2", product=("read", "write"))
     outsider = client_as(world.actor("a2"))
     assert {outsider.post(need_url, json={"qty": 1}).status_code, outsider.get(items_url).status_code, outsider.get(SETS).status_code} == {403}
     reader = _client(world, client_as, actions=("read",))

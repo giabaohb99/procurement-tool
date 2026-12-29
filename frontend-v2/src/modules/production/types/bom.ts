@@ -91,6 +91,8 @@ export interface BomDetail extends BomSummary {
   updated_by_name?: string
   /** Chữ ký các dòng (16 ký tự); gửi lại là `expected_signature` khi lưu dòng để chặn ghi đè dòng người khác vừa sửa. */
   lines_signature?: string
+  /** Bản còn dòng bán thành phẩm mà người xem chưa được cấp quyền xem (duoc-CR-927); `lines` đã bỏ các dòng đó. */
+  formula_hidden?: boolean
 }
 
 /**

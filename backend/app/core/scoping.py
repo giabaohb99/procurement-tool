@@ -401,6 +401,13 @@ SCOPE_FIELDS = {
     #  duoc-CR-814: định mức sản phẩm — công thức gốc dùng chung mọi pháp nhân (mã là PUBLIC), không có cột chủ sở hữu để lọc dòng;
     #  giấu bằng QUYỀN `bom.read` (chỉ `admin` có sẵn), không bằng phạm vi.
     "bom":              PUBLIC,
+    #  duoc-CR-927: khóa của từng tab trang sản phẩm. Mã và định mức là dữ liệu gốc dùng chung nên cũng không lọc dòng.
+    "bom_formula":      PUBLIC,
+    "bom_where_used":   PUBLIC,
+    "product_purchase_history": PUBLIC,
+    "product_history":  PUBLIC,
+    "product_supplier_code": PUBLIC,
+    "product_file":     PUBLIC,
     #  bao-CR-818: giấy phép của nơi gia công — hồ sơ của nhà cung cấp, mà nhà cung cấp là PUBLIC; không có pháp nhân để lọc dòng.
     #  Giấu bằng QUYỀN `supplier_license.read`.
     "supplier_license": PUBLIC,

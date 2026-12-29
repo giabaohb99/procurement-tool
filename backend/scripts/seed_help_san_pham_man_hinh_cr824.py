@@ -121,8 +121,8 @@ TREE = {
 <tr><td><strong>Đơn vị tính</strong>, <strong>Phân loại hàng</strong></td><td>Sản xuất ▸ Danh mục</td><td>Có quyền xem đơn vị tính, xem phân loại hàng</td></tr>
 <tr><td><strong>Thương hiệu hàng hóa</strong></td><td>Sản xuất ▸ Danh mục ▸ Thương hiệu hàng hóa</td><td>Có quyền xem sản phẩm</td></tr>
 <tr><td><strong>Bộ hao hụt</strong></td><td>Sản xuất ▸ Danh mục ▸ Bộ hao hụt</td><td>Có quyền xem định mức</td></tr>
-<tr><td><strong>Báo cáo sản phẩm</strong></td><td>Sản xuất ▸ Báo cáo sản phẩm</td><td>Có quyền xem sản phẩm (hai tab đầu) hoặc xem định mức (tab <strong>Các mã cùng ruột</strong>)</td></tr>
-<tr><td><strong>Nhật ký sản phẩm</strong></td><td>Sản xuất ▸ Sản phẩm ▸ Nhật ký sản phẩm</td><td>Có quyền xem sản phẩm, định mức hoặc tên pháp lý</td></tr>
+<tr><td><strong>Báo cáo sản phẩm</strong></td><td>Sản xuất ▸ Báo cáo sản phẩm</td><td>Có quyền xem sản phẩm (hai tab đầu) hoặc xem định mức bán thành phẩm (tab <strong>Các mã cùng ruột</strong>)</td></tr>
+<tr><td><strong>Nhật ký sản phẩm</strong></td><td>Sản xuất ▸ Sản phẩm ▸ Nhật ký sản phẩm</td><td>Có quyền xem sản phẩm, lịch sử thay đổi, định mức hoặc tên pháp lý</td></tr>
 </tbody>
 </table>
 
@@ -544,7 +544,7 @@ Bên dưới là bảng <strong>Giấy tờ</strong>. Nhãn <em>Giấy tờ: h�
 </tbody>
 </table>
 <ul>
-<li><strong>Pháp lý đang gắn</strong>: một mã gắn được <strong>nhiều pháp lý</strong>, con số trong ngoặc là số pháp lý. Bấm <strong>Thêm pháp lý</strong> (cần quyền sửa tên pháp lý), chọn một hay nhiều cái rồi bấm <strong>Thêm</strong>. Gõ tên chưa có thì bấm <strong>Tạo nhanh</strong> ngay dưới ô chọn (cần quyền tạo tên pháp lý), giấy tờ bổ sung sau ở trang pháp lý. Trong ô chọn, dòng nhỏ dưới tên ghi bên được dùng tên. Nút ba chấm ở cột <strong>Thao tác</strong> ▸ <strong>Bỏ khỏi mã</strong> hỏi lại rồi gỡ riêng pháp lý đó. Bỏ cái cuối cùng thì chữ tên pháp lý cũ vẫn giữ trên mã.</li>
+<li><strong>Pháp lý đang gắn</strong>: một mã gắn được <strong>nhiều pháp lý</strong>, con số trong ngoặc là số pháp lý. Bấm <strong>Thêm pháp lý</strong> (cần quyền sửa tên pháp lý), chọn một hay nhiều cái rồi bấm <strong>Thêm</strong>. Gõ tên chưa có thì bấm <strong>Tạo nhanh</strong> ngay dưới ô chọn (cần quyền tạo tên pháp lý): hệ thống tạo pháp lý, gắn vào mã rồi mở trang pháp lý đó để nhập hồ sơ, giấy tờ. Trong ô chọn, dòng nhỏ dưới tên ghi bên được dùng tên. Nút ba chấm ở cột <strong>Thao tác</strong> ▸ <strong>Bỏ khỏi mã</strong> hỏi lại rồi gỡ riêng pháp lý đó. Bỏ cái cuối cùng thì chữ tên pháp lý cũ vẫn giữ trên mã.</li>
 <li><strong>Bảng pháp lý</strong>: mỗi pháp lý một dòng, gồm <strong>Tên pháp lý</strong>, <strong>Bên được dùng tên</strong>, <strong>Giấy tờ</strong> (loại, số, ngày hết hạn của từng giấy), <strong>Tình trạng</strong>. Bấm dòng để mở trang của pháp lý. Trên bảng có ô tìm (tên, bên được dùng tên, số giấy) và ba ô lọc <strong>Tình trạng</strong>, <strong>Loại giấy</strong>, <strong>Bên được dùng tên</strong>. Pháp lý có giấy tờ tốt nhất đứng đầu.</li>
 <li>Cột <strong>Giấy tờ</strong> chỉ hiện giấy cần để ý nhất (hết hạn hoặc sắp hết hạn trước). Pháp lý có nhiều giấy thì bấm <strong>Xem cả N giấy</strong> để xem đủ. Hơn 10 pháp lý thì bảng chia trang; bảng <strong>Giấy tờ</strong> ở trang pháp lý cũng vậy, chọn được số dòng mỗi trang.</li>
 <li>Dòng ghi <em>Không dùng cho mã này</em>: cột <strong>Giấy tờ</strong> nói pháp lý đó dành cho ai, ví dụ <em>Chỉ dùng cho mã A</em>. Giấy dùng chung được thì mở pháp lý, thêm mã vào phần <strong>Phạm vi sử dụng</strong>; không thì bấm <strong>Thêm pháp lý</strong> khác.</li>

@@ -1,6 +1,7 @@
 """Bộ lọc, xếp cột và ô chọn của bảng Lịch sử mua hàng (duoc-CR-897)."""
 import pytest
 
+from quyen_tab_san_pham_cr927 import grant_with_tabs
 from app.modules.purchase_history.model import PurchaseHistory
 from app.modules.purchase_order.model import PurchaseOrder
 from san_pham_p4_api_cr814 import client_as, data, fk_db  # noqa: F401
@@ -23,7 +24,7 @@ def history(fk_db):  # noqa: F811
 
 def _client(world, client_as, grants):  # noqa: F811
     for entity, actions in grants:
-        world.grant("a1", entity, "all", actions=actions)
+        grant_with_tabs(world, "a1", **{entity: actions})
     return client_as(world.actor("a1"))
 
 

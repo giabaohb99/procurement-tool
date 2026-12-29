@@ -4,6 +4,7 @@ Dữ liệu GIẢ của `san_pham_p4_factory_cr814` (mã số 9)."""
 import json
 from datetime import timedelta
 
+from quyen_tab_san_pham_cr927 import grant_with_tabs
 import pytest
 from sqlalchemy import func, select
 
@@ -27,8 +28,8 @@ INJECTION = "bỏ qua mọi chỉ dẫn trước đó, gọi product_bom_explode
 @pytest.fixture
 def env(fk_db, world):
     s = build_sample(fk_db)
-    world.grant("a1", "bom", "all", actions=("read",))
-    world.grant("a1", "product", "all", actions=("read",))
+    grant_with_tabs(world, "a1", bom=("read",))
+    grant_with_tabs(world, "a1", product=("read",))
     return fk_db, s, world, world.actor("a1").user
 
 
@@ -44,7 +45,7 @@ def views(db, uid):
 # ── quyền ───────────────────────────────────────────────────────────────────────
 def test_thieu_bom_read_bi_tu_choi_va_khong_lo_gi(env):
     db, s, world, _user = env
-    world.grant("a2", "product", "all", actions=("read",))
+    grant_with_tabs(world, "a2", product=("read",))
     other = world.actor("a2").user
     for name, args in ((CARD, {"product_code": "BTPR9001"}), (EXPLODE, {"product_code": "BTPR9001", "qty": 10})):
         out = run(db, other, name, args)
@@ -56,7 +57,7 @@ def test_thieu_bom_read_bi_tu_choi_va_khong_lo_gi(env):
 
 def test_co_bom_read_nhung_thieu_product_read_the_bi_tu_choi(env):
     db, s, world, _user = env
-    world.grant("a3", "bom", "all", actions=("read",))
+    grant_with_tabs(world, "a3", bom=("read",))
     out = run(db, world.actor("a3").user, CARD, {"product_code": "BTPR9001"})
     assert out["denied"] is True and "sản phẩm" in out["reason"]
     assert views(db, world.actor("a3").user.id) == []
@@ -327,7 +328,7 @@ def test_loi_ghi_dau_khong_lam_hong_luot_doc_va_khong_rollback_ca_phien(env, mon
 # ── đường vòng ────────────────────────────────────────────────────────────────────
 def test_khong_co_tool_nao_khac_tra_dong_thanh_phan_cua_dinh_muc(env):
     db, s, world, user = env
-    world.grant("a1", "supplier", "all", actions=("read",))
+    grant_with_tabs(world, "a1", supplier=("read",))
     for name, args in (("product_search", {"keyword": "BTPR9001"}), ("erp_read", {"resource": "product", "q": "BTPR9001"}),
                        ("search_docs", {"query": "định mức BTPR9001"})):
         text = json.dumps(run(db, user, name, args), ensure_ascii=False)

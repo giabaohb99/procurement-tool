@@ -111,7 +111,7 @@ def scan_readiness(db: Session, query, can_read: dict[str, bool], bom_cond: list
         "suspended": P.biz_status == int(ProductBizStatus.SUSPENDED),
         "no_stock_unit": P.stock_unit_id.is_(None),
     })
-    if can_read.get("bom"):
+    if can_read.get("bom_formula"):
         scan.found["unnamed_lines"], scan.found["pinned_retired"] = _scan_bom_lines(db, bom_cond)
         scan.found["missing_density"] = _scan_density(db, bom_cond)
     if can_read.get("legal_name"):

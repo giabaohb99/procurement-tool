@@ -9,6 +9,7 @@ import type { BomDetail } from '../types/bom'
 import { BOM_IN_PRODUCTION_REASON, getActiveBomEditState } from '../utils/bom-actions'
 import { BomActionBar } from './bom-action-bar'
 import { BomFactGrid } from './bom-fact-grid'
+import { BomFormulaHiddenNotice } from './bom-formula-hidden-notice'
 import { BomNote } from './bom-note'
 import { BomSectionNav, type BomSection } from './bom-section-nav'
 import { BomLinesTable } from './bom-lines-table'
@@ -80,6 +81,7 @@ function Body({ bom, onEdit, externalTiming }: { bom: BomDetail; onEdit?: () => 
           <BomFactGrid bom={bom} />
           <BomNote text={bom.note} />
           <BomWarningList title="Cảnh báo" items={warningItems} />
+          {bom.formula_hidden && <BomFormulaHiddenNotice />}
           {timing && <FormulaViewNotice />}
         </div>
         <div id="bom-sec-lines">

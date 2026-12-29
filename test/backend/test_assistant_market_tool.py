@@ -115,6 +115,7 @@ def hang(db, seed):
 
 def _cap_du(seed, cap_quyen):
     cap_quyen(seed.u_req_id, "product", scope="all", read=True)
+    cap_quyen(seed.u_req_id, "product_purchase_history", scope="all", read=True)
     cap_quyen(seed.u_req_id, "supplier", scope="all", read=True)
     cap_quyen(seed.u_req_id, "purchase_order", scope="all", read=True)
     cap_quyen(seed.u_req_id, "contract", scope="all", read=True)
@@ -154,6 +155,7 @@ def test_tim_gia_web_tra_nguon_co_doan_trich_va_gia_erp_theo_ma(db, seed, cap_qu
 
 def test_tim_gia_web_tu_do_ma_hang_theo_ten_khi_dung_mot_ket_qua(db, seed, cap_quyen, hang, web_gia):
     cap_quyen(seed.u_req_id, "product", scope="all", read=True)     # KHÔNG có supplier.read
+    cap_quyen(seed.u_req_id, "product_purchase_history", scope="all", read=True)
     out = _hoi(db, seed, "market_price_search", {"product": "Giấy A4 Double A"})
     assert out["erp"]["product_code"] == "GA4"
     assert out["erp"]["latest_price"]["price"] == 100.0
@@ -163,6 +165,7 @@ def test_tim_gia_web_tu_do_ma_hang_theo_ten_khi_dung_mot_ket_qua(db, seed, cap_q
 
 def test_tim_gia_web_khong_ra_gi_van_tra_cau_giai_thich(db, seed, cap_quyen, monkeypatch):
     cap_quyen(seed.u_req_id, "product", scope="all", read=True)
+    cap_quyen(seed.u_req_id, "product_purchase_history", scope="all", read=True)
     monkeypatch.setattr(web_search, "search", lambda q, limit=8: [])
     out = _hoi(db, seed, "market_price_search", {"product": "máy đào hầm lượng tử"})
     assert out["count"] == 0 and out["sources"] == []
@@ -184,6 +187,7 @@ def test_doan_trich_lay_quanh_cho_co_gia():
 def test_cham_diem_ncc_thieu_quyen_thi_denied(db, seed, cap_quyen, hang):
     assert _hoi(db, seed, "supplier_scorecard", {"product_code": "GA4"}).get("denied") is True
     cap_quyen(seed.u_req_id, "product", scope="all", read=True)      # chỉ product, thiếu supplier
+    cap_quyen(seed.u_req_id, "product_purchase_history", scope="all", read=True)
     assert _hoi(db, seed, "supplier_scorecard", {"product_code": "GA4"}).get("denied") is True
 
 
@@ -228,6 +232,7 @@ def test_cham_diem_ncc_khong_co_du_lieu_giao_hang_thi_ghi_thieu(db, seed, cap_qu
 
 def test_cham_diem_ncc_thieu_quyen_dmh_hop_dong_thi_chi_bo_trong_cot_do(db, seed, cap_quyen, hang):
     cap_quyen(seed.u_req_id, "product", scope="all", read=True)
+    cap_quyen(seed.u_req_id, "product_purchase_history", scope="all", read=True)
     cap_quyen(seed.u_req_id, "supplier", scope="all", read=True)
     out = _hoi(db, seed, "supplier_scorecard", {"product_code": "GA4", "months": 6})
     assert out["count"] == 3

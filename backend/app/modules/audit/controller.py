@@ -37,7 +37,9 @@ router = APIRouter(prefix="/api/audit-logs", tags=["audit"])
 #  duoc-CR-809: Thương hiệu hàng hóa ghi nhật ký dưới tên `product_brand` nhưng gác bằng khóa `product`.
 #  duoc-CR-811: Thuộc tính của mã ghi dưới tên `attribute` (dòng hành động `attribute_change`), cũng gác bằng khóa `product`.
 PERMISSION_KEY_ALIAS = {"faq": "help_article", "leave_policy": "leave_type", "leave_block_period": "leave_type",
-                        "packaging_cost_quote": "packaging_price_list", "product_brand": "product",
+                        "packaging_cost_quote": "packaging_price_list",
+                        "product": "product_history",   # duoc-CR-927: nhật ký của mã có khóa riêng
+                        "product_brand": "product",
                         "attribute": "product",   # duoc-CR-811: thuộc tính của mã
                         "attribute_template": "product",   # duoc-CR-890: mẫu thuộc tính
                         "attribute_section": "product"}   # duoc-CR-895: nhóm hiển thị của thuộc tính

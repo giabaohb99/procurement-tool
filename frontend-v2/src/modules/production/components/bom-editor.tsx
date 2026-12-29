@@ -1,13 +1,16 @@
 import { useMemo } from 'react'
 
+import { usePermission } from '@/core/authorization/use-permission'
 import { useIsMobile } from '@/shared/hooks/use-mobile'
 import { useBomRefOptions } from '../hooks/use-bom-ref-options'
 import { useBomEditor } from '../hooks/use-bom-editor'
 import { useUnsavedGuard } from '@/shared/hooks/use-unsaved-guard'
 import type { BomDetail } from '../types/bom'
+import { listBomLineRoleOptions } from '../utils/bom-line-role-options'
 import { MAX_BOM_LINES } from '../utils/bom-draft'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import { BomEditLinesTable } from './bom-edit-lines-table'
+import { BomFormulaHiddenNotice } from './bom-formula-hidden-notice'
 import { BomHeaderForm } from './bom-header-form'
 import { BomLineCardList } from './bom-line-card-list'
 import type { BomLineCellContext } from './bom-line-cell'
@@ -42,10 +45,12 @@ export function BomEditor({ bom, reload, onExit, timing }: BomEditorProps) {
 
   const { base_unit_id: baseUnitId, base_qty: baseQty } = draft.header
   const baseUnitName = options.unitOptions.find((o) => o.value === String(baseUnitId))?.label ?? (baseUnitId === bom.base_unit_id ? bom.base_unit_name : '')
+  const canFormula = usePermission().can('bom_formula', 'read')
+  const roleOptions = useMemo(() => listBomLineRoleOptions(canFormula), [canFormula])
   //  `ctx` đứng yên giữa các lần gõ (chỉ đổi khi danh mục, cờ khóa hay lượng gốc / đơn vị gốc đổi) để ô `memo` không dựng lại.
   const ctx = useMemo<BomLineCellContext>(
-    () => ({ disabled: editor.saving, unitOptions: options.unitOptions, canUnits: options.canUnits, output: { baseQty, baseUnitName }, onChange: editor.changeLine, onInvalid: editor.markInvalid }),
-    [editor.saving, options.unitOptions, options.canUnits, baseQty, baseUnitName, editor.changeLine, editor.markInvalid],
+    () => ({ disabled: editor.saving, unitOptions: options.unitOptions, canUnits: options.canUnits, roleOptions, output: { baseQty, baseUnitName }, onChange: editor.changeLine, onInvalid: editor.markInvalid }),
+    [editor.saving, options.unitOptions, options.canUnits, roleOptions, baseQty, baseUnitName, editor.changeLine, editor.markInvalid],
   )
   const openLine = draft.lines.find((l) => l.uid === openUid) ?? null
   const tableProps = {
@@ -67,6 +72,7 @@ export function BomEditor({ bom, reload, onExit, timing }: BomEditorProps) {
       </div>
       <BomHeaderForm key={`h${editor.epoch}`} bom={bom} header={draft.header} onChange={editor.changeHeader} onInvalid={editor.markInvalid} options={options} disabled={editor.saving} />
       <BomWarningList title="Cảnh báo" items={warnings} />
+      {bom.formula_hidden && <BomFormulaHiddenNotice />}
       {timing && <FormulaViewNotice />}
       <BomSaveProblemBox issues={editor.showIssues ? editor.issues : []} problem={editor.problem} onRetry={() => void editor.submit()} />
       {mobile ? <BomLineCardList key={`l${editor.epoch}`} {...tableProps} /> : <BomEditLinesTable key={`l${editor.epoch}`} {...tableProps} />}

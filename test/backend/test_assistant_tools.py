@@ -102,6 +102,7 @@ def test_product_search_can_quyen_product(db, seed, cap_quyen):
     assert denied.get("denied") is True
 
     cap_quyen(seed.u_req_id, "product", scope="all", read=True)
+    cap_quyen(seed.u_req_id, "product_purchase_history", scope="all", read=True)
     user = db.get(User, seed.u_req_id)
     ok = T.run_tool(db, user, "product_search", {"keyword": "thùng"})
     assert ok["total"] == 1
@@ -148,6 +149,7 @@ def test_recent_purchases_sort_moi_nhat(db, seed, history, cap_quyen):
     """recent_purchases đòi product.read, trả theo ngày mới nhất trước."""
     from app.modules.user.model import User
     cap_quyen(seed.u_req_id, "product", scope="all", read=True)
+    cap_quyen(seed.u_req_id, "product_purchase_history", scope="all", read=True)
     user = db.get(User, seed.u_req_id)
     out = T.run_tool(db, user, "recent_purchases", {"limit": 10})
     assert out["items"][0]["order_date"] == "2026-03-05"   # dòng mới nhất
@@ -160,6 +162,7 @@ def test_purchase_report_tong_chi_tieu(db, seed, history, cap_quyen):
     """Báo cáo: tổng chi tiêu = 11000+10000+1000, đếm đúng mã hàng; NCC ẩn khi thiếu quyền."""
     from app.modules.user.model import User
     cap_quyen(seed.u_req_id, "product", scope="all", read=True)
+    cap_quyen(seed.u_req_id, "product_purchase_history", scope="all", read=True)
     user = db.get(User, seed.u_req_id)
     out = T.run_tool(db, user, "purchase_report", {"group_by": "month"})
     assert out["total_spend"] == 22000.0
@@ -173,6 +176,7 @@ def test_analytics_none_tong_gop(db, seed, history, cap_quyen):
     """analytics_query không chia chiều -> một con số: tổng chi tiêu = 11000+10000+1000."""
     from app.modules.user.model import User
     cap_quyen(seed.u_req_id, "product", scope="all", read=True)
+    cap_quyen(seed.u_req_id, "product_purchase_history", scope="all", read=True)
     user = db.get(User, seed.u_req_id)
     out = T.run_tool(db, user, "analytics_query",
                      {"metric": "total_amount", "dimension": "none"})
@@ -186,6 +190,7 @@ def test_analytics_theo_ncc_can_supplier_va_xep_hang(db, seed, history, cap_quye
     """Chia theo NCC lộ danh tính NCC -> đòi supplier.read; xếp NCC-A (21000) trên NCC-B (1000)."""
     from app.modules.user.model import User
     cap_quyen(seed.u_req_id, "product", scope="all", read=True)
+    cap_quyen(seed.u_req_id, "product_purchase_history", scope="all", read=True)
     user = db.get(User, seed.u_req_id)
     # Có product.read nhưng CHƯA có supplier.read -> chặn khi dimension=supplier
     assert T.run_tool(db, user, "analytics_query",
@@ -337,6 +342,7 @@ def test_lich_su_mua_tra_ten_tren_hoa_don(db, seed, cap_quyen):
     ])
     db.commit()
     cap_quyen(seed.u_req_id, "product", scope="all", read=True)
+    cap_quyen(seed.u_req_id, "product_purchase_history", scope="all", read=True)
     user = db.get(User, seed.u_req_id)
     out = T.run_tool(db, user, "product_purchase_history", {"product_code": "VTBB01", "limit": 3})
     moi, cu = out["items"]
@@ -361,6 +367,7 @@ def test_lich_su_mua_kem_dong_dmh_tren_he(db, seed, cap_quyen):
         db.add(POItem(po_id=po.id, product_code="CPT0234", invoice_name=name, price=2400, qty_order=1000, unit="Cái"))
     db.commit()
     cap_quyen(seed.u_req_id, "product", scope="all", read=True)
+    cap_quyen(seed.u_req_id, "product_purchase_history", scope="all", read=True)
     user = db.get(User, seed.u_req_id)
     out = T.run_tool(db, user, "product_purchase_history", {"product_code": "CPT0234", "limit": 3})
     assert "order_lines" not in out and out.get("order_lines_note")          # chưa có quyền xem ĐMH

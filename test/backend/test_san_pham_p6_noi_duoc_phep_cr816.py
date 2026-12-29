@@ -1,6 +1,7 @@
 """duoc-CR-816 P6-06 (hàm lõi): `list_allowed_processors` — nơi gia công được phép theo hồ sơ pháp lý đang áp cho mã — (S) SQLite."""
 from sqlalchemy import event
 
+from quyen_tab_san_pham_cr927 import grant_with_tabs
 from app.modules.allowed_processor.service import list_allowed_processors
 from app.modules.legal_name.legal_check import check_product_legal
 from san_pham_p1_factory_cr809 import add_brand, add_product, fk_db  # noqa: F401
@@ -94,8 +95,7 @@ from app.modules.legal_name.model import LegalRecordScope  # noqa: E402
 
 
 def _login(world, client_as, key, **ents):  # noqa: F811
-    for ent, acts in ents.items():
-        world.grant(key, ent, "all", actions=acts)
+    grant_with_tabs(world, key, **ents)
     return client_as(world.actor(key))
 
 

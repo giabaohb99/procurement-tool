@@ -13,6 +13,7 @@ from app.core.scoping import get_scoped
 
 from . import lifecycle_service
 from .common import NOT_FOUND
+from .formula_access import can_read_formula, ensure_bom_visible
 from .model import Bom
 from .schema import BomRetire
 from .serializer import serialize_bom_detail
@@ -24,11 +25,11 @@ def _guard(db: Session, user, bom_id: int, action: str) -> Bom:
     row = get_scoped(db, Bom, "bom", bom_id, user, get_perm_profile(db, user), action)
     if row is None:
         raise HTTPException(404, NOT_FOUND)
-    return row
+    return ensure_bom_visible(db, user, row)
 
 
-def _result(db: Session, result: lifecycle_service.LifecycleResult, message: str, status_code: int = 200):
-    return success(serialize_bom_detail(db, result.bom, result.warnings), message, status_code)
+def _result(db: Session, user, result: lifecycle_service.LifecycleResult, message: str, status_code: int = 200):
+    return success(serialize_bom_detail(db, result.bom, result.warnings, with_formula=can_read_formula(db, user)), message, status_code)
 
 
 @router.post("/{bom_id}/revise")
@@ -40,7 +41,7 @@ def revise_bom(bom_id: int, db: Session = Depends(get_db), user=Depends(require(
     """
     _guard(db, user, bom_id, "create")
     result = lifecycle_service.revise_bom(db, bom_id, user.id)
-    return _result(db, result, "Đã lập bản thay" if result.created else "Đã có bản thay đang mở", 201 if result.created else 200)
+    return _result(db, user, result, "Đã lập bản thay" if result.created else "Đã có bản thay đang mở", 201 if result.created else 200)
 
 
 @router.post("/{bom_id}/activate")
@@ -51,7 +52,7 @@ def activate_bom(bom_id: int, db: Session = Depends(get_db), user=Depends(requir
     Quyền `bom.approve`. Kiểm lại vòng lặp và trần 10 tầng; thành phần đã ngưng chỉ cảnh báo, không chặn.
     """
     _guard(db, user, bom_id, "approve")
-    return _result(db, lifecycle_service.activate_bom(db, bom_id, user.id), "Đã lên hiệu lực")
+    return _result(db, user, lifecycle_service.activate_bom(db, bom_id, user.id), "Đã lên hiệu lực")
 
 
 @router.post("/{bom_id}/set-default")
@@ -61,7 +62,7 @@ def set_default_bom(bom_id: int, db: Session = Depends(get_db), user=Depends(req
     Quyền `bom.approve`. Bản chưa hiệu lực hoặc đã hết hiệu lực là 400. Đã là mặc định thì không làm gì.
     """
     _guard(db, user, bom_id, "approve")
-    return _result(db, lifecycle_service.set_default_bom(db, bom_id, user.id), "Đã đặt mặc định")
+    return _result(db, user, lifecycle_service.set_default_bom(db, bom_id, user.id), "Đã đặt mặc định")
 
 
 @router.post("/{bom_id}/retire")
@@ -71,4 +72,4 @@ def retire_bom(bom_id: int, data: BomRetire, db: Session = Depends(get_db), user
     Quyền `bom.approve`. Bản đang mặc định thì bộ đó không còn bản mặc định (không tự đôn bản khác), câu trả kèm cảnh báo `default_lost`.
     """
     _guard(db, user, bom_id, "approve")
-    return _result(db, lifecycle_service.retire_bom(db, bom_id, data.note, user.id), "Đã cho hết hiệu lực")
+    return _result(db, user, lifecycle_service.retire_bom(db, bom_id, data.note, user.id), "Đã cho hết hiệu lực")

@@ -50,7 +50,7 @@ class HistorySpec:
 
 
 SPECS: dict[str, HistorySpec] = {
-    "product": HistorySpec("product", "product", Product, "tab_product", (
+    "product": HistorySpec("product", "product_history", Product, "tab_product", (
         ChildSpec("tab_attribute_value", AttributeValue, "source_id", fixed=(("source_type", 1),)),
         ChildSpec("tab_product_supplier_code", ProductSupplierCode, "product_id"),
         ChildSpec("tab_legal_name_product", LegalNameProduct, "product_id"),

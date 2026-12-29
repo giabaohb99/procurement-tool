@@ -12,6 +12,7 @@ from app.modules.company.model import Company
 from app.modules.product.model import Product
 from app.modules.supplier.model import Supplier
 
+from .formula_access import split_formula_lines
 from .lines_signature import lines_signature
 from .model import Bom, BomLine
 from .production_usage import is_in_production
@@ -74,9 +75,17 @@ def serialize_lines(db: Session, lines: list[BomLine]) -> list[dict]:
                      component_bom_code=pins.get(ln.component_bom_id, "")) for ln in lines]
 
 
-def serialize_bom_detail(db: Session, bom: Bom, extra_warnings: list[dict] | None = None) -> dict:
-    """Một bản kèm dòng và cảnh báo (B04 một tầng): số truy vấn cố định bất kể số dòng."""
+def serialize_bom_detail(db: Session, bom: Bom, extra_warnings: list[dict] | None = None, *, with_formula: bool) -> dict:
+    """Một bản kèm dòng và cảnh báo (B04 một tầng): số truy vấn cố định bất kể số dòng.
+
+    `with_formula` = người nhận có `bom_formula.read`. Thiếu thì bỏ dòng công thức, tỷ trọng, và mọi số đếm, cảnh báo tính từ dòng đó;
+    `formula_hidden` báo là bản có phần đang giấu. Không có giá trị mặc định để nơi gọi mới không quên hỏi quyền (duoc-CR-927).
+    """
     lines = list(db.execute(select(BomLine).where(BomLine.bom_id == bom.id).order_by(BomLine.line_no, BomLine.id)).scalars())
+    signature = lines_signature(lines)          # tính trên ĐỦ dòng: khóa lạc quan phải thấy cả thay đổi ở phần đang giấu
+    hidden: list[BomLine] = []
+    if not with_formula:
+        lines, hidden = split_formula_lines(db, lines)
     product_name = db.execute(select(Product.name).where(Product.id == bom.product_id)).scalar() or ""
     proc_name = (db.execute(select(Supplier.name).where(Supplier.id == bom.processor_id)).scalar() or "") if bom.processor_id else ""
     comp_name = (db.execute(select(Company.name).where(Company.id == bom.company_id)).scalar() or "") if bom.company_id else ""
@@ -86,7 +95,10 @@ def serialize_bom_detail(db: Session, bom: Bom, extra_warnings: list[dict] | Non
                   company_name=comp_name, line_count=len(lines), unnamed_line_count=unnamed,
                   in_production=is_in_production(db, bom))
     out["updated_by_name"] = resolve_actor(db, bom.updated_by) if bom.updated_by else ""     # duoc-CR-824 BE-2
-    out["lines_signature"] = lines_signature(lines)
+    out["lines_signature"] = signature
+    out["formula_hidden"] = bool(hidden)
+    if not with_formula:
+        out["density"] = None
     out["lines"] = serialize_lines(db, lines)
     out["warnings"] = collect_bom_warnings(db, bom, lines) + (extra_warnings or [])
     return out

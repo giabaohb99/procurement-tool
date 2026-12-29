@@ -92,8 +92,8 @@ FILE_POLICY: dict[str, tuple[str, set[str], int]] = {
     "employee_concurrent":    ("employee", _DOC, 50),
     # duoc-CR-812 (P3 Sản phẩm, đợt B): tệp thiết kế (file in, bản duyệt mẫu) và tệp chứng nhận của MỘT MÃ — `entity_id` = id mã.
     # Khác `product` (ảnh đại diện, ≤5MB, chỉ ảnh): hai loại này nhận tài liệu lẫn ảnh, 50MB. Xóa mã xóa dây cả ba loại.
-    "product_artwork":        ("product", _DOC | _IMG, 50),
-    "product_certificate":    ("product", _DOC | _IMG, 50),
+    "product_artwork":        ("product_file", _DOC | _IMG, 50),
+    "product_certificate":    ("product_file", _DOC | _IMG, 50),
     # duoc-CR-812: bản quét giấy pháp lý (ủy quyền, giấy đăng ký, hợp đồng thuê tên...) — `entity_id` = id GIẤY (`tab_legal_document`),
     # không phải id hồ sơ. Gác bằng khóa quyền `legal_name` (xem `PRIVATE_ENTITIES`: URL đọc thẳng bucket không được lộ ra).
     "legal_document":         ("legal_name", _DOC | _IMG, 50),

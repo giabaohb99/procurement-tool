@@ -1,8 +1,10 @@
 import { X } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { extractErrorMessage } from '@/core/api'
+import { appRoutes } from '@/shared/constants/app-routes'
 import { LEGAL_CATEGORY_CODE } from '@/shared/constants/statuses'
 import { useSingleFlight } from '@/shared/hooks/use-single-flight'
 import { Button } from '@/shared/ui/button'
@@ -30,6 +32,7 @@ interface LegalNamePickerDialogProps {
  * chọn nhiều cái rồi gắn một lượt (mỗi cái một lệnh `PUT /api/products/legal-name`, máy chủ gắn THÊM). Gác `legal_name.write` ở nơi gọi.
  */
 export function LegalNamePickerDialog({ productId, productLabel, attachedIds, canCreate = false, onClose }: LegalNamePickerDialogProps) {
+  const navigate = useNavigate()
   const once = useSingleFlight()
   const { createName, linkProducts } = useLegalMutations()
   const [pickedIds, setPickedIds] = useState<number[]>([])
@@ -48,14 +51,34 @@ export function LegalNamePickerDialog({ productId, productLabel, attachedIds, ca
   const picked = pickedIds.flatMap((id) => names.find((n) => n.id === id) ?? [])
   const drop = (id: number) => setPickedIds((ids) => ids.filter((x) => x !== id))
 
-  //  Chỉ cần tên; loại, hoạt chất, hồ sơ bổ sung sau ở trang pháp lý. Tạo xong tự chọn, chưa gắn vào mã cho tới khi bấm Thêm.
+  /** Gắn tuần tự: lỡ một cái lỗi thì những cái đã gắn rời khỏi danh sách, bấm lại chỉ gắn phần còn lại. Trả về đã gắn đủ chưa. */
+  const attach = async (list: LegalNameListItem[]) => {
+    let done = 0
+    try {
+      for (const name of list) {
+        const result = await linkProducts.mutateAsync({ productIds: [productId], legalNameId: name.id })
+        if (result.warning) toast.warning(result.warning)
+        drop(name.id)
+        done += 1
+      }
+      return true
+    } catch (error) {
+      toast.error(`${done > 0 ? `Đã thêm ${done} pháp lý, còn lại chưa thêm. ` : ''}${extractErrorMessage(error)}`)
+      return false
+    }
+  }
+
+  //  Tạo xong gắn luôn vào mã (kèm các pháp lý đang chọn dở) rồi sang trang pháp lý mới để nhập tiếp hồ sơ, giấy tờ. Gắn lỗi thì ở lại hộp, tên mới đã nằm sẵn trong danh sách chọn.
   const createQuick = (label: string) =>
     once(async () => {
       try {
         const name = await createName.mutateAsync({ name: label, category: LEGAL_CATEGORY_CODE.OTHER, active_ingredient: '', note: '' })
         setCreated((list) => [...list, name])
         setPickedIds((ids) => [...ids, name.id])
-        toast.success(`Đã tạo pháp lý ${name.name}`)
+        if (!(await attach([...picked, name]))) return
+        toast.success(`Đã tạo pháp lý ${name.name} và gắn vào mã`)
+        onClose()
+        void navigate(appRoutes.production.legalNameDetail(name.id))
       } catch (error) {
         toast.error(extractErrorMessage(error))
       }
@@ -63,20 +86,9 @@ export function LegalNamePickerDialog({ productId, productLabel, attachedIds, ca
 
   const submit = () =>
     once(async () => {
-      //  Gắn tuần tự: lỡ một cái lỗi thì những cái đã gắn rời khỏi danh sách, bấm lại chỉ gắn phần còn lại.
-      let done = 0
-      try {
-        for (const name of picked) {
-          const result = await linkProducts.mutateAsync({ productIds: [productId], legalNameId: name.id })
-          if (result.warning) toast.warning(result.warning)
-          drop(name.id)
-          done += 1
-        }
-        toast.success(`Đã thêm ${done} pháp lý`)
-        onClose()
-      } catch (error) {
-        toast.error(`${done > 0 ? `Đã thêm ${done} pháp lý, còn lại chưa thêm. ` : ''}${extractErrorMessage(error)}`)
-      }
+      if (!(await attach(picked))) return
+      toast.success(`Đã thêm ${picked.length} pháp lý`)
+      onClose()
     })
 
   return (

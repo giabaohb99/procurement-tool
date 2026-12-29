@@ -27,13 +27,18 @@
 | Phiếu in | `/print/production/boms/:id`, mở ở tab mới | `bom.print` |
 | **Tên pháp lý** | Sản xuất ▸ Pháp lý ▸ Tên pháp lý, `/production/legal-names` | `legal_name.read` |
 | **Nơi gia công được phép** | Sản xuất ▸ Pháp lý ▸ Nơi gia công được phép, `/production/allowed-processors` | `bom.read` hoặc `legal_name.read` |
-| **Mã nhà cung cấp** | ẩn khỏi menu từ 28/12/2026, mở bằng đường dẫn `/production/supplier-codes` (đường cũ `/pending` chuyển hướng) | `bom.read` hoặc `supplier.read` (nút duyệt: `product.approve`) |
+| **Mã nhà cung cấp** | ẩn khỏi menu từ 28/12/2026, mở bằng đường dẫn `/production/supplier-codes` (đường cũ `/pending` chuyển hướng) | `product_supplier_code.read` (nút duyệt: `product_supplier_code.approve`) |
 | **Tra theo thuộc tính** | Sản xuất ▸ Sản phẩm ▸ Tra theo thuộc tính, `/production/product-finder` | `product.read`; gõ đặc điểm hoặc chọn thẻ phân loại |
 | **Bộ hao hụt** | Sản xuất ▸ Danh mục ▸ Bộ hao hụt, `/production/waste-sets` | `bom.read` |
 | **Thương hiệu hàng hóa** | Sản xuất ▸ Danh mục ▸ Thương hiệu hàng hóa, `/production/product-brands` | `product.read` |
-| **Báo cáo sản phẩm** | Sản xuất ▸ Báo cáo sản phẩm (ngay dưới Tổng quan; ô **Đang xem** chọn báo cáo), `/production/product-reports` (`?view=readiness`, `cleanup`, `same-core`) | hai báo cáo đầu `product.read`, báo cáo cùng ruột `bom.read` |
-| **Nhật ký sản phẩm** | Sản xuất ▸ Sản phẩm ▸ Nhật ký sản phẩm, `/production/product-logs` | một trong `product.read`, `bom.read`, `legal_name.read`; mỗi đối tượng lọc theo quyền riêng |
-| Tab **Định mức**, **Dùng trong sản phẩm** | trang một mã | `bom.read` |
+| **Báo cáo sản phẩm** | Sản xuất ▸ Báo cáo sản phẩm (ngay dưới Tổng quan; ô **Đang xem** chọn báo cáo), `/production/product-reports` (`?view=readiness`, `cleanup`, `same-core`) | hai báo cáo đầu `product.read`, báo cáo cùng ruột `bom.read` và `bom_formula.read` |
+| **Nhật ký sản phẩm** | Sản xuất ▸ Sản phẩm ▸ Nhật ký sản phẩm, `/production/product-logs` | một trong `product_history.read`, `product.read`, `bom.read`, `legal_name.read`; mỗi đối tượng lọc theo quyền riêng |
+| Tab **Định mức** | trang một mã | `bom.read`; phần bán thành phẩm (ruột, nguyên liệu, phụ gia; cả tab ở mã nguyên liệu, bán thành phẩm) cần thêm `bom_formula.read` |
+| Tab **Dùng trong sản phẩm** | trang một mã | `bom_where_used.read` |
+| Tab **Lịch sử mua hàng** | trang một mã | `product_purchase_history.read` |
+| Tab **Lịch sử thay đổi** | trang một mã | `product_history.read` |
+| Thẻ **Mã nhà cung cấp** | trang một mã | `product_supplier_code.read` |
+| Thẻ **Tệp đính kèm** | trang một mã | `product_file.read`; tải lên, gỡ `product_file.create` hoặc `write` |
 | Tab **Pháp lý** | trang một mã | `legal_name.read` |
 | Tab **Tệp đính kèm** | trang một mã | xem được mã; tải lên và xóa: `product.write` |
 
@@ -80,7 +85,7 @@ Thanh phân đoạn của trang bản (**Thông tin**, **Dòng thành phần**, 
 - **Tệp đính kèm của mã**: ô loại tệp có thêm **Tệp thiết kế** và **Tệp chứng nhận**, chọn sẵn theo từng mục; hai loại này chỉ có ở trang sản phẩm (`GET /api/attachments/doc-types?entity=`).
 - **Tab Lịch sử mua hàng** (duoc-CR-897; trang mã và trang nhà cung cấp): ô tìm, lọc **Ngày đặt**, **Số lượng** (SL đặt, từ và đến, gồm cả hai đầu), **Nhà cung cấp** (trang nhà cung cấp là **Sản phẩm**), **Công ty**, **Nguồn** (*Có đơn mua hàng* / *Nhập từ Excel*); mọi cột trừ ID bấm tiêu đề để xếp. Cột **Mã MISA** là mã MISA của đơn mua hàng, dòng nhập từ Excel không có đơn nên trống. Ô chọn chỉ có giá trị từng xuất hiện trong lịch sử đó, kèm số lần mua. Thiếu quyền xem nhà cung cấp thì không có cột, ô lọc nhà cung cấp.
 - **Nhãn pháp lý** của mã do máy tính từ giấy tờ, hiện ở cột **Pháp lý** của danh sách mã. Câu kết luận đầu thẻ và ô **Người phụ trách tự đánh dấu** đã bỏ khỏi trang mã ngày 29/12/2026 theo ý anh Được (trước đó giữ cả hai theo quyết 18, duoc-CR-829). Danh sách mã còn bộ lọc theo nhãn tay cũ.
-- **Tab Pháp lý** trên mã (duoc-CR-919): một mã gắn **nhiều pháp lý**. Mục **Pháp lý đang gắn (số pháp lý)** có nút **Thêm pháp lý** (chọn nhiều cái một lượt, gõ tên chưa có thì **Tạo nhanh** được, ô chọn ghi bên được dùng tên để phân biệt tên trùng) và bảng mỗi pháp lý một dòng: **Tên pháp lý**, **Bên được dùng tên**, **Giấy tờ** (một giấy cần để ý nhất, bấm **Xem cả N giấy** để xem đủ), **Tình trạng**, nút ba chấm (**Xem chi tiết**, **Thêm hồ sơ**, **Bỏ khỏi mã**); có ô tìm và ba ô lọc *Tình trạng*, *Loại giấy*, *Bên được dùng tên*. Dòng có giấy tờ tốt nhất đứng đầu; dòng không dùng được cho mã chỉ ghi dành cho ai; dòng chưa có hồ sơ ghi *Chưa có hồ sơ*. Mỗi pháp lý chỉ có **một hồ sơ**. **Tab Tệp đính kèm**: hai thẻ **Tệp thiết kế (file in, bản duyệt mẫu)** và **Tệp chứng nhận**.
+- **Tab Pháp lý** trên mã (duoc-CR-919): một mã gắn **nhiều pháp lý**. Mục **Pháp lý đang gắn (số pháp lý)** có nút **Thêm pháp lý** (chọn nhiều cái một lượt, gõ tên chưa có thì **Tạo nhanh**: tạo, gắn vào mã và mở trang pháp lý mới; ô chọn ghi bên được dùng tên để phân biệt tên trùng) và bảng mỗi pháp lý một dòng: **Tên pháp lý**, **Bên được dùng tên**, **Giấy tờ** (một giấy cần để ý nhất, bấm **Xem cả N giấy** để xem đủ), **Tình trạng**, nút ba chấm (**Xem chi tiết**, **Thêm hồ sơ**, **Bỏ khỏi mã**); có ô tìm và ba ô lọc *Tình trạng*, *Loại giấy*, *Bên được dùng tên*. Dòng có giấy tờ tốt nhất đứng đầu; dòng không dùng được cho mã chỉ ghi dành cho ai; dòng chưa có hồ sơ ghi *Chưa có hồ sơ*. Mỗi pháp lý chỉ có **một hồ sơ**. **Tab Tệp đính kèm**: hai thẻ **Tệp thiết kế (file in, bản duyệt mẫu)** và **Tệp chứng nhận**.
 - **Nơi gia công được phép** (bài *Nơi gia công được phép: nơi nào làm tên pháp lý nào*): không chặn việc nào; bấm dòng mở khung hồ sơ (xem, sửa theo quyền), nút **Thêm** (`legal_name.write`) ghi một dòng vào *Phạm vi áp dụng* trong hồ sơ của pháp lý đã chọn (duoc-CR-910); hai tab **Nơi gia công** / **Tên pháp lý** đổi cách xem; ô tìm khớp mã, tên nơi gia công, tên pháp lý, ghi chú (duoc-CR-910); lọc **Nơi gia công**, **Tên pháp lý**, **Quan hệ**, **Loại tên**, **Hiện trạng hồ sơ**; cột **Bên được dùng tên** (duoc-CR-919), **Quan hệ**, **Giấy tờ** (hồ sơ đã ngưng thì thêm nhãn ngưng, duoc-CR-917), **Ghi chú**; khối *Pháp lý này không giới hạn nơi làm* khi lọc một tên. Điện thoại: ô tìm và hai ô **Nơi gia công**, **Tên pháp lý** luôn hiện, ba ô kia trong tờ *Bộ lọc*, danh sách gom theo nhóm (duoc-CR-866).
 
 ## 5b. Đơn vị tính, Phân loại hàng và Thương hiệu (bài *Đơn vị tính, Phân loại hàng và Thương hiệu: xem, sửa và quy đổi*)
@@ -150,7 +155,7 @@ Thanh phân đoạn của trang bản (**Thông tin**, **Dòng thành phần**, 
 | # | Quyết | Nguồn |
 |---|---|---|
 | 1 | Giá nguyên vật liệu đọc định mức chung qua đường đọc chung, **không ghi dấu xem công thức** (Q6) | CR-825 |
-| 2 | Quyền xem công thức là `bom.read`; nhật ký xem công thức và thời lượng chỉ cho người có `bom.approve` | CR-818, CR-824 |
+| 2 | Quyền xem công thức là `bom.read` kèm `bom_formula.read` (tách ngày 29/12/2026, duoc-CR-927); nhật ký xem công thức và thời lượng chỉ cho người có `bom.approve` | CR-818, CR-824, CR-927 |
 | 3 | Hai nhãn pháp lý giữ nguyên, mỗi nhãn ghi rõ nguồn (máy tính / người phụ trách đặt); ô đặt tay bỏ khỏi trang mã ngày 29/12/2026 | CR-829, CR-919 |
 | 4 | `hh_code`, `hh_name` giữ nguyên; công tắc trạng thái của mã thay bằng nút **Đổi trạng thái** ba mức | CR-832, CR-881 |
 

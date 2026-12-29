@@ -40,7 +40,7 @@ import type { ProductSupplierCode, ProductSupplierCodeListParams } from '../type
  */
 export function SupplierCodeListPage() {
   const { can } = usePermission()
-  const canRead = can('bom', 'read') || can('supplier', 'read')
+  const canRead = can('product_supplier_code', 'read')
   const once = useSingleFlight()
   const { value: search, setValue: setSearch, debouncedValue: q } = useUrlSearchParam('q')
   const { value: itemCodeInput, setValue: setItemCodeInput, debouncedValue: itemCode } = useUrlSearchParam('item_code')
@@ -78,7 +78,7 @@ export function SupplierCodeListPage() {
       if (await approver.approve(selection.selectedIds)) selection.clear()
     })
 
-  const canExport = canRead && (can('bom', 'export') || can('supplier', 'export'))
+  const canExport = canRead && can('product_supplier_code', 'export')
   const header = (
     <PageHeader
       title="Mã nhà cung cấp"
@@ -96,7 +96,7 @@ export function SupplierCodeListPage() {
   }
 
   const baseColumns = buildSupplierCodeColumns({ scope: 'list' })
-  const canApprove = can('product', 'approve')
+  const canApprove = can('product_supplier_code', 'approve')
   //  Rỗng vì bộ lọc khác rỗng vì chưa có gì.
   const emptyText = filtered ? 'Không có cặp mã nào khớp bộ lọc.' : 'Chưa có cặp mã nhà cung cấp nào.'
   const columns: DataTableColumn<ProductSupplierCode>[] = selection.selectionColumn ? [selection.selectionColumn, ...baseColumns] : baseColumns

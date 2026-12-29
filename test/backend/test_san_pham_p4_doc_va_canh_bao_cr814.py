@@ -1,6 +1,7 @@
 """duoc-CR-814 đợt B — đường API ĐỌC: chi tiết kèm cảnh báo, danh sách, tra ngược, thẻ sản phẩm, số truy vấn cố định (S, SQLite)."""
 from datetime import timedelta
 
+from quyen_tab_san_pham_cr927 import grant_with_tabs
 import pytest
 from sqlalchemy import event
 
@@ -268,13 +269,13 @@ def test_card_hides_formula_without_bom_read_and_records_without_legal_read(fk_d
     owner.stock_unit_id = s.u.chai.id
     db.commit()
     make_bom(db, owner, [line(s.p.cht, "1", s.u.cai, CONTAINER)], base_unit=s.u.chai, carton=20)
-    world.grant("a1", "product", "all", actions=("read",))
+    grant_with_tabs(world, "a1", product=("read",))
     c1 = client_as(world.actor("a1"))
     card = data(c1.get(f"/api/products/{owner.id}/card"))
     assert card["bom"] == {"id": card["selected_bom_id"], "code": card["bom"]["code"], "carton_qty": 20, "box_qty": 0}   # chỉ quy cách
     assert {"display", "label", "warning"} <= set(card["legal"]) and "records" not in card["legal"]
     assert c1.get("/api/boms").status_code == 403 and c1.get(f"/api/boms/{s.hh.id}").status_code == 403
-    world.grant("a1", "bom", "all", actions=("read",))
+    grant_with_tabs(world, "a1", bom=("read",))
     assert "lines" in data(c1.get(f"/api/products/{owner.id}/card"))["bom"]
     world.grant("a1", "legal_name", "all", actions=("read",))
     assert "records" in data(c1.get(f"/api/products/{owner.id}/card"))["legal"]
