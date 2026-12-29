@@ -75,6 +75,8 @@ def test_ton_kho_loc_nhap_gan_nhat_hai_cach_xem(env, client_as):
     data = client.get(item, params={"sort_by": "last_in_date", "sort_dir": "desc"}).json()["data"]
     assert [r["product_code"] for r in data["items"]] == [env.chai.code, env.nhan.code, box.code]
     assert (data["sort_by"], data["sort_dir"]) == ("last_in_date", "desc")
+    up = client.get(item, params={"sort_by": "last_in_date", "sort_dir": "asc"}).json()["data"]["items"]
+    assert [r["product_code"] for r in up] == [env.nhan.code, env.chai.code, box.code], "tăng dần, chưa có ngày vẫn cuối"
     #  Chuyển vào Chờ hủy hay giữ hộ không làm mã trông như mới về (Agent 4 rà 29/12): chỉ các ngăn cộng vào tồn.
     from app.modules.stock.model import StockBalance
 
