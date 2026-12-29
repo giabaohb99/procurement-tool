@@ -29,7 +29,7 @@ import { RequestProductSelect } from './request-product-select'
 //  Bày theo plan điều 67 (bản mẫu 2.6, orderForm): ba ô số lượng, dòng phụ dưới mã là tên hàng.
 const COLUMNS: LinesTableColumn[] = [
   { key: 'line_no', header: 'No.', width: 44, align: 'center' },
-  { key: 'product', header: 'Sản phẩm *', width: 186, minWidth: 160, hideable: false },
+  { key: 'product', header: 'Sản phẩm *', width: 180, minWidth: 160, hideable: false },
   { key: 'qty_carton', header: 'Thùng *', width: 90, minWidth: 90, hideable: false },
   { key: 'pack_size', header: 'Quy cách *', width: 95, minWidth: 85, hideable: false },
   { key: 'qty_ordered', header: 'Chai, gói *', width: 110, minWidth: 110, hideable: false },
