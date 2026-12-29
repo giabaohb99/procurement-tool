@@ -1,8 +1,8 @@
-import { apiGet, apiPatch, apiPost } from '@/core/api'
+import { apiGet, apiPatch } from '@/core/api'
 import type { PaginatedResult } from '@/shared/types/api'
 import { SILENT } from './request-options'
 import type { StockBalance } from '../types/stock-doc'
-import type { StockLot, StockLotCreate, StockLotPatch } from '../types/stock-lot'
+import type { LotMatch, StockLot, StockLotPatch } from '../types/stock-lot'
 
 /** Số dòng tồn tối đa hộp chọn lô hỏi một lần (một mã ở một kho hiếm khi quá con số này). */
 export const LOT_PICK_LIMIT = 50
@@ -14,7 +14,12 @@ export const LOT_PICK_LIMIT = 50
 export const stockLotApi = {
   getLot: (id: number) => apiGet<StockLot>(`/api/stock/lots/${id}`),
   updateLot: (id: number, patch: StockLotPatch) => apiPatch<StockLot>(`/api/stock/lots/${id}`, patch, SILENT),
-  createLot: (body: StockLotCreate) => apiPost<StockLot>('/api/stock/lots', body, SILENT),
+  /** So số lô vừa gõ với lô đã có của mã; gọi khi rời ô, không gọi từng phím. Lỗi thì thôi, lúc lưu phiếu máy chủ tự so lại. */
+  matchLots: (productId: number, lotNo: string, supplierId: number | null) =>
+    apiGet<LotMatch>('/api/stock/lots/match', {
+      params: { product_id: productId, lot_no: lotNo, supplier_id: supplierId ?? undefined },
+      ...SILENT,
+    }),
   /** Gợi ý số lô của một mã, không có số tồn (người thiếu `stock.read`, phiếu nhập). Gọi `_silent`: lỗi thì vẫn gõ được. */
   listLots: (productId: number, q?: string) =>
     apiGet<StockLot[]>('/api/stock/lots', { params: { product_id: productId, q: q || undefined }, ...SILENT }),

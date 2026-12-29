@@ -534,6 +534,13 @@ export interface StockDocLineDraft {
   lot_source: number
   /** Hạn dùng của lô đang chọn (chỉ đọc, để ô Lô hiện hạn). */
   exp_date: string | null
+  /**
+   * Số lô gõ thẳng (`lot_no` có chữ mà `lot_id` trống): lưu phiếu thì máy chủ tìm hoặc tạo lô (plan 261229 mục 4). Hai ngày chỉ
+   * dùng khi lô chưa có; `lot_create_new`: người dùng đã chọn tạo lô mới dù số trùng lô của nơi khác.
+   */
+  lot_mfg_date?: string
+  lot_exp_date?: string
+  lot_create_new?: boolean
   owner_type: number
   owner_id: number
   qty_requested: number | null

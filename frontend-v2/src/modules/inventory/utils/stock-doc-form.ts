@@ -9,6 +9,7 @@ import { formatNumberVn, parseNumberVn } from '@/shared/ui/number-input'
 import { formatQuantity } from '@/shared/utils/format-money'
 import { allowsNegativeQty, isTransferDoc, typesUnitCost } from '../config/stock-doc-fields'
 import { LOT_SOURCE } from '../types/stock-lot'
+import { cleanLotNo } from './lot-match'
 import { uniqueSerials } from './serial-input'
 import type {
   DecimalValue,
@@ -353,6 +354,18 @@ export function isDraft(doc: Pick<StockDoc, 'status'> | null | undefined): boole
   return !doc || doc.status === STOCK_DOC_STATUS_CODE.DRAFT
 }
 
+/** Số lô gõ thẳng chưa gắn lô nào: gửi chữ để máy chủ tìm hoặc tạo lô lúc lưu (plan 261229 mục 6). Đã có `lot_id` thì không gửi. */
+function typedLotPayload(line: StockDocLineDraft): Record<string, unknown> {
+  const lotNo = cleanLotNo(line.lot_no)
+  if (line.lot_id || !lotNo) return {}
+  return {
+    lot_no: lotNo,
+    lot_mfg_date: line.lot_mfg_date || null,
+    lot_exp_date: line.lot_exp_date || null,
+    ...(line.lot_create_new ? { lot_create_new: true } : {}),
+  }
+}
+
 /**
  * Gói gửi lên cho một lần Lưu.
  *
@@ -421,6 +434,7 @@ export function buildDocPayload(
           lot_id: line.lot_id,
           //  Ai chọn lô (thiết kế 08 mục 4.1): người chọn *Không lô* phải gửi 1, không thì máy chủ hiểu là chưa chọn và chọn lại.
           lot_source: line.lot_source,
+          ...typedLotPayload(line),
           owner_type: line.owner_type,
           owner_id: line.owner_id,
           to_brand_id: transfer ? (line.to_brand_id ?? line.brand_id) : null,
