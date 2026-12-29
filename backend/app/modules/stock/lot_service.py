@@ -112,7 +112,10 @@ class LotAmbiguous(HTTPException):
     chọn xong thì màn gửi lại `lot_id`, hoặc `lot_create_new: true` để tạo lô mới cho nơi làm ra của phiếu."""
 
     def __init__(self, line_no: int, lot_no: str, candidates: list[dict], can_create_new: bool):
-        super().__init__(409, f"Dòng {line_no}: số lô {lot_no} đã có ở nơi làm ra khác, chọn đúng lô")
+        #  L-5 (bấm dev, A1 29/12): phiếu không có nhà cung cấp (và phiếu xuất, chuyển) không nói *nơi làm ra khác*.
+        text = ("số lô {} đã có ở nơi làm ra khác, chọn đúng lô" if can_create_new
+                else "có nhiều lô cùng số {}, chọn một lô").format(lot_no)
+        super().__init__(409, f"Dòng {line_no}: {text}")
         self.line_no, self.lot_no, self.candidates, self.can_create_new = line_no, lot_no, candidates, can_create_new
 
     def response(self):

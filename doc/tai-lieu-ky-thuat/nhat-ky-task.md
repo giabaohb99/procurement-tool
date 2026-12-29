@@ -149,7 +149,9 @@ Phần (5): Số seri xếp được theo số seri, số lô, ngày đi gần n
 
 Sửa sau rà (29/12): phiếu không có nhà cung cấp mà số lô trùng từ hai lô (kể cả lô chưa ghi nơi làm ra) thì hỏi, không gắn thẳng; lưu phiếu hỏng thì gỡ lô vừa tạo ở lượt đó; lô đã ghi CAS, ghi chú Lab hoặc ghi chú không bị gỡ khi xóa nháp; lô có tệp đính kèm, đã sửa tay hoặc đánh dấu không dùng được cũng giữ; tra số lô vừa gõ chỉ cho người lập, sửa phiếu kho hoặc nhận hàng; Kho tổng và Tồn kho gặp tên cột lạ, kho lạ thì về cách xếp mặc định và trả lại cách xếp đang dùng để màn vẽ đúng mũi tên; cột và lọc Nhập gần nhất ở cách xem mỗi mã luôn có, xếp được, chỉ tính các ngăn cộng vào tồn, lấy cùng lượt đọc dòng tồn.
 
-Còn: dữ liệu thử đủ ca.
+Sau lượt bấm dev (29/12): lưu phiếu kiểm lô phải thuộc đúng mã hàng của dòng ở mọi loại phiếu và nhận hàng, sai thì báo lỗi nêu dòng (dev đếm chỉ đọc: không có dòng phiếu, dòng sổ, dòng tồn, seri nào gắn lô của mã khác); câu hỏi chọn lô của phiếu không có nhà cung cấp ghi có nhiều lô cùng số, không nói nơi làm ra khác.
+
+Còn: Tồn sau, biểu đồ của chi tiết mã không gồm Chờ hủy, Giữ hộ (L-4).
 
 Mã nguồn: `backend/app/modules/stock/item_lots.py`, `backend/app/modules/stock/item_moves.py`, `backend/app/modules/stock/item_detail.py`, `backend/app/modules/stock/stock_matrix.py`, `backend/app/modules/stock/serial_lookup.py`, `backend/app/modules/stock/serial_controller.py`, `backend/app/modules/stock/warehouse_controller.py` (ba đường), `backend/app/modules/stock/lot_service.py`, `backend/app/modules/stock/doc_service.py`, `backend/app/modules/stock/schema.py`, `backend/app/modules/stock/controller.py`, `backend/app/modules/stock/lot_controller.py` (một đường), `test/backend/test_cac_lo_cua_ma_lo_hang_dot1.py`, `test/backend/test_go_so_lo_tren_phieu_lo_hang_dot1.py`, `test/backend/test_go_so_lo_dong_thoi_mysql.py`, `test/backend/test_bang_phieu_dmh_co_trang_lo_hang_dot1.py`, `test/backend/test_xep_cot_kho_loc_nhap_gan_nhat_lo_hang_dot1.py`, `test/backend/test_seri_xep_loc_ngay_lo_hang_dot1.py`.
 Commit: commit kế.
