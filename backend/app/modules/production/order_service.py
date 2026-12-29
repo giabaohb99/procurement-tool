@@ -438,13 +438,14 @@ def _save_lines(db: Session, order: ProductionOrder, items: list[OrderLineIn], p
         if not item.id and req_line is not None:
             line_checks.prefill_from_request(line, req_line)
         changes = line_checks.apply(line, item.model_dump(include=set(line_checks.FIELDS)), list(allowed))
-        if can_write_price and item.unit_price is not None and line.unit_price != item.unit_price:
-            changes.insert(0, f"Đơn giá gia công: {_num(line.unit_price) if line.unit_price is not None else '(trống)'} "
-                              f"→ {_num(item.unit_price)}")
+        price_changed = can_write_price and item.unit_price is not None and line.unit_price != item.unit_price
+        if price_changed:
+            #  Câu riêng, ĐÚNG khuôn của đường đơn giá (`payable_service.set_price`) để luật che nhật ký
+            #  (`core.change_log_read_policy`, đầu câu *Đơn giá gia công dòng*) giấu với người không xem được đơn giá (rà Agent 3).
+            old = line.unit_price
+            notes.append(f"Đơn giá gia công dòng {no} ({line.product_code}): {_num(old) if old is not None else '(trống)'} -> "
+                         f"{_num(item.unit_price)}")
             line.unit_price = item.unit_price
-            price_changed = True
-        else:
-            price_changed = False
         db.flush()
         if price_changed:
             priced.append(line.id)
