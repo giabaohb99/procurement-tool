@@ -64,22 +64,13 @@ export function OrderLineCheckFields({
               <AutoSaveMark />
             </div>
             {check.options ? (
-              <Select
-                value={String(value)}
-                onValueChange={(next) => save.mutate({ [check.key]: Number(next) })}
+              <CheckSelect
+                id={id}
+                check={check}
+                value={Number(value)}
                 disabled={save.isPending}
-              >
-                <SelectTrigger id={id} className="w-full" aria-label={check.label}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {check.options.map((option, index) => (
-                    <SelectItem key={option} value={String(index)}>
-                      {option}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                onChange={(next) => save.mutate({ [check.key]: next })}
+              />
             ) : (
               <RefInput id={id} label={check.label} saved={String(value)} onSave={(next) => save.mutateAsync({ [check.key]: next })} />
             )}
@@ -87,6 +78,79 @@ export function OrderLineCheckFields({
         )
       })}
     </>
+  )
+}
+
+/** Bốn ô nhãn và vật tư bao bì của bản nháp: ghi vào dòng đang gõ, lưu cùng cả đơn (plan điều 67). */
+export function DraftCheckFields({
+  values,
+  editable,
+  onChange,
+}: {
+  values: OrderLineChecks
+  editable: OrderLineCheckKey[]
+  onChange: (values: OrderLineChecks) => void
+}) {
+  return (
+    <>
+      {CHECKS.map((check) => {
+        const value = values[check.key]
+        const id = `draft-check-${check.key}`
+        if (!editable.includes(check.key)) {
+          return (
+            <PlainField key={check.key} label={check.label}>
+              {check.options ? check.options[Number(value)] : value}
+            </PlainField>
+          )
+        }
+        return (
+          <div key={check.key} className="min-w-0">
+            <Label className="mb-1.5" htmlFor={id}>
+              {check.label}
+            </Label>
+            {check.options ? (
+              <CheckSelect id={id} check={check} value={Number(value)} onChange={(next) => onChange({ ...values, [check.key]: next })} />
+            ) : (
+              <Input
+                id={id}
+                maxLength={100}
+                value={String(value)}
+                onChange={(event) => onChange({ ...values, [check.key]: event.target.value })}
+              />
+            )}
+          </div>
+        )
+      })}
+    </>
+  )
+}
+
+function CheckSelect({
+  id,
+  check,
+  value,
+  disabled,
+  onChange,
+}: {
+  id: string
+  check: CheckDef
+  value: number
+  disabled?: boolean
+  onChange: (value: number) => void
+}) {
+  return (
+    <Select value={String(value)} onValueChange={(next) => onChange(Number(next))} disabled={disabled}>
+      <SelectTrigger id={id} className="w-full" aria-label={check.label}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {(check.options ?? []).map((option, index) => (
+          <SelectItem key={option} value={String(index)}>
+            {option}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
 }
 

@@ -127,7 +127,7 @@ describe('Lưới bảy bộ phận và khung ghi (plan điều 66, 69; dữ li�
     const user = openPage(43)
     await screen.findByRole('heading', { name: 'DHSX00043' })
     const dialog = await openDept(user, 'Nguyên liệu, BTP')
-    expect(within(dialog).getByText(/Phần này đã khóa/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/Phần này đã khóa, trừ các ô ghi Tự lưu/)).toBeInTheDocument()
     expect(within(dialog).getByText('Đủ tồn')).toBeInTheDocument()
     expect(dialog.querySelector('.bg-locked')).toBeNull()
     expect(within(dialog).getAllByText(/^Chưa ghi: /).length).toBeGreaterThan(0)
