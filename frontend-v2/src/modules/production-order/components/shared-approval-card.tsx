@@ -40,6 +40,8 @@ interface SharedApprovalCardProps extends SharedCardTarget {
   badge?: ReactNode
   /** Hiện cả chặng chưa tới lượt khi phiên đang chạy (tốn thêm một lượt gọi). Yêu cầu bật; đơn bảy bộ phận đã có lưới nên để tắt. */
   showUpcoming?: boolean
+  /** Nút *Rút lại* đã nằm ở đầu trang (Yêu cầu sản xuất, plan điều 71): thẻ không vẽ dải Rút lại nữa, vẫn báo phiên kẹt. */
+  withdrawInHeader?: boolean
 }
 
 /**
@@ -55,9 +57,19 @@ export function SharedApprovalCard({
   extra,
   badge,
   showUpcoming = false,
+  withdrawInHeader = false,
 }: SharedApprovalCardProps) {
   if (!isMock(area)) {
-    return <RealApproval entity={entity} entityId={entityId} extra={extra} badge={badge} showUpcoming={showUpcoming} />
+    return (
+      <RealApproval
+        entity={entity}
+        entityId={entityId}
+        extra={extra}
+        badge={badge}
+        showUpcoming={showUpcoming}
+        withdrawInHeader={withdrawInHeader}
+      />
+    )
   }
   return (
     <LazyCard title="Lịch sử phê duyệt" icon={ShieldCheck} actions={badge}>
@@ -77,19 +89,21 @@ function RealApproval({
   extra,
   badge,
   showUpcoming,
+  withdrawInHeader,
 }: {
   entity: string
   entityId: number
   extra?: ReactNode
   badge?: ReactNode
   showUpcoming: boolean
+  withdrawInHeader: boolean
 }) {
   const { data, isLoading } = useEntityApproval(entity, entityId)
   //  Cùng khóa query với `ApprovalTrailCard` bên dưới nên không thêm lượt gọi.
   const { data: trail } = useApprovalTrail(data?.id ?? undefined)
   const employeeId = useAuthStore((state) => state.user?.employee_id)
   const blocked = isApprovalBlocked(trail)
-  const canWithdraw = canWithdrawApproval(trail, employeeId)
+  const canWithdraw = !withdrawInHeader && canWithdrawApproval(trail, employeeId)
   if (data?.id) {
     const notice =
       blocked || canWithdraw ? (

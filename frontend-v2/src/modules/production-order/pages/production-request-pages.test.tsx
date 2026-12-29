@@ -263,7 +263,6 @@ describe('M3 tạo và sửa Yêu cầu sản xuất', () => {
     stored(24).lines[1].need_date = ''
     const { router, user } = openPage(routes.requestDetail(24))
     await user.click(await screen.findByRole('button', { name: 'Gửi duyệt' }))
-    expect(screen.getByText('Số yêu cầu')).toBeInTheDocument()
     expect(
       await screen.findByText('Mỗi dòng cần ngày cần hàng', { selector: 'p' }),
     ).toBeInTheDocument()
@@ -534,6 +533,66 @@ describe('sửa thẳng trên trang chi tiết (plan điều 60, L25, L26)', () 
     await user.click(screen.getByRole('button', { name: 'Lưu' }))
     await waitFor(() => expect(stored(24).note).toBe('một hai'))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
+
+describe('đầu trang gọn, dải khóa, Rút lại và Trả lại để sửa (plan điều 63, 71)', () => {
+  it('đầu trang ghi ngày giờ lập tới giây và người lập; thẻ Thông tin chung chỉ còn Công ty, Thương hiệu, Ghi chú', async () => {
+    openPage(routes.requestDetail(12))
+    expect(
+      await screen.findByText(/^Lập \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2} · /),
+    ).toBeInTheDocument()
+    const card = screen.getByText('Thông tin chung').closest<HTMLElement>('[data-slot="card"]')!
+    for (const gone of ['Số yêu cầu', 'Ngày lập', 'Người lập', 'Duyệt', 'Người duyệt']) {
+      expect(within(card).queryByText(gone, { exact: true })).not.toBeInTheDocument()
+    }
+    for (const label of ['Công ty', 'Thương hiệu', 'Ghi chú']) {
+      expect(within(card).getByText(label)).toBeInTheDocument()
+    }
+  })
+
+  it('đã lên đơn: dải nói khóa vì sao và đổi ở đâu', async () => {
+    openPage(routes.requestDetail(12))
+    expect(await screen.findByRole('note')).toHaveTextContent(
+      'Đã lên đơn nên khóa. Cần đổi thì ghi ở phần Trao đổi, Sản xuất sửa trên đơn hàng.',
+    )
+  })
+
+  it('vai không có quyền ghi yêu cầu: dải ghi chỉ xem', async () => {
+    denied.add('write')
+    openPage(routes.requestDetail(12))
+    expect(await screen.findByRole('note')).toHaveTextContent(
+      'Yêu cầu do Kinh doanh ghi, vai của bạn chỉ xem.',
+    )
+  })
+
+  it('đã duyệt mà chưa lên đơn: Trả lại để sửa ghi lý do, yêu cầu về Bị trả lại và sửa được ngay', async () => {
+    let target: number | null = null
+    for (const request of getMockDb().requests) {
+      const detail = await productionRequestApi.detail(request.id)
+      if (detail.actions.can_return_approved) {
+        target = request.id
+        break
+      }
+    }
+    expect(target).not.toBeNull()
+    const { user } = openPage(routes.requestDetail(target!))
+    expect(await screen.findByRole('note')).toHaveTextContent(
+      'Đã duyệt, chưa lên đơn. Cần sửa thì bấm Trả lại để sửa.',
+    )
+    await user.click(screen.getByRole('button', { name: 'Trả lại để sửa' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.type(within(dialog).getByRole('textbox'), 'Đổi ngày giao')
+    await user.click(within(dialog).getByRole('button', { name: 'Trả lại để sửa' }))
+    await waitFor(() => expect(stored(target!).base_status).toBe(60))
+    expect(stored(target!).reason).toBe('Đổi ngày giao')
+    expect(await screen.findByRole('button', { name: 'Lưu' })).toBeInTheDocument()
+  })
+
+  it('nháp sửa được thì không có dải khóa', async () => {
+    openPage(routes.requestDetail(24))
+    await screen.findByRole('heading', { name: 'YCSX00024' })
+    expect(screen.queryByRole('note')).not.toBeInTheDocument()
   })
 })
 

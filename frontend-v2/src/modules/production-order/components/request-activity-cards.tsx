@@ -11,10 +11,18 @@ export const REQUEST_ENTITY = 'production_request'
 function mockApprovalEvents(request: ProductionRequestDetail): MockApprovalEvent[] {
   const { status, approval_text, approved_at, decision_reason } = request
   if (status === REQUEST_STATUS.DRAFT) return []
-  const sent: MockApprovalEvent = { at: request.request_date, by_name: request.requester_name, text: 'Gửi duyệt', tone: 'info' }
+  const sent: MockApprovalEvent = {
+    at: request.request_date,
+    by_name: request.requester_name,
+    text: 'Gửi duyệt',
+    tone: 'info',
+  }
   if (approved_at) return [sent, { at: approved_at, by_name: '', text: approval_text, tone: 'ok' }]
   if (status === REQUEST_STATUS.PENDING) {
-    return [sent, { at: null, by_name: '', text: approval_text, tone: 'wait', note: 'Đang chờ phản hồi' }]
+    return [
+      sent,
+      { at: null, by_name: '', text: approval_text, tone: 'wait', note: 'Đang chờ phản hồi' },
+    ]
   }
   return [sent, { at: null, by_name: '', text: approval_text, tone: 'bad', note: decision_reason }]
 }
@@ -24,11 +32,22 @@ export function RequestActivityCards({ request }: { request: ProductionRequestDe
   const target = { entity: REQUEST_ENTITY, entityId: request.id, area: 'request' } as const
   return (
     <>
-      <SharedApprovalCard {...target} showUpcoming mockEvents={mockApprovalEvents(request)} />
+      <SharedApprovalCard
+        {...target}
+        showUpcoming
+        withdrawInHeader
+        mockEvents={mockApprovalEvents(request)}
+      />
       <SharedCommentsCard {...target} />
       <SharedAuditCard
         {...target}
-        mockEntries={[{ at: request.request_date, by_name: request.requester_name, text: `lập yêu cầu ${request.code}` }]}
+        mockEntries={[
+          {
+            at: request.request_date,
+            by_name: request.requester_name,
+            text: `lập yêu cầu ${request.code}`,
+          },
+        ]}
       />
     </>
   )

@@ -3,7 +3,11 @@ import { toast } from 'sonner'
 
 import { extractErrorMessage } from '@/core/api'
 import { queryKeys } from '@/shared/constants/query-keys'
-import { productionRequestApi, type RequestDecision, type RequestOptionKind } from '../api/production-request-api'
+import {
+  productionRequestApi,
+  type RequestDecision,
+  type RequestOptionKind,
+} from '../api/production-request-api'
 import { MockApiError } from '../mock/mock-util'
 import type {
   ProductionRequestDetail,
@@ -103,14 +107,35 @@ export function useProductionRequestMutations() {
 
   return {
     save: useMutation({
-      mutationFn: ({ id, input }: { id: number | null; input: ProductionRequestInput }) =>
-        productionRequestApi.save(id, input),
-      onSuccess: (request, { input }) => {
+      /** `approverName`: người sẽ duyệt, ghi vào câu báo gửi duyệt (thay ô Người duyệt đã bỏ, plan điều 63). */
+      mutationFn: ({
+        id,
+        input,
+      }: {
+        id: number | null
+        input: ProductionRequestInput
+        approverName?: string
+      }) => productionRequestApi.save(id, input),
+      onSuccess: (request, { input, approverName }) => {
         //  Thay ngay bản chi tiết bằng bản vừa lưu: trang chi tiết bỏ bản đang gõ là thấy số mới, không nháy về số cũ.
         queryClient.setQueryData(keys.detail(request.id), request)
         const submitted = input.submit && !hasNoFlow(request)
-        toast.success(submitted ? `Đã lưu và gửi duyệt ${request.code}` : `Đã lưu ${request.code}`)
+        toast.success(
+          submitted
+            ? `Đã lưu và gửi duyệt ${request.code}${approverName ? `, chờ ${approverName} duyệt` : ''}`
+            : `Đã lưu ${request.code}`,
+        )
         showWarnings(request)
+        return refresh()
+      },
+      onError,
+    }),
+    returnApproved: useMutation({
+      mutationFn: ({ id, reason }: { id: number; reason: string }) =>
+        productionRequestApi.returnApproved(id, reason),
+      onSuccess: (request) => {
+        queryClient.setQueryData(keys.detail(request.id), request)
+        toast.success(`Đã trả lại ${request.code} để Kinh doanh sửa`)
         return refresh()
       },
       onError,
@@ -125,13 +150,15 @@ export function useProductionRequestMutations() {
       onError,
     }),
     cancel: useMutation({
-      mutationFn: ({ id, reason }: { id: number; reason: string }) => productionRequestApi.cancel(id, reason),
+      mutationFn: ({ id, reason }: { id: number; reason: string }) =>
+        productionRequestApi.cancel(id, reason),
       onSuccess: done('Đã hủy yêu cầu'),
       onError,
     }),
     decide: useMutation({
       mutationFn: (decision: RequestDecision) => productionRequestApi.decide(decision),
-      onSuccess: (_result, { kind }) => done(kind === 'approve' ? 'Đã duyệt yêu cầu' : 'Đã trả lại yêu cầu')(),
+      onSuccess: (_result, { kind }) =>
+        done(kind === 'approve' ? 'Đã duyệt yêu cầu' : 'Đã trả lại yêu cầu')(),
       onError,
     }),
   }
