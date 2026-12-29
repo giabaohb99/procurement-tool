@@ -1,0 +1,77 @@
+import { appRoutes } from '@/shared/constants/app-routes'
+import type { LotListItem, LotListState } from '../types/stock-lot-list'
+import type { StockReportFilterSpec, StockReportFilterType } from '../types/stock-report'
+import { formatQuantity } from '@/shared/utils/format-money'
+import { EXPIRY_SOON_DAYS } from './lot-expiry'
+
+/** Mã báo cáo *Lô và hạn dùng*: nút Xuất Excel của màn Lô hàng sang báo cáo này với cùng bộ lọc (mục 3.1). */
+export const LOT_REPORT_CODE = 'KB05'
+
+/** Mục của ô lọc Tình trạng (máy chủ nhận `state`). */
+export const LOT_STATE_OPTIONS: { value: LotListState; label: string }[] = [
+  { value: 'in_stock', label: 'Còn hàng' },
+  { value: 'expiring', label: `Sắp hết hạn (${EXPIRY_SOON_DAYS} ngày)` },
+  { value: 'expired', label: 'Đã hết hạn' },
+  { value: 'unusable', label: 'Không dùng được' },
+  { value: 'no_expiry', label: 'Chưa ghi hạn' },
+]
+
+const STATE_VALUES = new Set<string>(LOT_STATE_OPTIONS.map((option) => option.value))
+
+export function parseLotState(value: string): LotListState | undefined {
+  return STATE_VALUES.has(value) ? (value as LotListState) : undefined
+}
+
+export type LotStatusTone = 'ok' | 'warn' | 'bad' | 'muted'
+
+/**
+ * Cột Tình trạng của một lô. Thứ tự: hết hàng trước (không còn gì để dùng), rồi không dùng được, đã hết hạn, sắp hết hạn.
+ */
+export function lotStatus(item: Pick<LotListItem, 'qty' | 'is_usable' | 'days_left'>): { text: string; tone: LotStatusTone } {
+  if (!(item.qty > 0)) return { text: 'Hết hàng', tone: 'muted' }
+  if (!item.is_usable) return { text: 'Không dùng được', tone: 'bad' }
+  if (item.days_left !== null && item.days_left < 0) return { text: 'Đã hết hạn', tone: 'bad' }
+  if (item.days_left !== null && item.days_left <= EXPIRY_SOON_DAYS) return { text: 'Sắp hết hạn', tone: 'warn' }
+  return { text: 'Dùng được', tone: 'ok' }
+}
+
+/**
+ * Cột *Đang ở*: một kho thì ghi tên kho, từ hai kho thì *2 kho*; `title` liệt kê từng kho kèm số để rê chuột xem (mục 3.1).
+ */
+export function lotSitesText(item: Pick<LotListItem, 'sites' | 'site_count' | 'product'>): { text: string; title: string } {
+  const count = item.site_count || item.sites.length
+  const title = item.sites.map((site) => `${site.name}: ${formatQuantity(site.qty)} ${item.product.unit}`.trim()).join('\n')
+  if (count === 0) return { text: '', title: '' }
+  if (count === 1) return { text: item.sites[0]?.name ?? '1 kho', title }
+  return { text: `${count} kho`, title }
+}
+
+export interface LotReportFilters {
+  q?: string
+  warehouseId?: number
+  companyId?: number
+  supplierId?: number
+  productId?: number
+}
+
+/**
+ * Đường sang báo cáo KB05 với cùng bộ lọc: tên tham số lấy theo loại ô lọc của báo cáo (như `buildSubLedgerUrl`), ô chữ nhận
+ * chuỗi tìm. Báo cáo không có ô nào thì chỉ mở báo cáo.
+ */
+export function buildLotReportUrl(specs: readonly StockReportFilterSpec[] | undefined, filters: LotReportFilters): string {
+  const byType: Partial<Record<StockReportFilterType, string>> = {
+    ...(filters.warehouseId ? { warehouse: String(filters.warehouseId) } : {}),
+    ...(filters.companyId ? { company: String(filters.companyId) } : {}),
+    ...(filters.supplierId ? { supplier: String(filters.supplierId) } : {}),
+    ...(filters.productId ? { product: String(filters.productId) } : {}),
+    ...(filters.q ? { text: filters.q } : {}),
+  }
+  const params = new URLSearchParams()
+  for (const spec of specs ?? []) {
+    const value = byType[spec.type]
+    if (value !== undefined && !params.has(spec.key)) params.set(spec.key, value)
+  }
+  const base = appRoutes.inventory.stockReport(LOT_REPORT_CODE)
+  const query = params.toString()
+  return query ? `${base}?${query}` : base
+}

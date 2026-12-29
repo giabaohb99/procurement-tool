@@ -697,6 +697,11 @@ export const queryKeys = {
     /** Lô (bao-CR-810, thiết kế 08): một lô cho hộp chi tiết của KB05; gợi ý lô và tồn theo hạn cho hộp chọn lô ở dòng phiếu. */
     stockLotsAll: () => ['inventory', 'stock-lots'] as const,
     stockLot: (id: number) => ['inventory', 'stock-lots', 'one', id] as const,
+    /** Màn Lô hàng (plan 261229): nằm dưới `stockLotsAll` để sửa lô xong cả danh sách và trang lô nạp lại. */
+    stockLotList: (params: Record<string, unknown>) => ['inventory', 'stock-lots', 'list', params] as const,
+    stockLotDetail: (id: number) => ['inventory', 'stock-lots', 'detail', id] as const,
+    stockLotMoves: (id: number, page: number, pageSize: number) =>
+      ['inventory', 'stock-lots', 'moves', id, page, pageSize] as const,
     stockLotOptions: (productId: number, warehouseId: number | null, withStock: boolean) =>
       ['inventory', 'stock-lots', 'options', productId, warehouseId ?? 0, withStock] as const,
     stockBalances: (params?: Record<string, unknown>) => ['inventory', 'stock-balances', params ?? {}] as const,
