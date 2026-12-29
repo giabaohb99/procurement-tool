@@ -6,6 +6,8 @@ import { Label } from '@/shared/ui/label'
 import { ReadOnlyValue } from '@/shared/ui/read-only-value'
 import { REQUEST_STATUS } from '../config/request-status'
 import type { ProductionRequestDetail } from '../types/production-request'
+import { formatDate, formatDateTimeSeconds } from '@/shared/utils/format-date'
+import { formatQuantity } from '@/shared/utils/format-money'
 import { PlainField } from './detail-fields'
 
 /** Ô khóa có nhãn, dùng chung cho thẻ *Thông tin chung* của trang chi tiết và trang tạo, sửa. */
@@ -59,7 +61,64 @@ export function RequestInfoCard({ request }: { request: ProductionRequestDetail 
         <PlainField label="Ghi chú" multiline>
           {request.note}
         </PlainField>
+        <RequestFacts request={request} />
       </div>
     </FormCard>
+  )
+}
+
+/**
+ * Các chữ chỉ xem của thẻ Thông tin chung (plan điều 72), có ở mọi trạng thái, trống thì ghi *Chưa có*: người lập, phòng
+ * ban, ngày giờ lập, yêu cầu sẵn kho sớm nhất, dự kiến có hàng muộn nhất, số đơn hàng đã lên, còn chờ lên đơn. Trang tạo
+ * chưa có phiếu thì truyền `fallbackRequester` là người đang lập.
+ */
+export function RequestFacts({
+  request,
+  fallbackRequester,
+}: {
+  request: ProductionRequestDetail | null
+  fallbackRequester?: string
+}) {
+  const lines = request?.lines ?? []
+  const needDates = lines
+    .map((line) => line.need_date)
+    .filter((date): date is string => Boolean(date))
+    .sort()
+  const expectedDates = lines
+    .map((line) => line.expected_date)
+    .filter((date): date is string => Boolean(date))
+    .sort()
+  //  Số đơn: đếm mã đơn không trùng qua các dòng (một đơn gom nhiều dòng); máy chủ cũ chưa trả `orders[]` thì để trống.
+  const orderCodes = lines.every((line) => line.orders !== undefined)
+    ? new Set(lines.flatMap((line) => (line.orders ?? []).map((order) => order.order_code)))
+    : null
+  const remaining = lines.reduce((sum, line) => sum + (Number(line.qty_remaining) || 0), 0)
+  const units = [...new Set(lines.map((line) => line.unit_name.toLowerCase()).filter(Boolean))]
+  return (
+    <>
+      <PlainField label="Người lập" emptyText="Chưa có">
+        {request?.requester_name ?? fallbackRequester}
+      </PlainField>
+      <PlainField label="Phòng ban" emptyText="Chưa có">
+        {request?.department_name}
+      </PlainField>
+      <PlainField label="Ngày giờ lập" emptyText="Chưa có">
+        {request && formatDateTimeSeconds(request.created_at ?? request.request_date)}
+      </PlainField>
+      <PlainField label="Yêu cầu sẵn kho sớm nhất" emptyText="Chưa có">
+        {needDates[0] && formatDate(needDates[0])}
+      </PlainField>
+      <PlainField label="Dự kiến có hàng muộn nhất" emptyText="Chưa có">
+        {expectedDates.at(-1) && formatDate(expectedDates.at(-1))}
+      </PlainField>
+      <PlainField label="Số đơn hàng đã lên" emptyText="Chưa có">
+        {orderCodes && request?.approved_at ? `${orderCodes.size} đơn` : undefined}
+      </PlainField>
+      <PlainField label="Còn chờ lên đơn" emptyText="Chưa có">
+        {request?.approved_at
+          ? `${formatQuantity(remaining)}${units.length === 1 ? ` ${units[0]}` : ''}`
+          : undefined}
+      </PlainField>
+    </>
   )
 }

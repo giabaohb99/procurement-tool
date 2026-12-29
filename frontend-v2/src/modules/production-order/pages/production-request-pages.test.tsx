@@ -545,18 +545,40 @@ describe('sửa thẳng trên trang chi tiết (plan điều 60, L25, L26)', () 
 })
 
 describe('đầu trang gọn, dải khóa, Rút lại và Trả lại để sửa (plan điều 63, 71)', () => {
-  it('đầu trang ghi ngày giờ lập tới giây và người lập; thẻ Thông tin chung chỉ còn Công ty, Thương hiệu, Ghi chú', async () => {
+  it('điều 72: đầu trang chỉ có số và trạng thái; thẻ Thông tin chung đủ trường, trống ghi Chưa có', async () => {
     openPage(routes.requestDetail(12))
-    expect(
-      await screen.findByText(/^Lập \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2} · /),
-    ).toBeInTheDocument()
-    const card = screen.getByText('Thông tin chung').closest<HTMLElement>('[data-slot="card"]')!
-    for (const gone of ['Số yêu cầu', 'Ngày lập', 'Người lập', 'Duyệt', 'Người duyệt']) {
-      expect(within(card).queryByText(gone, { exact: true })).not.toBeInTheDocument()
-    }
-    for (const label of ['Công ty', 'Thương hiệu', 'Ghi chú']) {
+    const card = (await screen.findByText('Thông tin chung')).closest<HTMLElement>(
+      '[data-slot="card"]',
+    )!
+    expect(screen.queryByText(/^Lập \d{2}\/\d{2}\/\d{4}/)).not.toBeInTheDocument()
+    for (const label of [
+      'Công ty',
+      'Thương hiệu',
+      'Ghi chú',
+      'Người lập',
+      'Phòng ban',
+      'Ngày giờ lập',
+      'Yêu cầu sẵn kho sớm nhất',
+      'Dự kiến có hàng muộn nhất',
+      'Số đơn hàng đã lên',
+      'Còn chờ lên đơn',
+    ]) {
       expect(within(card).getByText(label)).toBeInTheDocument()
     }
+    expect(within(card).getByText(/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}$/)).toBeInTheDocument()
+    expect(within(card).getByText(/^\d+ đơn$/)).toBeInTheDocument()
+    for (const gone of ['Số yêu cầu', 'Duyệt', 'Người duyệt']) {
+      expect(within(card).queryByText(gone, { exact: true })).not.toBeInTheDocument()
+    }
+  })
+
+  it('điều 72: trang tạo cũng đủ trường, chưa có thì ghi Chưa có', async () => {
+    openPage(routes.requestNew)
+    const card = (await screen.findByText('Thông tin chung')).closest<HTMLElement>(
+      '[data-slot="card"]',
+    )!
+    expect(within(card).getByText('Yêu cầu sẵn kho sớm nhất')).toBeInTheDocument()
+    expect(within(card).getAllByText('Chưa có').length).toBeGreaterThanOrEqual(5)
   })
 
   it('đã lên đơn: dải nói khóa vì sao và đổi ở đâu', async () => {
