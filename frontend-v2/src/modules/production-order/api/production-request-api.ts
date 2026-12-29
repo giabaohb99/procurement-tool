@@ -1,4 +1,4 @@
-import { apiGet, apiPatch, apiPost, apiPut, downloadFile } from '@/core/api'
+import { apiGet, apiPost, apiPut, downloadFile } from '@/core/api'
 import { approvalApi } from '@/modules/approval/api/approval-api'
 import type { ApprovalPreviewResult } from '@/modules/document/types/approval-preview'
 import type { PaginatedResult } from '@/shared/types/api'
@@ -10,7 +10,6 @@ import type {
   RequestLinkedOrders,
   RequestOption,
   RequestProductOption,
-  RequestLineChecksInput,
   RequestReceipts,
 } from '../types/production-request'
 import type { CopyResult, IdCode } from '../types/common'
@@ -80,12 +79,6 @@ export const productionRequestApi = {
     const created = isMock('request') ? await mock.copyRequest(id) : await apiPost<IdCode>(`${URL}/${id}/copy`, {})
     return { ...created, message: `Đã nhân bản thành yêu cầu nháp ${created.code}` }
   },
-
-  /** Đổi duyệt nhãn, khảo sát VTBB của một dòng (plan điều 59, hợp đồng 5.8); trả cả gói chi tiết. */
-  setLineChecks: ({ id, lineId, checks }: RequestLineChecksInput) =>
-    isMock('request')
-      ? mock.setLineChecks(id, lineId, checks)
-      : apiPatch<ProductionRequestDetail>(`${URL}/${id}/lines/${lineId}/checks`, checks).then(readPercent),
 
   submit: (id: number) =>
     isMock('request') ? mock.submitRequest(id) : apiPost<ProductionRequestDetail>(`${URL}/${id}/submit`, {}),

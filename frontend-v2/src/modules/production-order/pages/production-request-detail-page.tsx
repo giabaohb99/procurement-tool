@@ -61,7 +61,7 @@ export function ProductionRequestDetailPage() {
 
 function RequestDetail({ request }: { request: ProductionRequestDetail }) {
   const navigate = useNavigate()
-  const { submit, cancel, decide, setLineChecks } = useProductionRequestMutations()
+  const { submit, cancel, decide } = useProductionRequestMutations()
   const [reasonAction, setReasonAction] = useState<ReasonAction | null>(null)
   const [openLineIndex, setOpenLineIndex] = useState<number | null>(null)
   //  Một cờ cho mọi thao tác ghi: `disabled` chưa kịp đổi giữa hai cú bấm đúp.
@@ -221,15 +221,9 @@ function RequestDetail({ request }: { request: ProductionRequestDetail }) {
           line={openLine ? toRequestLineDraft(openLine) : null}
           lineNumber={(openLineIndex ?? 0) + 1}
           requestDate={request.request_date}
-          progress={openLine && { requestCode: request.code, ...openLine }}
+          progress={openLine && { requestCode: request.code, approved: request.approved_at != null, ...openLine }}
           onClose={() => setOpenLineIndex(null)}
-          //  Duyệt nhãn, khảo sát VTBB: bên Sản xuất đổi ở đây, lưu ngay (plan điều 59); người khác chỉ thấy chữ.
-          onSetCheck={
-            request.actions.can_set_checks && openLine
-              ? (field, value) => setLineChecks.mutate({ id: request.id, lineId: openLine.id, checks: { [field]: value } })
-              : undefined
-          }
-          checkSaving={setLineChecks.isPending}
+
         />
         {reasonAction && (
           <ReasonDialog

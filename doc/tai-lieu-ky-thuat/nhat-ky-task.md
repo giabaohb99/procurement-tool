@@ -113,6 +113,26 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## SX-DIEU61-A3-2912 | Sản xuất: điều 61 phần máy chủ (kho lần nhập, ô chọn danh mục, ngày đủ sau duyệt, nhắc ngày, đơn giá)
+- status: dang-lam
+- date: 2026-12-29
+- pic: NSU209
+- tag: Sản xuất
+
+Làm theo plan Yêu cầu và Đơn hàng sản xuất điều 61, bảng rà soát kiểu ô và quyền. Hợp đồng API bản 0.5 đẩy trước (cc68c7286) để làm màn.
+
+L18: kho của lần nhập chỉ nhận kho đúng chỗ theo loại (kho của nơi gia công của đơn, kho của công ty của đơn), khác thì lỗi theo ô; lần đã lưu mà không đổi ô kho thì không kiểm lại. Đếm chỉ đọc trên dev ngày 29/12: 99 lần nhập, không lần nào sai kho, không phải sửa dữ liệu.
+
+L20: ngày sản xuất, ngày hóa đơn sau hôm nay và ngày Lab phản hồi trước ngày gửi mẫu chỉ nhắc, kèm tên ô.
+
+L22: sửa đơn giá gia công xét phạm vi công ty của khóa đơn giá, đơn ngoài phạm vi trả như đơn không có; đơn đã đóng, đã hủy không sửa; cờ nút đi theo.
+
+L15: ô công ty, đơn vị, mã bảng định mức trong bảy khối có thêm loại danh mục để màn làm ô chọn có gõ tìm, giá trị vẫn là chữ, dữ liệu cũ giữ nguyên; đường gợi ý dùng chung; chữ ngoài danh mục vẫn lưu và nhắc.
+
+L16: hai ngày đủ của khối Nguyên liệu, Vật tư bao bì sửa được sau khi khối đã duyệt, chỉ người được giao nhánh đó, mỗi lần đổi ghi lịch sử của đơn.
+
+Mã nguồn: backend/app/modules/production (receipt_service, dept_service, dept_seed, order_controller, schema); bài kiểm test_kieu_o_quyen_san_xuat_dieu61.py.
+
 ## KHO-LO-HANG-DOT1-A6-2912 | Kho: màn Lô hàng đợt 1, Chi tiết một mã và ô Lô trên phiếu
 - status: dang-lam
 - date: 2026-12-29
@@ -130,7 +150,7 @@ Commit: aa3355f25 và commit kế.
 Deploy: chưa.
 
 ## KHO-LO-HANG-DOT1-A3-2912 | Kho: màn Lô hàng đợt 1, phần máy chủ của Agent 3
-- status: dang-lam
+- status: xong
 - date: 2026-12-29
 - pic: NSU209
 - tag: Kho

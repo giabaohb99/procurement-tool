@@ -19,13 +19,7 @@ import { Textarea } from '@/shared/ui/textarea'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatQuantity, formatUnitPrice } from '@/shared/utils/format-money'
-import {
-  LABEL_APPROVAL_OPTIONS,
-  PACKAGING_SURVEY_OPTIONS,
-  REQUEST_KIND_OPTIONS,
-  REQUEST_TEXT_FIELDS,
-  requestKindLabel,
-} from '../config/request-line-fields'
+import { REQUEST_KIND_OPTIONS, REQUEST_TEXT_FIELDS, requestKindLabel } from '../config/request-line-fields'
 import type { ProductionRequestLine } from '../types/production-request'
 import {
   cartonRemainderText,
@@ -36,8 +30,6 @@ import {
   type RequestLineDraft,
 } from '../utils/request-line-draft'
 
-/** Hai ô theo dõi của dòng mà chỉ bên Sản xuất đổi (plan điều 59). */
-export type RequestLineCheckField = 'label_approval' | 'packaging_survey'
 
 interface RequestLineDialogProps {
   /** `null` là hộp đang đóng. */
@@ -48,17 +40,18 @@ interface RequestLineDialogProps {
   /** Có thì hộp ở chế độ sửa: *Ghi vào dòng* chỉ sửa nháp trên trang, chưa gọi máy chủ. */
   onApply?: (line: RequestLineDraft) => void
   /** Số tiến độ của dòng đã lưu; chỉ truyền ở trang chi tiết. */
-  progress?: { requestCode: string } & Pick<
+  progress?: { requestCode: string; approved: boolean } & Pick<
     ProductionRequestLine,
-    'qty_ordered' | 'qty_produced' | 'qty_received' | 'qty_remaining' | 'qty_skipped'
+    | 'qty_ordered'
+    | 'qty_produced'
+    | 'qty_received'
+    | 'qty_remaining'
+    | 'qty_skipped'
+    | 'label_approval_text'
+    | 'packaging_survey_text'
+    | 'label_plan_text'
+    | 'semi_plan_text'
   >
-  /**
-   * Chỉ ở trang chi tiết, khi máy chủ cho (`can_set_checks`): hai ô duyệt nhãn, khảo sát VTBB thành ô chọn, đổi là lưu
-   * ngay. Không truyền thì hai ô chỉ hiện chữ (trang tạo, sửa và người không được đổi).
-   */
-  onSetCheck?: (field: RequestLineCheckField, value: number) => void
-  /** Đang lưu một ô theo dõi: khóa hai ô chọn tới khi xong. */
-  checkSaving?: boolean
 }
 
 /** Popup dòng của Yêu cầu sản xuất (M4): đủ mọi ô của dòng. Chỉ xem ở trang chi tiết, gõ được ở trang tạo và sửa. */
@@ -69,8 +62,6 @@ export function RequestLineDialog({
   onClose,
   onApply,
   progress,
-  onSetCheck,
-  checkSaving = false,
 }: RequestLineDialogProps) {
   const [draft, setDraft] = useState(line)
   //  Giữ dòng cuối cùng trong lúc hộp chạy hiệu ứng đóng, kẻo thân hộp trống một nhịp.
@@ -198,25 +189,7 @@ export function RequestLineDialog({
             ) : (
               <LockedField label="Loại yêu cầu">{requestKindLabel(draft.request_kind)}</LockedField>
             )}
-            {REQUEST_TEXT_FIELDS.slice(0, 1).map(renderTextField)}
-            {/*  Duyệt nhãn, khảo sát VTBB: Kinh doanh chỉ xem; bên Sản xuất đổi ở trang chi tiết, lưu ngay (plan điều 59). */}
-            <ChoiceField
-              id="request-line-label-approval"
-              label="Trạng thái NCC duyệt nhãn"
-              options={toOptions(LABEL_APPROVAL_OPTIONS)}
-              value={draft.label_approval}
-              disabled={checkSaving}
-              onChange={onSetCheck && ((value) => onSetCheck('label_approval', value))}
-            />
-            <ChoiceField
-              id="request-line-packaging-survey"
-              label="Khảo sát VTBB"
-              options={toOptions(PACKAGING_SURVEY_OPTIONS)}
-              value={draft.packaging_survey}
-              disabled={checkSaving}
-              onChange={onSetCheck && ((value) => onSetCheck('packaging_survey', value))}
-            />
-            {REQUEST_TEXT_FIELDS.slice(1).map(renderTextField)}
+            {REQUEST_TEXT_FIELDS.map(renderTextField)}
             {editable ? (
               <div className="space-y-1.5">
                 <Label htmlFor="request-line-price">{PRICE_LABEL}</Label>
@@ -256,6 +229,15 @@ export function RequestLineDialog({
                 <LockedField label="Còn chờ lên đơn">{formatQuantity(progress.qty_remaining)}</LockedField>
                 {Number(progress.qty_skipped) > 0 && (
                   <LockedField label="Đã bỏ, không lên đơn">{formatQuantity(progress.qty_skipped)}</LockedField>
+                )}
+                {/*  Bốn ô ghi trên dòng đơn hàng, đồng bộ về (plan 0.14 điều 59, L05): chỉ chữ, chỉ khi yêu cầu đã duyệt. */}
+                {progress.approved && (
+                  <>
+                    <LockedField label="Trạng thái NCC duyệt nhãn">{progress.label_approval_text}</LockedField>
+                    <LockedField label="Khảo sát VTBB">{progress.packaging_survey_text}</LockedField>
+                    <LockedField label="Đã dự trù nhãn, mã yêu cầu">{progress.label_plan_text}</LockedField>
+                    <LockedField label="Đã dự trù BTP, mã yêu cầu">{progress.semi_plan_text}</LockedField>
+                  </>
                 )}
               </>
             )}
@@ -305,11 +287,6 @@ function LockedField({
 }
 
 type ChoiceOption = { readonly value: number; readonly label: string }
-
-/** Mảng chữ theo mã số (vị trí trong mảng là mã) thành danh sách lựa chọn. */
-function toOptions(labels: readonly string[]): ChoiceOption[] {
-  return labels.map((label, value) => ({ value, label }))
-}
 
 /** Ô chọn, không có lựa chọn trống. Không có `onChange` thì chỉ hiện chữ. */
 function ChoiceField({
