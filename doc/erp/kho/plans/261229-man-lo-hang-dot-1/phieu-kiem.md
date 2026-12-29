@@ -2,6 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
+| 0.2 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | Sửa ca theo plan 0.2 mục 9 (A1 chốt mười điểm): cùng lô và gần giống, ngăn Chờ hủy Giữ hộ, hỏi khi khác nơi làm ra, phạm vi gồm cả GET /lots/{id}, bốn ô số, sắp hết hạn, tồn sau của lô, dọn lô rỗng, nút sang KB05, dòng chân bảng, giá trị sort | bao-CR-810 |
 | 0.1 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | Viết trước khi có mã, theo [plan.md](plan.md) 0.1. Mục 10 ghi các chỗ hợp đồng còn hở, đã gửi A1 | bao-CR-810 |
 
 ## Mục lục
@@ -15,7 +16,7 @@
 7. [Số phải khớp (điều kiện 1, 2, 4)](#7-số-phải-khớp-điều-kiện-1-2-4)
 8. [Quyền, đồng thời, tốc độ (điều kiện 3, 5, 6)](#8-quyền-đồng-thời-tốc-độ-điều-kiện-3-5-6)
 9. [Không làm hỏng cái đang chạy (điều kiện 7)](#9-không-làm-hỏng-cái-đang-chạy-điều-kiện-7)
-10. [Chỗ hợp đồng còn hở](#10-chỗ-hợp-đồng-còn-hở)
+10. [Các điểm đã chốt](#10-các-điểm-đã-chốt)
 
 ## 1. Mục đích
 
@@ -50,7 +51,9 @@ Dữ liệu thử trên dev (plan điều kiện 8), Agent 3 dựng, kèm bảng
 | D7 | Lô có seri | L08, L11 |
 | D8 | Mã có phần tồn chưa ghi lô | L15, C01 |
 | D9 | Mã có hơn 30 phiếu | P03, P04, C04 |
-| D10 | Lô có hàng ở ngăn Chờ hủy hoặc Giữ hộ | C01, C02 (xem mục 10, điểm 2) |
+| D10 | Lô có hàng ở ngăn Chờ hủy hoặc Giữ hộ; một lô chỉ còn hàng ở hai ngăn đó | L05, L12, C01, C03 |
+| D11 | Lô cùng số của nơi làm khác nhà cung cấp trên phiếu; lô chưa ghi nơi làm ra | N12 |
+| D12 | Hai lô chỉ khác dấu gạch hoặc ký tự lạ (L-0512 và L0512) | N04 |
 
 ## 4. Màn hình (plan mục 3)
 
@@ -59,30 +62,30 @@ Dữ liệu thử trên dev (plan điều kiện 8), Agent 3 dựng, kèm bảng
 | Mã | Ca | Cách bấm và mong đợi | Bài kiểm | Dev |
 |---|---|---|---|---|
 | L01 | Bốn ô số | Mở Kho, nhóm Tồn kho, *Lô hàng* (sau *Tồn kho*). Bốn ô: Lô còn hàng, Sắp hết hạn (30 ngày), Đã hết hạn, Không dùng được. Đếm tay theo bảng tra D3, D4 thì khớp. Đổi kho, công ty, ô tìm mã thì cả bốn số đổi theo | | |
-| L02 | Bấm ô số | Bấm *Đã hết hạn*: bảng chỉ còn lô hết hạn, ô đó sáng; bấm lại hoặc bấm ô khác thì đổi lọc. Bốn số **không** đổi khi bấm ô (số không phụ thuộc ô đang lọc; xem mục 10, điểm 4) | | |
+| L02 | Bấm ô số | Bấm *Đã hết hạn*: bảng chỉ còn lô hết hạn, ô đó sáng; bấm lại hoặc bấm ô khác thì đổi lọc. Bốn số **không** đổi khi bấm ô hay tick *Gồm lô đã hết hàng* (chốt 5: tính theo mọi bộ lọc trừ Tình trạng và Gồm lô đã hết hàng) | | |
 | L03 | Một lô một dòng | Lô D1 hiện đúng một dòng, cột *Đang ở* ghi *2 kho*, rê chuột thấy từng kho và số. Chọn một trong hai kho thì cột Tồn chỉ còn số của kho đó, *Đang ở* ghi tên kho | | |
 | L04 | Trùng số hai nơi làm | Hai lô D6 hiện hai dòng riêng, cột *Nơi làm ra* khác nhau | | |
-| L05 | Lô hết hàng | Mặc định không thấy lô D5; tick *Gồm lô đã hết hàng* thì thấy, Tồn 0 | | |
+| L05 | Lô hết hàng | Mặc định không thấy lô D5, và cả lô D10 chỉ còn hàng ở ngăn Chờ hủy, Giữ hộ (chốt 2); tick *Gồm lô đã hết hàng* thì thấy, Tồn 0 | | |
 | L06 | Kho vật lý gồm ngăn | Chọn kho vật lý có ngăn con: thấy lô ở mọi ngăn; chọn đúng một ngăn: chỉ lô ở ngăn đó | | |
 | L07 | Ô tìm | Gõ một phần số lô, một phần mã, một phần tên hàng: ra đúng; gõ `%` hoặc `_` không làm lọc sai (giống ô Số lô của KB05) | | |
 | L08 | Cột | Đủ cột: Số lô, Mã hàng, Tên hàng, Nơi làm ra, Ngày sản xuất, Hạn dùng kèm số ngày còn (màu như màn một kho), Tồn kèm đơn vị, Đang ở, Số seri (D7 có số), Tình trạng. Không có cột tiền, không có cột Thao tác | | |
-| L09 | Sắp xếp | Mặc định hạn gần nhất trước, lô chưa ghi hạn nằm cuối. Bấm tiêu đề cột thì xếp được | | |
-| L10 | Bấm dòng, Xuất Excel | Bấm dòng mở chi tiết lô. Nút Xuất Excel mở KB05 với cùng kho, công ty, mã, tình trạng (xem mục 10, điểm 9 về ô không có ở KB05) | | |
+| L09 | Sắp xếp | Mặc định hạn gần nhất trước, lô chưa ghi hạn nằm cuối. Xếp được theo bảy giá trị `sort` đã chốt: `exp_date`, `-exp_date`, `lot_no`, `-lot_no`, `product_code`, `qty`, `-qty`; giá trị khác thì 400 hoặc về mặc định, không 500 | | |
+| L10 | Bấm dòng, Xuất Excel | Bấm dòng mở chi tiết lô. Nút tên *Xem và xuất ở KB05* mở KB05 mang theo đúng Kho, Công ty, Mã hàng, Số lô (chốt 9); các ô khác không mang theo | | |
 
 ### 4.2 Chi tiết một lô
 
 | Mã | Ca | Cách bấm và mong đợi | Bài kiểm | Dev |
 |---|---|---|---|---|
 | L11 | Năm thẻ xếp dọc | Thông tin lô, Đang ở đâu, Số seri (chỉ khi có, D7), Phiếu kho của lô, Lịch sử thao tác. Không có tab | | |
-| L12 | Thẻ Đang ở đâu | Lô D1: hai dòng (kho, ngăn, tình trạng hàng, thương hiệu, công ty, tồn, số seri), dòng Tổng bằng tổng hai dòng | | |
+| L12 | Thẻ Đang ở đâu | Lô D1: hai dòng (kho, ngăn, tình trạng hàng, thương hiệu, công ty, tồn, số seri), dòng Tổng bằng tổng hai dòng. Lô D10: thẻ vẫn liệt kê ngăn Chờ hủy, Giữ hộ, ghi *không tính vào tồn*, và dòng Tổng không cộng hai ngăn đó (chốt 2) | | |
 | L13 | Nút Sửa | KHO_QL: *Sửa* mở đúng hộp Chi tiết lô đang có, lưu xong các thẻ cập nhật, Lịch sử thao tác có dòng mới. KHO_KT: không có nút; gọi thẳng PATCH bị từ chối như cũ | | |
 
 ### 4.3 Thẻ Các lô của mã này
 
 | Mã | Ca | Cách bấm và mong đợi | Bài kiểm | Dev |
 |---|---|---|---|---|
-| L14 | Vị trí, đầu thẻ | Ở *Chi tiết một mã*, ngay sau thẻ *Số lượng ở …*. Đầu thẻ ghi đúng *N lô còn hàng*. Mã D2: thẻ phân trang 10 dòng | | |
-| L15 | Dòng Chưa ghi lô | Mã D8: dòng cuối *Chưa ghi lô* với phần tồn không gắn lô; tổng của thẻ bằng tồn của mã ở thẻ trên (C01). Mã không có lô: thẻ ghi *Mã này chưa ghi lô nào* | | |
+| L14 | Vị trí, đầu thẻ | Ở *Chi tiết một mã*, ngay sau thẻ *Số lượng ở …*. Đầu thẻ ghi đúng *N lô còn hàng*. Mỗi dòng là một lô ở một kho vật lý: lô D1 thành hai dòng, còn *N lô* đếm lô khác nhau (chốt 10). Mã D2: thẻ phân trang 10 dòng | | |
+| L15 | Dòng Chưa ghi lô | Mã D8: dòng *Chưa ghi lô* và dòng Tổng nằm ở chân bảng, trang nào cũng thấy (chốt 10); tổng của thẻ bằng tồn của mã ở thẻ trên (C01). Mã không có lô: thẻ ghi *Mã này chưa ghi lô nào* | | |
 | L16 | Theo bộ lọc trang | Đổi *Đang xem tại*, Công ty, Thương hiệu thì thẻ đổi theo; bấm dòng mở chi tiết lô | | |
 
 ## 5. Gõ số lô trên phiếu kho (plan mục 4)
@@ -93,8 +96,8 @@ Phiếu nhập do KHO_TK lập ở kho mình. Mỗi ca kiểm cả lúc lưu nh�
 |---|---|---|---|---|
 | N01 | Số lô có sẵn, trùng đúng một lô của mã | Enter hoặc rời ô: gắn lô đó, hiện hạn dùng; lưu thì dòng mang `lot_id` của lô cũ, không sinh lô mới | | |
 | N02 | Số mới | Nhãn *Lô mới*, hiện hai ô Ngày sản xuất, Hạn dùng (không bắt buộc). Gõ xong rồi xóa trước khi lưu: không có lô nào được tạo. Lưu: đúng một lô mới, đủ hai ngày đã gõ, nơi làm ra theo nhà cung cấp trên phiếu (phiếu không có nhà cung cấp thì để trống) | | |
-| N03 | Số trùng ở hai nơi làm (D6) | Hiện các lô trùng để chọn một, không tự đoán. Gửi thẳng API với `lot_no` mà không chọn: 409 `lot_ambiguous` kèm `line_no` và `candidates[]`; phiếu không lưu một phần | | |
-| N04 | Gần giống (khác dấu gạch, khoảng trắng; xem mục 10, điểm 1 về chữ hoa) | Nhắc *Có phải lô L-0512 không?*; chọn Có thì gắn lô cũ, chọn Không thì thành lô mới | | |
+| N03 | Số trùng ở hai nơi làm (D6), phiếu không có nhà cung cấp | Hiện các lô trùng để chọn một, không tự đoán (chốt 3). Phiếu không nhà cung cấp mà chỉ đúng một lô thì gắn luôn. Gửi thẳng API với `lot_no` mà không chọn: 409 `lot_ambiguous` kèm `line_no` và `candidates[]`; phiếu không lưu một phần | | |
+| N04 | Cùng lô và gần giống (chốt 1) | Gõ `l-0512`, ` L-0512 `, `L-0512` có hai khoảng trắng giữa thành một: là **cùng lô** L-0512, gắn luôn, không hỏi. Gõ `L0512` hay `L_0512` khi chỉ có L-0512 (D12): nhắc *Có phải lô L-0512 không?*; chọn Có thì gắn lô cũ, chọn Không thì thành lô mới. Khi cả L-0512 và L0512 đều có: gõ `L0512` gắn đúng L0512 | | |
 | N05 | Để trống | Dòng không lô, như cũ | | |
 | N06 | Khoảng trắng đầu cuối, dài quá giới hạn | Cắt khoảng trắng; dài quá 50 ký tự báo ngay ô, như luật lô hiện nay | | |
 | N07 | Phiếu xuất, phiếu chuyển | Chỉ chọn được lô đang có hàng ở kho xuất. Gõ số không có: báo *Kho này không có lô …*, không tạo lô. Gửi thẳng API: 400 nêu dòng | | |
@@ -102,6 +105,8 @@ Phiếu nhập do KHO_TK lập ở kho mình. Mỗi ca kiểm cả lúc lưu nh�
 | N09 | Nhiều dòng cùng số mới | Hai dòng cùng mã gõ cùng một số lô mới trong một phiếu: lưu ra **một** lô, hai dòng cùng `lot_id` | | |
 | N10 | Đường cũ giữ nguyên | Nhận hàng theo ĐMH và lần nhập của Đơn hàng sản xuất vẫn nhập số lô như cũ, kết quả lô giống trước khi sửa (bài cũ xanh, mục 9) | | |
 | N11 | Sửa phiếu nháp | Mở lại nháp đã lưu với lô mới: ô hiện số lô đã tạo, không tạo thêm lô khi lưu lần hai | | |
+| N12 | Phiếu nhà cung cấp X, số lô chỉ có ở nơi làm khác hoặc lô chưa ghi nơi làm ra (D11) | Hỏi người dùng: dùng lô đó, hay tạo lô mới cho X; không tự gắn, không tự tạo (chốt 3). Có đúng lô (mã, số lô, X) thì gắn luôn. Gửi thẳng API không chọn: 409 kèm `candidates[]`, phiếu không lưu một phần | | |
+| N13 | Dọn lô rỗng (chốt 8) | Lưu nháp với lô mới rồi: xóa nháp, hoặc đổi dòng sang lô khác, hoặc xóa dòng: lô mới bị xóa khi chưa có dòng sổ và không còn dòng phiếu, lần nhận nào trỏ tới. Lô đó đang được một nháp khác hoặc lần nhận khác dùng thì để yên, không báo lỗi. Lô cũ (đã có dòng sổ) không bao giờ bị xóa | | |
 
 ## 6. Phân trang (plan mục 5)
 
@@ -118,11 +123,11 @@ Phiếu nhập do KHO_TK lập ở kho mình. Mỗi ca kiểm cả lúc lưu nh�
 
 | Mã | Ca | Mong đợi | Bài kiểm | Dev |
 |---|---|---|---|---|
-| C01 | Tổng lô cộng Chưa ghi lô bằng tồn của mã | Ở mọi kho, mọi công ty, mọi thương hiệu: tổng thẻ *Các lô của mã này* (kể cả *Chưa ghi lô*) bằng tồn của mã ở *Chi tiết một mã*. Ca D10 phải nêu rõ ngăn Chờ hủy, Giữ hộ được tính hay không (mục 10, điểm 2) | | |
+| C01 | Tổng lô cộng Chưa ghi lô bằng tồn của mã | Ở mọi kho, mọi công ty, mọi thương hiệu: tổng thẻ *Các lô của mã này* (kể cả *Chưa ghi lô*) bằng tồn của mã ở *Chi tiết một mã*. Ngăn Chờ hủy, Giữ hộ không tính ở cả hai bên (chốt 2), kiểm bằng lô D10 | | |
 | C02 | Tổng của lô ở màn danh sách | Tồn một lô ở danh sách bằng dòng Tổng thẻ *Đang ở đâu* của chi tiết lô, cùng bộ lọc kho | | |
-| C03 | Số lô bằng KB05 | Với mỗi bộ lọc kho, công ty, mã, và mỗi ô tình trạng: số ô *Lô còn hàng* (và ba ô kia) bằng số `lot_id` khác nhau của KB05 với bộ lọc tương ứng | | |
+| C03 | Số lô bằng KB05 | Với mỗi bộ lọc kho, công ty, mã, và mỗi ô tình trạng: số ô *Lô còn hàng* (và ba ô kia) bằng số `lot_id` khác nhau của KB05 với bộ lọc tương ứng, sau khi bỏ các dòng ngăn Chờ hủy, Giữ hộ (chốt 2). Ô *Sắp hết hạn* (còn 0 tới 30 ngày) so với KB05 *hết hạn trong 30 ngày* trừ phần đã hết hạn (chốt 6) | | |
 | C04 | Tồn sau bằng KB02 | Mã D9 ở một kho: cột *Tồn sau* của mọi dòng, mọi trang bằng cột tồn sau của KB02 cùng mã, cùng kho. Thêm ca phiếu hủy, phiếu chuyển nội bộ giữa hai ngăn | | |
-| C05 | Tồn sau của lô | Bảng *Phiếu kho của lô*: dòng mới nhất bằng tổng thẻ *Đang ở đâu*; lùi về trước khớp từng phiếu (mục 10, điểm 7 về phạm vi tính) | | |
+| C05 | Tồn sau của lô | Bảng *Phiếu kho của lô*: *Tồn sau* là tồn của lô trên các kho người xem thấy (chốt 7); dòng mới nhất bằng dòng Tổng thẻ *Đang ở đâu*; lùi về trước khớp từng phiếu. Phiếu chuyển giữa hai kho hiện hai dòng. KHO_TK chỉ thấy một kho thì tồn sau tính trên kho đó | | |
 
 ## 8. Quyền, đồng thời, tốc độ (điều kiện 3, 5, 6)
 
@@ -131,7 +136,7 @@ Phiếu nhập do KHO_TK lập ở kho mình. Mỗi ca kiểm cả lúc lưu nh�
 | Mã | Vai | Việc | Mong đợi | Bài kiểm | Dev |
 |---|---|---|---|---|---|
 | Q01 | KHO_TK (một kho) | Danh sách Lô hàng, bốn ô số | Chỉ lô, số, kho của kho mình; lô D1 chỉ thấy phần ở kho mình, *Đang ở* không lộ tên kho kia | | |
-| Q02 | KHO_TK | Mở chi tiết lô chỉ có ở kho khác, gõ thẳng đường dẫn | 404 ở `lots/{id}/detail` và `lots/{id}/moves`; màn ghi Không tìm thấy | | |
+| Q02 | KHO_TK | Mở chi tiết lô chỉ có ở kho khác, gõ thẳng đường dẫn | 404 ở `lots/{id}/detail`, `lots/{id}/moves` và cả `GET /lots/{id}` đang có (chốt 4); màn ghi Không tìm thấy. Lô chưa có dòng sổ: người tạo vẫn mở được, người khác 404 | | |
 | Q03 | KHO_TK | Chi tiết lô D1 | Thẻ Đang ở đâu, Phiếu kho, Số seri chỉ phần kho mình | | |
 | Q04 | KHO_TK | `items/{code}/lots` với `warehouse_id` kho khác | Không trả số kho khác (400, 403 hoặc rỗng, theo cách KB05 đang làm) | | |
 | Q05 | Người chỉ một công ty | Như Q01–Q04 theo công ty | Không thấy lô, tồn, phiếu của công ty khác | | |
@@ -144,7 +149,7 @@ Phiếu nhập do KHO_TK lập ở kho mình. Mỗi ca kiểm cả lúc lưu nh�
 | Mã | Ca | Mong đợi | Bài kiểm | Dev |
 |---|---|---|---|---|
 | T01 | Hai phiếu nhập cùng mã, cùng số lô mới, lưu cùng lúc | Đúng một lô; hai phiếu cùng `lot_id`; không phiếu nào gặp 500 (đụng khóa duy nhất thì đọc lại lô vừa tạo) | | |
-| T02 | Như T01 nhưng khác nhà cung cấp trên phiếu | Theo chốt của mục 10, điểm 3: hoặc hai lô (khóa có nơi làm ra), hoặc một lô | | |
+| T02 | Như T01 nhưng khác nhà cung cấp trên phiếu | Hai lô, mỗi nơi làm ra một lô (khóa có nơi làm ra), không ai bị 500 | | |
 | T03 | Một người lưu phiếu với số mới, người kia cùng lúc sửa số đó ở hộp Chi tiết lô | Không 500, không ra hai lô cùng khóa | | |
 
 ### 8.3 Tốc độ (bộ dữ liệu lớn: 50.000 lô, 1 triệu dòng sổ)
@@ -177,17 +182,19 @@ Các bài cũ dưới đây phải xanh mà không sửa bài. Bài nào phải 
 
 Chạy pytest trong container với Redis và mount `/backend` như ghi chú phiếu Sản xuất; bài MySQL chạy riêng trên máy chủ MySQL thử.
 
-## 10. Chỗ hợp đồng còn hở
+## 10. Các điểm đã chốt
 
-Đã gửi A1 ngày 29/12. Khi A1 chốt thì sửa plan mục 6 và cập nhật ca tương ứng ở trên.
+Mười chỗ hở của bản 0.1 đã gửi A1 ngày 29/12. A1 chốt ở [plan.md](plan.md) mục 9 (bản 0.2). Bảng dưới ghi ca nào đã sửa theo.
 
-1. **Gần giống hay trùng?** Plan mục 4 xếp *khác chữ hoa* vào nhóm *gần giống, nhắc người dùng*. Nhưng mã hiện nay (`lot_service._find_lot`) đã coi khác chữ hoa là **cùng một lô**, và khóa duy nhất của bảng lô cũng không phân biệt hoa thường trên MySQL. Đề nghị: khác chữ hoa là trùng (gắn luôn); chỉ khác dấu gạch, khoảng trắng giữa mới là gần giống. Plan mục 6 cũng cần nói rõ *chuẩn hóa* là gì, và đường nào trả gợi ý gần giống lúc đang gõ (hợp đồng chưa có đường đó).
-2. **Ngăn Chờ hủy, Giữ hộ.** KB05 tính mọi ngăn. Tồn của mã ở *Chi tiết một mã* thì **không** gồm Chờ hủy, Giữ hộ. Điều kiện 1 (tổng lô bằng tồn của mã) và điều kiện 2 (số lô bằng KB05) vì vậy có thể chọi nhau khi lô nằm ở hai ngăn đó. Cần chốt cột Tồn của lô tính ngăn nào.
-3. **Nhà cung cấp trên phiếu khác nơi làm ra của lô cũ.** Khóa lô là (mã, số lô, nơi làm ra). Phiếu nhập của nhà cung cấp X gõ số lô chỉ có ở nơi làm ra Y: gắn lô của Y (*một kết quả thì gắn*), hay tạo lô mới cho X? Hai cách cho kết quả khác nhau ở ca T02.
-4. **Bốn ô số có theo ô tình trạng đang lọc không?** Đề nghị `summary` tính theo mọi bộ lọc trừ `state` và `include_empty`, để bấm ô này không làm các ô khác về 0.
-5. **Sắp hết hạn có gồm đã hết hạn không?** KB05 lọc *hết hạn trong N ngày* bằng `exp_date <= hôm nay + N`, tức gồm cả lô đã hết hạn. Nếu ô *Sắp hết hạn* của màn mới không gồm lô đã hết hạn thì ô này không khớp KB05 (điều kiện 2). Cần chốt và ghi rõ đường dẫn sang KB05 dùng tham số nào.
-6. **Thế nào là lô ngoài phạm vi (trả 404)?** Lô không có cột công ty, kho. Đề nghị: ngoài phạm vi khi không có dòng tồn và không có dòng sổ nào trong phạm vi `stock.read` của người xem. Đường cũ `GET /lots/{id}` hiện **không** lọc phạm vi (chỉ trả ô của lô, không trả tồn): giữ nguyên hay chặn theo cùng luật, để không lộ lô bằng đường cũ (điều kiện 3).
-7. **Tồn sau của lô tính trên phạm vi nào?** Lô ở hai kho, người xem thấy cả hai: *tồn sau* là tồn của lô trên cả hai kho hay của kho trên dòng đó? Người chỉ thấy một kho: tính trên phần mình thấy. Phiếu chuyển giữa hai kho đều trong phạm vi: hiện hai dòng hay gộp.
-8. **Lúc nào tạo lô mới:** lưu nháp hay xác nhận? Plan ghi *lưu phiếu*. Nếu tạo lúc lưu nháp thì xóa nháp sẽ để lại lô rỗng; đường gợi ý `GET /lots` hiện vẫn đưa ra lô do chính người đó tạo dù chưa dùng. Đề nghị tạo lúc lưu nháp nhưng xóa lô khi xóa nháp mà lô chưa có dòng sổ nào, hoặc tạo lúc xác nhận.
-9. **Xuất Excel sang KB05:** KB05 không có ô *Nơi làm ra* và ô tìm theo tên hàng. Mở KB05 *cùng bộ lọc* thì hai ô này mất. Chốt: bỏ hai ô khi chuyển, kèm câu nhắc; hoặc thêm hai ô vào KB05.
-10. **`items/{code}/lots`:** mỗi dòng là một lô ở một kho (lô hai kho thành hai dòng) hay một lô một dòng? `lot_count` đếm lô khác nhau. Dòng *Chưa ghi lô* nằm ở trang cuối hay mọi trang. Giá trị `sort` của `lot-list` chưa ghi.
+| Điểm | Chốt (tóm tắt) | Ca đã sửa |
+|---|---|---|
+| 1 | Bỏ khoảng trắng hai đầu, gộp khoảng trắng giữa, không phân biệt hoa thường là cùng lô; bỏ hết ký tự không phải chữ, số mà giống nhau là gần giống, chỉ nhắc | N04 |
+| 2 | Tồn của lô không gồm ngăn Chờ hủy, Giữ hộ; lô chỉ còn ở hai ngăn đó coi là hết hàng; thẻ Đang ở đâu vẫn liệt kê, ghi *không tính vào tồn* | L05, L12, C01, C03 |
+| 3 | Có lô đúng (mã, số lô, nhà cung cấp trên phiếu) thì gắn; chỉ có lô nơi khác hoặc chưa ghi nơi làm ra thì hỏi; phiếu không nhà cung cấp: một lô thì gắn, hai lô thì hỏi | N03, N12, T02 |
+| 4 | Ngoài phạm vi là không có dòng tồn, dòng sổ nào trong phạm vi; 404 ở ba đường mới và `GET /lots/{id}`; lô chưa có dòng sổ thì người tạo vẫn mở được | Q02 |
+| 5 | Bốn ô số tính theo mọi bộ lọc trừ Tình trạng và Gồm lô đã hết hàng | L02 |
+| 6 | Sắp hết hạn là còn 0 tới 30 ngày, không gồm đã hết hạn | C03 |
+| 7 | Tồn sau của lô tính trên các kho người xem thấy; phiếu chuyển hai kho hiện hai dòng | C05 |
+| 8 | Tạo lô lúc lưu nháp; xóa nháp hoặc đổi dòng thì dọn lô chưa có dòng sổ và không còn ai trỏ tới | N13 |
+| 9 | Nút *Xem và xuất ở KB05*, chỉ mang Kho, Công ty, Mã hàng, Số lô | L10 |
+| 10 | Thẻ Các lô của mã: một dòng là một lô ở một kho vật lý; dòng Chưa ghi lô và Tổng ở chân bảng mọi trang; bảy giá trị `sort` | L09, L14, L15 |
