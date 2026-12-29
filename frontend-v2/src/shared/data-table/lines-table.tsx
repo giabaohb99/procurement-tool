@@ -1,16 +1,10 @@
 import { Columns3, MoveHorizontal } from 'lucide-react'
-import { useCallback, useMemo, useRef, type ReactNode } from 'react'
+import { Fragment, useCallback, useMemo, useRef, type ReactNode } from 'react'
 
 import { useHorizontalOverflow } from '@/shared/hooks/use-horizontal-overflow'
 import { Button } from '@/shared/ui/button'
 import { Checkbox } from '@/shared/ui/checkbox'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHeader,
-  TableRow,
-} from '@/shared/ui/table'
+import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/shared/ui/table'
 import { cn } from '@/shared/utils/cn'
 import type { SortValue } from '@/shared/utils/compare-sort-values'
 import { columnColorStyle } from './column-color-palette'
@@ -99,6 +93,11 @@ export interface LinesTableProps<T> {
   /** Có thì bảng mọc thêm cột tick ở đầu — bao-CR-547. */
   selection?: LinesTableSelection<T>
   /**
+   * Dải phụ trải hết bề ngang ngay dưới một dòng (Sản xuất plan điều 71: các ô đã ghi trong chi tiết dòng). Trả `null` thì
+   * dòng đó không có dải. Có dải thì sọc chẵn lẻ tính theo DÒNG chứ không theo thẻ `tr`, để dòng và dải của nó cùng nền.
+   */
+  renderSubRow?: (row: T, index: number) => ReactNode
+  /**
    * Giá trị để XẾP một ô khi bấm tiêu đề (duoc-CR-744). Bỏ trống = đọc trường trùng tên
    * khóa cột trên dòng. Truyền khi cột bày giá trị TÍNH (thành tiền) hoặc bày nhãn khác
    * giá trị lưu (mã -> tên), kẻo bảng xếp theo thứ người dùng không nhìn thấy.
@@ -144,6 +143,7 @@ export function LinesTable<T>({
   cellClassName,
   selection,
   getSortValue = readRowField,
+  renderSubRow,
 }: LinesTableProps<T>) {
   /**
    * `useTableLayout` nhận cột của bảng danh sách; bảng dòng không khai `cell` nên
@@ -393,11 +393,21 @@ export function LinesTable<T>({
               {selection && (
                 <th
                   data-column-key={SELECT_KEY}
-                  style={{ width: SELECT_WIDTH, minWidth: SELECT_WIDTH, left: pinnedOffsets[SELECT_KEY] }}
+                  style={{
+                    width: SELECT_WIDTH,
+                    minWidth: SELECT_WIDTH,
+                    left: pinnedOffsets[SELECT_KEY],
+                  }}
                   className={cn(HEAD_CELL, 'text-center', pinClass(SELECT_KEY))}
                 >
                   <Checkbox
-                    checked={selection.allSelected ? true : selection.someSelected ? 'indeterminate' : false}
+                    checked={
+                      selection.allSelected
+                        ? true
+                        : selection.someSelected
+                          ? 'indeterminate'
+                          : false
+                    }
                     aria-label={selection.allSelected ? 'Bỏ chọn tất cả dòng' : 'Chọn tất cả dòng'}
                     onCheckedChange={selection.onToggleAll}
                   />
@@ -411,11 +421,7 @@ export function LinesTable<T>({
                   onSort={() => toggleSort(column.key, column.sortDescFirst)}
                   width={widthOf(column)}
                   minWidth={column.minWidth ?? LINE_COLUMN_MIN_WIDTH}
-                  className={cn(
-                    HEAD_CELL,
-                    alignClass(column.align),
-                    pinClass(column.key),
-                  )}
+                  className={cn(HEAD_CELL, alignClass(column.align), pinClass(column.key))}
                   colorStyle={columnColorStyle(columnColors[column.key], 'head')}
                   pinnedOffset={pinnedOffsets[column.key]}
                   dragging={drag?.fromKey === column.key}
@@ -438,68 +444,91 @@ export function LinesTable<T>({
               </TableRow>
             )}
 
-            {displayRows.map(({ row, index }) => (
-              <TableRow
-                key={rowKey(row, index)}
-                data-state={selection?.isSelected(row, index) ? 'selected' : undefined}
-                className={cn(ROW_BG, rowClassName?.(row, index))}
-              >
-                {selection && (
-                  <TableCell
-                    style={{ width: SELECT_WIDTH, left: pinnedOffsets[SELECT_KEY] }}
-                    className={cn(BODY_CELL, 'text-center', pinClass(SELECT_KEY))}
-                    title={
-                      selection.isSelectable && !selection.isSelectable(row, index)
-                        ? selection.unselectableReason
-                        : undefined
-                    }
+            {displayRows.map(({ row, index }, position) => {
+              const subRow = renderSubRow?.(row, index)
+              //  Có dải phụ: sọc theo vị trí dòng, ghi đè cặp `odd:` / `even:` của ROW_BG (tailwind-merge giữ bản sau).
+              const itemBg = renderSubRow
+                ? position % 2 === 0
+                  ? 'odd:bg-card even:bg-card'
+                  : 'odd:bg-row-stripe even:bg-row-stripe'
+                : undefined
+              return (
+                <Fragment key={rowKey(row, index)}>
+                  <TableRow
+                    data-state={selection?.isSelected(row, index) ? 'selected' : undefined}
+                    className={cn(ROW_BG, itemBg, rowClassName?.(row, index))}
                   >
-                    <Checkbox
-                      checked={selection.isSelected(row, index)}
-                      disabled={selection.isSelectable ? !selection.isSelectable(row, index) : false}
-                      aria-label={`Chọn dòng ${index + 1}`}
-                      onCheckedChange={() => selection.onToggle(row, index)}
-                    />
-                  </TableCell>
-                )}
-                {visibleColumns.map((column) => (
-                  <TableCell
-                    key={column.key}
-                    style={{
-                      width: widthOf(column),
-                      left: pinnedOffsets[column.key],
-                      // Màu cột đặt SAU nền hàng: ô đã tô giữ nguyên màu kể cả
-                      // khi rê chuột, đúng ý "đánh dấu cột".
-                      ...columnColorStyle(columnColors[column.key], 'cell'),
-                    }}
-                    className={cn(
-                      BODY_CELL,
-                      alignClass(column.align),
-                      cellClassName?.(column.key, row, index),
-                      pinClass(column.key),
-                      // Cột đang bay theo con trỏ thì bản gốc mờ đi —
-                      // xem ghi chú ở `column-header-cell.tsx`.
-                      drag?.fromKey === column.key && 'opacity-40',
+                    {selection && (
+                      <TableCell
+                        style={{ width: SELECT_WIDTH, left: pinnedOffsets[SELECT_KEY] }}
+                        className={cn(BODY_CELL, 'text-center', pinClass(SELECT_KEY))}
+                        title={
+                          selection.isSelectable && !selection.isSelectable(row, index)
+                            ? selection.unselectableReason
+                            : undefined
+                        }
+                      >
+                        <Checkbox
+                          checked={selection.isSelected(row, index)}
+                          disabled={
+                            selection.isSelectable ? !selection.isSelectable(row, index) : false
+                          }
+                          aria-label={`Chọn dòng ${index + 1}`}
+                          onCheckedChange={() => selection.onToggle(row, index)}
+                        />
+                      </TableCell>
                     )}
-                  >
-                    <div
-                      className={cn(
-                        column.wrap === false
-                          ? 'truncate'
-                          : 'break-words whitespace-normal leading-snug',
-                      )}
-                    >
-                      {(() => {
-                        const content = renderCell(column.key, row, index)
-                        return typeof content === 'string' && (content === '—' || content === '-')
-                          ? ''
-                          : content
-                      })()}
-                    </div>
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
+                    {visibleColumns.map((column) => (
+                      <TableCell
+                        key={column.key}
+                        style={{
+                          width: widthOf(column),
+                          left: pinnedOffsets[column.key],
+                          // Màu cột đặt SAU nền hàng: ô đã tô giữ nguyên màu kể cả
+                          // khi rê chuột, đúng ý "đánh dấu cột".
+                          ...columnColorStyle(columnColors[column.key], 'cell'),
+                        }}
+                        className={cn(
+                          BODY_CELL,
+                          alignClass(column.align),
+                          cellClassName?.(column.key, row, index),
+                          pinClass(column.key),
+                          // Cột đang bay theo con trỏ thì bản gốc mờ đi —
+                          // xem ghi chú ở `column-header-cell.tsx`.
+                          drag?.fromKey === column.key && 'opacity-40',
+                        )}
+                      >
+                        <div
+                          className={cn(
+                            column.wrap === false
+                              ? 'truncate'
+                              : 'leading-snug break-words whitespace-normal',
+                          )}
+                        >
+                          {(() => {
+                            const content = renderCell(column.key, row, index)
+                            return typeof content === 'string' &&
+                              (content === '—' || content === '-')
+                              ? ''
+                              : content
+                          })()}
+                        </div>
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                  {subRow != null && subRow !== false && (
+                    <TableRow className={cn(ROW_BG, itemBg, 'hover:bg-inherit')}>
+                      <TableCell
+                        colSpan={visibleColumns.length + (selection ? 1 : 0)}
+                        className="px-3 pt-0 pb-2"
+                      >
+                        {subRow}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </Fragment>
+              )
+            })}
           </TableBody>
         </Table>
       </div>

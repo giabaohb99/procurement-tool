@@ -103,14 +103,19 @@ export function toRequestLineDraft(line: ProductionRequestLine): RequestLineDraf
  * Riêng dòng lưu lúc chưa có quy cách (hoặc chưa có số chai) mà đã có số thùng thì là `carton`, kẻo gõ quy cách vào là số
  * thùng bị tính lại từ 0 chai và mất 5 thùng đã gõ (Agent 4 rà 62f7a300d).
  */
-function savedQtySource(line: Pick<ProductionRequestLine, 'pack_size' | 'qty' | 'qty_carton'>): QtySource {
+function savedQtySource(
+  line: Pick<ProductionRequestLine, 'pack_size' | 'qty' | 'qty_carton'>,
+): QtySource {
   const cartons = Number(line.qty_carton) || 0
   const bottles = Number(line.qty) || 0
   return (line.pack_size <= 0 || bottles <= 0) && cartons > 0 ? 'carton' : 'qty'
 }
 
 /** Đổi mã hàng: thay mọi ô lấy từ danh mục, giữ những gì người dùng đã gõ cho dòng; quy cách mới tính lại như đổi quy cách. */
-export function applyProduct(line: RequestLineDraft, product: RequestProductOption): RequestLineDraft {
+export function applyProduct(
+  line: RequestLineDraft,
+  product: RequestProductOption,
+): RequestLineDraft {
   return setPackSize(
     {
       ...line,
@@ -150,7 +155,9 @@ export function setBottleQty<T extends QtyFields>(line: T, qty: number): T {
 /** Đổi quy cách: ô gõ sau cùng giữ nguyên, ô kia tính lại. */
 export function setPackSize<T extends QtyFields>(line: T, packSize: number): T {
   const next = { ...line, pack_size: packSize }
-  return line.qty_source === 'qty' ? setBottleQty(next, line.qty) : setCartonQty(next, line.qty_carton)
+  return line.qty_source === 'qty'
+    ? setBottleQty(next, line.qty)
+    : setCartonQty(next, line.qty_carton)
 }
 
 /**
@@ -162,6 +169,28 @@ export function cartonRemainderText(line: Pick<RequestLineDraft, 'qty' | 'pack_s
   const full = Math.floor(line.qty / line.pack_size)
   const rest = roundCarton(line.qty - full * line.pack_size)
   return rest > 0 ? `${formatQuantity(full)} thùng lẻ ${formatQuantity(rest)}` : ''
+}
+
+/**
+ * Dòng phụ của số yêu cầu theo thùng (mẫu bản 2.6): 240 chai quy cách 20 là *12 thùng x 20*; 250 chai là *12 thùng lẻ 10*;
+ * chưa có quy cách thì *chưa có quy cách*.
+ */
+export function boxText(qty: number, packSize: number): string {
+  if (packSize <= 0) return 'chưa có quy cách'
+  const full = Math.floor(qty / packSize)
+  const rest = roundCarton(qty - full * packSize)
+  return rest > 0
+    ? `${formatQuantity(full)} thùng lẻ ${formatQuantity(rest)}`
+    : `${formatQuantity(full)} thùng x ${formatQuantity(packSize)}`
+}
+
+/** *1/2 đơn có ngày* khi dòng lên nhiều đơn mà chưa đơn nào cũng có ngày dự kiến (plan điều 62); đủ hết thì `''`. */
+export function expectedCountText(
+  line: Pick<ProductionRequestLine, 'order_count' | 'expected_date_count'>,
+): string {
+  const total = line.order_count ?? 0
+  const dated = line.expected_date_count ?? total
+  return total > 1 && dated < total ? `${dated}/${total} đơn có ngày` : ''
 }
 
 /** Số ngày sản xuất: ngày yêu cầu sẵn kho trừ ngày lập. Thiếu một trong hai ngày thì `null`. */
@@ -180,7 +209,8 @@ export function validateRequestLine(line: RequestLineDraft, forSubmit: boolean):
   const errors: RequestLineErrors = {}
   if (!line.product_id) errors.product_id = 'Chọn mã hàng'
   if (forSubmit && line.qty <= 0) errors.qty = 'Nhập số thùng hoặc số chai, gói'
-  if (forSubmit && line.product_id && line.pack_size <= 0) errors.pack_size = 'Chưa có quy cách thùng'
+  if (forSubmit && line.product_id && line.pack_size <= 0)
+    errors.pack_size = 'Chưa có quy cách thùng'
   if (forSubmit && !line.need_date) errors.need_date = 'Mỗi dòng cần ngày cần hàng'
   return errors
 }
@@ -208,7 +238,9 @@ export function toRequestLineInput(line: RequestLineDraft): ProductionRequestLin
  * đây theo vị trí trong mảng nên dòng đầu là 0. Lỗi của trường không có ô trên màn thì bỏ qua ở đây,
  * câu lỗi chung vẫn hiện bằng thông báo.
  */
-export function parseLineErrors(errors: { field: string; message: string }[]): Record<number, RequestLineErrors> {
+export function parseLineErrors(
+  errors: { field: string; message: string }[],
+): Record<number, RequestLineErrors> {
   const known: RequestLineField[] = ['product_id', 'qty_carton', 'qty', 'pack_size', 'need_date']
   const result: Record<number, RequestLineErrors> = {}
   for (const { field, message } of errors) {

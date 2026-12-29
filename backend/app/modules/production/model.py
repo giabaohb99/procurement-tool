@@ -50,6 +50,8 @@ class ProductionRequest(Base, AuditMixin, SoftDeleteMixin):
     received_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=ZERO)  # máy tính
     approved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     note: Mapped[str] = mapped_column(String(500), default="")
+    #  Plan điều 61 L25: tăng mỗi lần nội dung sửa được đổi; Lưu, Gửi duyệt gửi kèm số đã đọc, lệch thì 409 `stale_document`.
+    content_version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     decision_reason: Mapped[str] = mapped_column(String(500), default="")
 
 
@@ -144,6 +146,8 @@ class ProductionOrder(Base, AuditMixin, SoftDeleteMixin):
     plan_change_note: Mapped[str] = mapped_column(String(1000), default="")
     processor_note: Mapped[str] = mapped_column(String(500), default="")
     note: Mapped[str] = mapped_column(String(500), default="")
+    #  Plan điều 61 L25: tăng mỗi lần nội dung sửa được đổi; Lưu, Gửi duyệt gửi kèm số đã đọc, lệch thì 409 `stale_document`.
+    content_version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     split_from_id: Mapped[int | None] = _fk("tab_production_order.id", nullable=True, index=True)
     #  Máy cộng.
     line_count: Mapped[int] = mapped_column(SmallInteger, default=0)
@@ -273,6 +277,12 @@ class ProductionDeptField(Base, AuditMixin):
     options: Mapped[list | None] = mapped_column(JSON, nullable=True)
     sort_order: Mapped[int] = mapped_column(SmallInteger, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    #  Plan điều 66 (sxdh840): nhóm hiển thị trên khung ghi, nhãn ngắn trong nhóm, ô ở bảng cấu thành (hàng, cột).
+    group_code: Mapped[str] = mapped_column(String(30), default="", server_default="")
+    group_name: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    short_label: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    grid_row: Mapped[str] = mapped_column(String(20), default="", server_default="")
+    grid_col: Mapped[str] = mapped_column(String(20), default="", server_default="")
 
 
 class ProductionOrderDeptInfo(Base, AuditMixin):

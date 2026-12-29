@@ -24,6 +24,8 @@
 | 0.20 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 68: tiến độ trong bảng về cột số như cũ; Thông tin chung của đơn dùng ô ngày, timeline chỉ ở popup và sửa được; bản mẫu 2.3 | bao-CR-810 |
 | 0.21 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 69: tách rõ kết quả cho từng sản phẩm với việc bộ phận duyệt đơn; bản mẫu 2.4 | bao-CR-810 |
 | 0.22 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 70: làm lại hộp đổi trạng thái, đổi người phụ trách khi đơn đang chạy; bản mẫu 2.5 | bao-CR-810 |
+| 0.23 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 71: màn Yêu cầu nói rõ vì sao khóa và cách mở lại để sửa; bản mẫu 2.6 | bao-CR-810 |
+| 0.24 | 29/12/2026 | NSU209 (A1 Điều phối) | **Chủ dự án đồng ý bản mẫu 2.6, cho làm màn thật.** Đóng băng điều 59 đến 71 | bao-CR-810 |
 
 Trạng thái kế hoạch: **bản mẫu màn hình đã được chủ dự án duyệt ngày 25/12/2026**; chờ chủ dự án cho bắt đầu cổng 1 (thiết kế chi tiết). Chưa agent nào được lập trình theo bản này.
 
@@ -540,7 +542,7 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
     - **Đầu thẻ:** số *Còn nợ* lớn, dòng phụ tổng phải trả và thuế suất; một thanh chia ba phần không chồng nhau, cộng lại bằng tổng phải trả: *Đã trả*, *Đang đề nghị* (có yêu cầu thanh toán chưa chi), *Chưa đề nghị*. Thay bốn ô số và ô thuế suất. Dải giải thích dài chuyển thành dấu hỏi cạnh tiêu đề.
     - **Một bảng thay hai bảng:** mỗi khoản phải trả một dòng: ngày nhập và số hóa đơn (thiếu thì ghi *Chưa có số hóa đơn*), sản phẩm, số nhập nhân đơn giá, thành tiền đã gồm thuế, tình trạng thanh toán kèm số yêu cầu thanh toán (link). Một khoản có nhiều yêu cầu thanh toán thì liệt kê. Bấm dòng xem phiếu nhập, trước thuế, thuế, người lập phiếu. Dòng *giữ số* vẫn đánh dấu như điều 50.
     - Nút *Tạo yêu cầu thanh toán* ở góc phải đầu thẻ, giữ nguyên điều kiện và quyền.
-65. **Bản mẫu 2.0 là chuẩn để dựng màn** cho điều 59 đến 64: [ban-mau-man-hinh.html](ban-mau-man-hinh.html), trang *Hướng dẫn thử* có sáu nút mở thẳng từng phần đã đổi. Màn thật giữ thành phần của ERP (nút, bảng, ô chọn, lịch), bản mẫu chỉ định cách bày, thứ tự nhóm và ô nào sửa được. Chỗ bản mẫu khác plan thì theo plan và báo A1. Dự kiến có hàng muộn đã hiện ở timeline nên không lặp lại ở dải *Cần chú ý*.
+65. **Bản mẫu 2.6 là chuẩn để dựng màn** cho điều 59 đến 71, chủ dự án đồng ý ngày 29/12/2026: [ban-mau-man-hinh.html](ban-mau-man-hinh.html), trang *Hướng dẫn thử* có các nút mở thẳng từng phần đã đổi. Màn thật giữ thành phần của ERP (nút, bảng, ô chọn, lịch), bản mẫu chỉ định cách bày, thứ tự nhóm và ô nào sửa được. Chỗ bản mẫu khác plan thì theo plan và báo A1. Dự kiến có hàng muộn đã hiện ở timeline nên không lặp lại ở dải *Cần chú ý*.
 66. **Phần duyệt và khung thông tin của bộ phận** (chủ dự án góp ý ngày 29/12 khi xem bản mẫu 2.0; mẫu ở bản 2.1):
     - **Thẻ Lịch sử phê duyệt:** một dòng tóm tắt *Đã duyệt 2/7, đang chờ: ...*; bảy ô bộ phận trên một hàng, bấm cả ô là mở khung; ô tới lượt người đang xem thì viền đậm và ghi *Cần bạn duyệt*. *Diễn biến duyệt* gập lại, bấm mới mở, vì ngày và người duyệt đã có ở bảy ô.
     - **Khung bộ phận** có dãy bảy bộ phận ở trên (chấm màu theo tình trạng), chuyển qua lại không phải đóng mở; chữ đang gõ dở được giữ khi chuyển.
@@ -572,6 +574,14 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
     - ***Hủy đơn*** tách khỏi danh sách, thành nút đỏ riêng ở chân hộp, chỉ Quản lý sản xuất thấy.
     - **Nhắc khi trạng thái đặt tay đã cũ:** máy nhớ trạng thái tự động lúc đặt tay; về sau tiến độ sang bước khác thì dải *Cần chú ý* ghi *Đơn đã sang bước ...* kèm nút *Để máy tự đặt lại*. Chỉ nhắc, không tự đè.
     - **Người phụ trách:** Quản lý sản xuất đổi được ngay ở Thông tin chung khi đơn chưa đóng, chưa hủy (L14), chọn từ người có quyền ghi đơn của công ty đó; lưu ngay, ghi lịch sử. Chuyên viên chỉ xem.
+71. **Yêu cầu sản xuất: khi nào sửa được, khóa thì nói rõ vì sao** (chủ dự án góp ý ngày 29/12: xem bản mẫu thấy yêu cầu không sửa được mà không biết lý do; mẫu ở bản 2.6):
+    - *Nháp*, *Bị trả lại*: Kinh doanh (người lập) và Trưởng phòng Kinh doanh sửa thẳng, theo phạm vi đang có.
+    - *Chờ duyệt*: dải *Đang chờ duyệt nên khóa*, kèm nút *Rút lại để sửa* ở đầu trang cho người gửi (luật điều 54).
+    - *Đã duyệt, chưa lên đơn*: Trưởng phòng Kinh doanh có nút *Trả lại để sửa*, ghi lý do; yêu cầu về *Bị trả lại*, dòng rời thẻ *Chờ lên đơn*, sửa xong gửi duyệt lại. **Mới**, trước đây chỉ trả lại được lúc chờ duyệt. Đã có đơn chưa hủy thì không trả lại được.
+    - *Đã lên đơn*: khóa, dải ghi *Cần đổi thì ghi ở phần Trao đổi, Sản xuất sửa trên đơn hàng*.
+    - Vai không phải Kinh doanh: dải *Yêu cầu do Kinh doanh ghi, chỉ xem*.
+    - Dưới mỗi dòng ở phiếu nháp có dải ngắn hiện các ô đã ghi trong chi tiết (loại nếu là *Xử lý*, mã BDM BTP, giá bán, vật tư khác, NVL khách mang qua, yêu cầu khác); chưa ghi gì thì là đường dẫn mời ghi. Bấm mở popup dòng.
+    - Danh sách yêu cầu thêm cột *Dự kiến có hàng* kèm sớm hay muộn.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 

@@ -25,6 +25,23 @@ export function formatDateTime(value: string | Date | null | undefined): string 
 }
 
 /**
+ * `11/08/2026 09:30:05` — tới GIÂY, cho mốc chứng từ cần phân biệt hai thao tác sát nhau (Sản xuất plan điều 63: ngày giờ
+ * lập, gửi duyệt, duyệt). Màn khác giữ `formatDateTime` tới phút. Chuỗi chỉ có ngày (`2026-08-11`) thì chỉ ghi ngày, không
+ * bịa ra `00:00:00`.
+ */
+export function formatDateTimeSeconds(value: string | Date | null | undefined): string {
+  const date = toDate(value)
+  if (!date) return ''
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return formatDate(date)
+  return `${formatDate(date)} ${date.toLocaleTimeString('vi-VN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  })}`
+}
+
+/**
  * `09:30` — chỉ GIỜ, dùng cho dòng thời gian đã có mốc ngày ở đầu cụm.
  *
  * 24 giờ chứ không `2:05 PM`: cả hệ hiển thị giờ theo lối Việt Nam, và cột giờ

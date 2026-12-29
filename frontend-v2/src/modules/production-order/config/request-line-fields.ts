@@ -24,7 +24,7 @@ type RequestTextField =
 
 /** Các ô chữ Kinh doanh gõ trong popup dòng, đúng chữ trên bản mẫu. */
 export const REQUEST_TEXT_FIELDS: { key: RequestTextField; label: string; maxLength: number }[] = [
-  { key: 'bdm_btp_code', label: 'Mã BDM BTP (Kinh doanh chọn)', maxLength: 50 },
-  { key: 'other_material_note', label: 'Vật tư khác (ngoài chai, túi, nhãn, thùng, NDT)', maxLength: 500 },
-  { key: 'customer_material_note', label: 'NVL khách mang qua (ghi rõ chi tiết)', maxLength: 500 },
+  { key: 'bdm_btp_code', label: 'Mã BDM BTP', maxLength: 50 },
+  { key: 'other_material_note', label: 'Vật tư khác (ngoài chai, túi, nhãn, thùng)', maxLength: 500 },
+  { key: 'customer_material_note', label: 'NVL khách mang qua', maxLength: 500 },
 ]

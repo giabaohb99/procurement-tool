@@ -15,7 +15,8 @@ from app.core.production_codes import (DEPT_STATE_LABELS_BY_SET, DeptCommonState
                                        ProductionDeptStateSet)
 
 from .common import FieldErrors, dec, employee_of_user, lock_order_tree, name_map, require_reason
-from .dept_seed import DEPT_WITH_SAMPLE_QTY, DEPTS_WITH_READY_DATES, FIELD_LOOKUPS, LOOKUP_SOURCES
+from .dept_seed import (DEPT_WITH_SAMPLE_QTY, DEPTS_WITH_READY_DATES, FIELD_LOOKUPS, GRID_COLS, GRID_ROWS, LOOKUP_SOURCES,
+                        OTHER_GROUP, READY_GROUP)
 from .model import ProductionDept, ProductionDeptField, ProductionOrder, ProductionOrderDeptInfo, ProductionOrderLine
 
 ENTITY = "production_order"
@@ -92,7 +93,7 @@ def frame(db: Session, order: ProductionOrder, dept: ProductionDept, user) -> di
         row_info = infos.get(ln.id)
         row = {"order_line_id": ln.id, "product_code": ln.product_code, "product_name": products.get(ln.product_id, ""),
                "qty_ordered": dec(ln.qty_ordered), "unit_name": units.get(ln.unit_id, "") if ln.unit_id else "",
-               "state": row_info.state if row_info else 0,
+               "state": _shown_state(dept, row_info.state) if row_info else 0,
                "ready_date_internal": row_info.ready_date_internal if row_info else None,
                "ready_date_tax": row_info.ready_date_tax if row_info else None,
                "values": dict(row_info.data or {}) if row_info else {}}
@@ -105,14 +106,57 @@ def frame(db: Session, order: ProductionOrder, dept: ProductionDept, user) -> di
     return {
         "dept_code": dept.code, "dept_name": dept.name, "stage": dept.stage, "has_ready_dates": has_dates,
         "fields": [{"field_key": f.field_key, "label": f.label, "data_type": f.data_type, "options": f.options,
-                    "lookup": _lookup_of(f)} for f in fields],
-        "state_options": [{"value": int(k), "label": v} for k, v in labels.items() if int(k) != 0],
+                    "lookup": _lookup_of(f), "group_code": f.group_code or OTHER_GROUP[0],
+                    "group_name": f.group_name if f.group_code else OTHER_GROUP[1],
+                    "short_label": f.short_label if f.group_code else f.label,
+                    "grid_row": f.grid_row or "", "grid_col": f.grid_col or ""} for f in fields],
+        "groups": _groups(fields, has_dates),
+        "state_options": [{"value": int(k), "label": v} for k, v in labels.items() if int(k) not in _hidden_states(dept)],
         "locked": info["locked"],
         "can_edit": (not info["locked"] and not closed and dept.code in my_codes(db, order, user)),
         "can_edit_dates": can_edit_dates,
         "approved_by_name": info["approved_by_name"], "approved_at": info["approved_at"],
         "rows": rows,
     }
+
+
+def _hidden_states(dept: ProductionDept) -> set[int]:
+    """Plan điều 69: không có lựa chọn *Chờ duyệt* (trùng nghĩa với chưa ghi) ở bộ trạng thái chung; 0 là chưa ghi."""
+    if dept.state_set == int(ProductionDeptStateSet.COMMON):
+        return {0, int(DeptCommonState.WAITING)}
+    return {0}
+
+
+def _shown_state(dept: ProductionDept, state: int | None) -> int:
+    """Dữ liệu cũ mang *Chờ duyệt* trả về như chưa ghi (0)."""
+    state = int(state or 0)
+    return 0 if state in _hidden_states(dept) else state
+
+
+def _groups(fields: list[ProductionDeptField], has_dates: bool) -> list[dict]:
+    """Nhóm hiển thị theo thứ tự hiện (plan điều 66, hợp đồng 6.9): nhóm hai ngày đủ đầu tiên (nếu khối có), rồi các nhóm theo
+    ô đầu tiên của nhóm, nhóm *Khác* (ô chưa có nhóm) ở cuối. Nhóm có ô ở bảng cấu thành thì vẽ thành bảng."""
+    out: list[dict] = []
+    if has_dates:
+        out.append({"code": READY_GROUP[0], "name": READY_GROUP[1], "layout": "ready_dates",
+                    "items": [{"key": "ready_date_internal", "label": "Nội bộ"},
+                              {"key": "ready_date_tax", "label": "Thuế"}]})
+    by_code: dict[str, dict] = {}
+    other = None
+    for f in fields:
+        code = f.group_code or OTHER_GROUP[0]
+        group = by_code.get(code)
+        if group is None:
+            group = {"code": code, "name": f.group_name if f.group_code else OTHER_GROUP[1], "layout": "fields"}
+            by_code[code] = group
+            if f.group_code:
+                out.append(group)
+            else:
+                other = group
+        if f.grid_row and group["layout"] != "grid":
+            group.update(layout="grid", rows=[{"code": c, "label": n} for c, n in GRID_ROWS],
+                         cols=[{"code": c, "label": n} for c, n in GRID_COLS])
+    return out + ([other] if other else [])
 
 
 def _check_value(field: ProductionDeptField, value, where: str) -> tuple[object, str | None]:
@@ -166,7 +210,7 @@ def save_rows(db: Session, order: ProductionOrder, dept: ProductionDept, rows: l
         if line_id not in line_ids:
             errors.append({"field": f"{prefix}.order_line_id", "message": f"Dòng {i}: không thuộc đơn này"})
             continue
-        state = int(row.get("state") or 0)
+        state = _shown_state(dept, row.get("state"))   # điều 69: *Chờ duyệt* gửi lên coi như chưa ghi
         if state not in states:
             errors.append({"field": f"{prefix}.state", "message": f"Dòng {i}: trạng thái không hợp lệ"})
         values = {}
@@ -216,6 +260,25 @@ def save_rows(db: Session, order: ProductionOrder, dept: ProductionDept, rows: l
     return warnings
 
 
+def _fill_ok_on_approve(db: Session, order: ProductionOrder, dept: ProductionDept, actor: int) -> None:
+    """Plan điều 69: *Lưu và duyệt* mà dòng chưa có kết quả (chưa ghi, hoặc *Chờ duyệt* cũ) thì máy ghi *Duyệt* cho dòng đó.
+    Chỉ bộ trạng thái chung; khối Nguyên liệu phải tự chọn tình trạng tồn, thiếu thì nhắc như cũ (`not_passing`)."""
+    if dept.state_set != int(ProductionDeptStateSet.COMMON):
+        return
+    line_ids = [r[0] for r in db.query(ProductionOrderLine.id).filter(ProductionOrderLine.order_id == order.id)]
+    infos = {i.order_line_id: i for i in db.query(ProductionOrderDeptInfo).filter(
+        ProductionOrderDeptInfo.dept_id == dept.id, ProductionOrderDeptInfo.order_line_id.in_(line_ids or [0]))}
+    for line_id in line_ids:
+        info = infos.get(line_id)
+        if info is None:
+            db.add(ProductionOrderDeptInfo(order_line_id=line_id, dept_id=dept.id, state=int(DeptCommonState.OK),
+                                           data={}, created_by=actor, updated_by=actor))
+        elif _shown_state(dept, info.state) == 0:
+            info.state = int(DeptCommonState.OK)
+            info.updated_by = actor
+    db.flush()
+
+
 def not_passing_warning(db: Session, order: ProductionOrder, dept: ProductionDept) -> list[dict]:
     """Nhắc khi duyệt mà còn dòng chưa ở trạng thái đạt của khối (không chặn)."""
     passing = PASSING_STATES.get(ProductionDeptStateSet(dept.state_set), set())
@@ -252,6 +315,7 @@ def approve(db: Session, order: ProductionOrder, dept: ProductionDept, rows: lis
     from .order_approval_bridge import entity_context
 
     warnings = save_rows(db, order, dept, rows, user)
+    _fill_ok_on_approve(db, order, dept, getattr(user, "id", 0) or 0)
     warnings += not_passing_warning(db, order, dept)
     action_service.approve(db, _instance(db, order), _employee_id(db, user), getattr(user, "id", 0) or 0,
                            entity_context(order), comment or "", branch_code=dept.code)
@@ -333,7 +397,9 @@ def dept_lookup(db: Session, source: str, q: str = "", product_id: int | None = 
 
 
 def _norm(text: str) -> str:
-    return " ".join(str(text).split()).casefold()
+    #  Cùng cách so với câu SQL `LOWER(TRIM())` (rà Agent 4): không gộp khoảng trắng giữa chữ, kẻo tên có hai dấu cách liền
+    #  nhau không bao giờ khớp.
+    return str(text).strip().casefold()
 
 
 def _not_in_list_warning(db: Session, fields: dict, staged: list) -> list[dict]:

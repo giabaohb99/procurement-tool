@@ -47,8 +47,9 @@ export const productionOrderRoutes: RouteObject[] = [
     lazy: async () => ({ Component: (await import('./pages/production-request-form-page')).ProductionRequestFormPage }),
   },
   {
+    //  Không còn trang sửa riêng (plan điều 60): đường cũ mở thẳng trang chi tiết để link đã gửi không hỏng.
     path: `${appRoutes.production.requests}/:id/edit`,
-    lazy: async () => ({ Component: (await import('./pages/production-request-form-page')).ProductionRequestFormPage }),
+    loader: ({ params }) => redirect(appRoutes.production.requestDetail(params.id ?? '')),
   },
   {
     path: `${appRoutes.production.requests}/:id`,

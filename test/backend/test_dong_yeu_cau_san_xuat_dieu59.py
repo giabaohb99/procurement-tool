@@ -3,6 +3,7 @@ khảo sát (bản 0.10 chuyển hai ô sang dòng đơn hàng). a1 là Kinh doa
 """
 from decimal import Decimal
 
+from app.modules.production.model import ProductionRequest
 from san_xuat_factory import REQ_URL, client_as, data, field_errors, lines_of, request_body, sales, sx  # noqa: F401
 
 
@@ -107,3 +108,79 @@ def test_lap_va_sua_bo_qua_hai_o_theo_doi(sx):
     body = request_body(sx.world, sx.cat, lines=[_line(sx, id=lid, qty="10", label_approval=0, packaging_survey=1)])
     line = data(sx.client_as(sx.world.actor("a1")).put(f"{REQ_URL}/{rid}", json=body))["lines"][0]
     assert (line["label_approval"], line["packaging_survey"]) == (1, 0), "sửa giữ số đang lưu"
+
+
+def test_sua_khong_gui_hai_ma_du_tru_thi_ma_cu_con_nguyen(sx):
+    out = _create(sx, [_line(sx, qty="10", label_plan_ref="NH-1", semi_plan_ref="BTP-1")])
+    rid, lid = out["id"], out["lines"][0]["id"]
+    assert (out["lines"][0]["label_plan_ref"], out["lines"][0]["semi_plan_ref"]) == ("", ""), "dòng mới để trống"
+    row = lines_of(sx.db, rid)[0]
+    row.label_plan_ref, row.semi_plan_ref = "NH-12", "BTP-7"
+    sx.db.commit()
+    body = request_body(sx.world, sx.cat, lines=[_line(sx, id=lid, qty="20")])   # màn mới không gửi hai ô
+    line = data(sx.client_as(sx.world.actor("a1")).put(f"{REQ_URL}/{rid}", json=body))["lines"][0]
+    assert (line["label_plan_ref"], line["semi_plan_ref"], line["qty"]) == ("NH-12", "BTP-7", "20.000")
+
+
+# ── L25: hai người cùng sửa một phiếu nháp (phiếu kiểm T58) ─────────────────────────────────────────────────────────
+
+
+def _put(c, sx, rid, version, *, submit=False, qty="10"):
+    body = request_body(sx.world, sx.cat, submit=submit, lines=[_line(sx, qty=qty)])
+    if version is not None:
+        body["content_version"] = version
+    return c.put(f"{REQ_URL}/{rid}", json=body)
+
+
+def _stale(res) -> bool:
+    return res.status_code == 409 and res.json()["error"]["code"] == "stale_document"
+
+
+def test_l25_yeu_cau_luu_ban_cu_bi_409_luu_xong_tra_so_moi(sx):
+    out = _create(sx, [_line(sx, qty="10")])
+    rid, v0 = out["id"], out["content_version"]
+    assert v0 == 1
+    c = sx.client_as(sx.world.actor("a1"))
+    v1 = data(_put(c, sx, rid, v0, qty="20"))["content_version"]
+    assert v1 == 2, "lưu xong trả số mới"
+    res = _put(c, sx, rid, v0, qty="30")
+    assert _stale(res) and "vừa có người khác lưu" in res.json()["error"]["message"]
+    assert lines_of(sx.db, rid)[0].qty == Decimal("20"), "409 thì không đổi gì"
+    v2 = data(_put(c, sx, rid, v1, qty="40"))["content_version"]
+    assert v2 == 3 and data(_put(c, sx, rid, v2, qty="41"))["lines"][0]["qty"] == "41.000", "lưu liên tiếp cùng khung"
+    assert _put(c, sx, rid, None, qty="50").status_code == 200, "không gửi content_version thì không kiểm"
+
+
+def test_l25_yeu_cau_gui_duyet_ban_cu_bi_chan(sx):
+    out = _create(sx, [_line(sx, qty="10")])
+    rid, v0 = out["id"], out["content_version"]
+    c = sx.client_as(sx.world.actor("a1"))
+    v1 = data(_put(c, sx, rid, v0))["content_version"]
+    assert _stale(_put(c, sx, rid, v0, submit=True))
+    assert _stale(c.post(f"{REQ_URL}/{rid}/submit", json={"content_version": v0}))
+    sx.db.expire_all()
+    assert sx.db.get(ProductionRequest, rid).status == 10, "409 thì vẫn nháp"
+    res = c.post(f"{REQ_URL}/{rid}/submit", json={"content_version": v1})
+    assert res.status_code == 200 and [w["code"] for w in data(res)["warnings"]] == ["no_flow"]
+    assert data(res)["content_version"] == v1, "gửi duyệt không đổi nội dung nên không tăng số"
+    assert c.post(f"{REQ_URL}/{rid}/submit").status_code == 200, "không gửi thân thì không kiểm"
+
+
+def test_l25_don_luu_sua_nhanh_va_gui_duyet_ban_cu_bi_409(sx):
+    from san_xuat_factory import ORDER_URL
+    from test_don_hang_san_xuat_lat_c import _approved_request, _create_order, _order_body
+
+    _rid, (lid,) = _approved_request(sx)
+    out = _create_order(sx, [lid])
+    oid, v0 = out["id"], out["content_version"]
+    c = sx.client_as(sx.world.actor("a2"))
+    v1 = data(c.put(f"{ORDER_URL}/{oid}", json={**_order_body(sx, [lid], "4000"), "content_version": v0}))[
+        "content_version"]
+    assert v1 == v0 + 1
+    assert _stale(c.put(f"{ORDER_URL}/{oid}", json={**_order_body(sx, [lid], "3000"), "content_version": v0}))
+    assert _stale(c.post(f"{ORDER_URL}/{oid}/submit", json={"content_version": v0}))
+    #  Sửa nhanh đầu đơn cũng là nội dung: số tăng, bản màn đang cầm thành cũ.
+    v2 = data(c.patch(f"{ORDER_URL}/{oid}", json={"note": "ghi chú mới"}))["content_version"]
+    assert v2 == v1 + 1
+    assert _stale(c.post(f"{ORDER_URL}/{oid}/submit", json={"content_version": v1}))
+    assert c.post(f"{ORDER_URL}/{oid}/submit", json={"content_version": v2}).status_code == 200
