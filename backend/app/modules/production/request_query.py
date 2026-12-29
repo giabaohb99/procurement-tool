@@ -332,7 +332,18 @@ def detail(db: Session, req: ProductionRequest, build_actions, can_open_order: b
             **synced[ln.id],
         })
     names = _head_names(db, [req.id]).get(req.id, {})
+    #  Điều 72: số chỉ xem của Thông tin chung, tính từ các dòng vừa dựng (không thêm câu).
+    needs = [x["need_date"] for x in out_lines if x["need_date"]]
+    synced_lines = [(x["need_date"], x["expected_date"]) for x in out_lines]
+    order_codes = {o["order_code"] for x in out_lines for o in x["orders"]}
+    head_extra = {
+        "earliest_need_date": min(needs) if needs else None,
+        **_expected_of(synced_lines),
+        "order_count": len(order_codes),
+        "waiting_line_count": sum(1 for ln in lines if ln.is_open and waiting_qty(ln) > 0),
+    }
     return {
+        **head_extra,
         "id": req.id, "code": req.code, "request_date": req.request_date,
         "content_version": req.content_version,   # L25: màn gửi lại khi Lưu, Gửi duyệt
         "created_at": req.created_at,

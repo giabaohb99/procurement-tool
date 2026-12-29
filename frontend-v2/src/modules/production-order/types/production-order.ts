@@ -183,6 +183,8 @@ export interface OrderActions {
   /** Đổi người phụ trách (điều 61, L14): Quản lý sản xuất. */
   can_edit_owner?: boolean
   can_edit_price?: boolean
+  /** Xem được đơn giá của đơn này (xét cả phạm vi công ty). Máy chủ cũ chưa trả. */
+  can_view_price?: boolean
   can_upload?: boolean
   can_create_order?: boolean
 }
@@ -287,6 +289,8 @@ export interface ProductionOrderDetail {
   processor_check: 'match' | 'mismatch' | null
   last_receipt_date: string | null
   qty_invoiced_not_received_total: string
+  /** Thuế suất nơi gia công dạng tỉ lệ; không có khóa là người xem không xem được đơn giá. */
+  processor_vat_rate?: string | null
   /** Ngày giờ lập tới giây (điều 63). Máy chủ cũ chưa trả. */
   created_at?: string
   /** Ngày nhận về kho công ty gần nhất; khác `last_receipt_date` (nhập kho cuối ở nơi gia công). */

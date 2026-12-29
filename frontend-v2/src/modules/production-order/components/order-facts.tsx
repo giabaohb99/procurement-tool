@@ -6,7 +6,6 @@ import { appRoutes } from '@/shared/constants/app-routes'
 import { cn } from '@/shared/utils/cn'
 import { formatDate, formatDateTimeSeconds } from '@/shared/utils/format-date'
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
-import { useOrderPayables } from '../hooks/use-production-orders'
 import type { OrderRequestInfo, ProductionOrderDetail } from '../types/production-order'
 import { earliestNeed } from '../utils/due-note'
 import { formatQty } from '../utils/format-qty'
@@ -42,7 +41,6 @@ export function OrderFacts({
   processorName: string
   order?: ProductionOrderDetail
 }) {
-  const { can } = usePermission()
   const infos = lines.map((line) => line.request_info)
   const brands = unique([...infos.map((info) => info?.brand_name), ...lines.map((line) => line.brand_name)])
   const need = earliestNeed(lines)
@@ -82,7 +80,12 @@ export function OrderFacts({
         <PlainField label="Kiểm tra NCC" emptyText="Không có nơi đề xuất">
           {processorCheck(lines, processorName)}
         </PlainField>
-        {can(PRODUCTION_ENTITY.price, 'read') && order && <VatRate orderId={order.id} />}
+        {/*  Máy chủ chỉ trả ô này cho người xem được đơn giá của đơn; null là nơi gia công không tính thuế. */}
+        {order?.processor_vat_rate !== undefined && (
+          <PlainField label="Thuế suất nơi gia công">
+            {Number(order.processor_vat_rate) > 0 ? `${formatQty(Number(order.processor_vat_rate) * 100)}%` : 'Không tính thuế'}
+          </PlainField>
+        )}
       </FieldGroup>
     </>
   )
@@ -162,14 +165,4 @@ function RequestLinks({
       </span>
     )
   })
-}
-
-/** Thuế suất nằm cùng gói công nợ (cùng khóa bộ đệm với thẻ Công nợ), chỉ người xem được giá mới gọi. */
-function VatRate({ orderId }: { orderId: number }) {
-  const { data } = useOrderPayables(orderId)
-  return (
-    <PlainField label="Thuế suất nơi gia công" emptyText={NONE}>
-      {data && (Number(data.vat_rate) > 0 ? `${formatQty(Number(data.vat_rate) * 100)}%` : 'Không tính thuế')}
-    </PlainField>
-  )
 }

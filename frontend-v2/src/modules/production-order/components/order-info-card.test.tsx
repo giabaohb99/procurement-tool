@@ -77,6 +77,17 @@ describe('Thông tin chung của đơn đã gửi (plan điều 63, 72)', () => 
     expect(fact('Ngày giờ lập đơn')).toHaveTextContent('26/12/2026 15:56:03')
   })
 
+  it('thuế suất chỉ hiện khi máy chủ trả; không thuế thì ghi Không tính thuế', async () => {
+    const first = card(await sample({ processor_vat_rate: '0.08' }))
+    expect(fact('Thuế suất nơi gia công')).toHaveTextContent('8%')
+    first.unmount()
+    const second = card(await sample({ processor_vat_rate: '0' }))
+    expect(fact('Thuế suất nơi gia công')).toHaveTextContent('Không tính thuế')
+    second.unmount()
+    card(await sample())
+    expect(screen.queryByText('Thuế suất nơi gia công')).toBeNull()
+  })
+
   it('số ngày gửi đơn NCC kèm nhãn Trễ đơn', async () => {
     card(await sample({ sent_date: '2026-12-27', delay_days: 8, warning: 'late' }))
     expect(fact('Số ngày gửi đơn NCC')).toHaveTextContent('8 ngàyTrễ đơn')

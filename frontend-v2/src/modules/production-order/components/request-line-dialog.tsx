@@ -244,9 +244,8 @@ function ReadBody({
                 {facts.packaging_survey_text}
               </PlainField>
               <PlainField label="Còn chờ lên đơn">{`${formatQuantity(facts.qty_remaining)} ${unit}`}</PlainField>
-              {Number(facts.qty_skipped) > 0 && (
-                <PlainField label="Đã bỏ, không lên đơn">{`${formatQuantity(facts.qty_skipped)} ${unit}`}</PlainField>
-              )}
+              {/*  Điều 72: không ẩn trường, bằng 0 thì ghi 0. */}
+              <PlainField label="Đã bỏ, không lên đơn">{`${formatQuantity(Number(facts.qty_skipped) || 0)} ${unit}`}</PlainField>
               <PlainField label="Đã dự trù nhãn">{facts.label_plan_text}</PlainField>
               <PlainField label="Đã dự trù BTP">{facts.semi_plan_text}</PlainField>
             </div>
