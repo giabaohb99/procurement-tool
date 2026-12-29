@@ -6,14 +6,15 @@ import { Label } from '@/shared/ui/label'
 import { Textarea } from '@/shared/ui/textarea'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
+import { ORDER_NOTE_KEYS, ORDER_NOTE_LABEL, ORDER_NOTE_MAX, type OrderNoteKey } from '../config/order-notes'
 import { canEditOrderDate, ORDER_DATE_LABEL, type OrderDateKey } from '../config/order-dates'
 import type { OrderDatesPatch, OrderHeaderPatch, ProductionOrderDetail } from '../types/production-order'
-import { dueNote } from '../utils/due-note'
-import { formatQty } from '../utils/format-qty'
+import { dueNote, earliestNeed } from '../utils/due-note'
 import { AutoSaveMark, FieldGroup, PlainField } from './detail-fields'
 import { fieldError } from './order-action-dialogs'
 import { OrderDateInput } from './order-date-input'
 import { OrderOwnerField } from './order-draft-fields'
+import { OrderFacts } from './order-facts'
 
 interface OrderInfoCardProps {
   order: ProductionOrderDetail
@@ -21,23 +22,10 @@ interface OrderInfoCardProps {
   onPatchDates: (patch: OrderDatesPatch) => Promise<unknown>
 }
 
-type TextKey = 'note' | 'processor_note' | 'plan_change_note'
-
-/** Ngày yêu cầu sẵn kho của đơn: sớm nhất trong các dòng, vì dòng đó cần hàng trước. */
-function earliestNeed(order: ProductionOrderDetail): string | null {
-  return order.lines.map((line) => line.need_date ?? '').filter(Boolean).sort()[0] ?? null
-}
-
-/** Tổng số đã nhận trên tổng số đặt, ghi cạnh ngày nhận gần nhất. */
-function receivedText(order: ProductionOrderDetail): string {
-  const sum = (key: 'qty_received' | 'qty_ordered') => order.lines.reduce((total, line) => total + Number(line[key]), 0)
-  return `${formatQty(sum('qty_received'))}/${formatQty(sum('qty_ordered'))}`
-}
-
 /**
- * Thẻ *Thông tin chung* của đơn đã gửi duyệt (plan điều 63, 68): ba ô chính là chữ thường, ba ngày mốc sửa được, ba
- * ngày máy tính là chữ thường, ba ô ghi chú. Timeline chỉ ở popup dòng. Trang lúc này không còn nút Lưu nên ô nào mở thì tự lưu khi rời ô và ghi rõ *Tự lưu*. Đơn nháp dùng
- * `OrderDraftInfoCard`. Trạng thái, nguồn gốc, cảnh báo nằm ở đầu trang (`order-head.tsx`), không lặp ở đây.
+ * Thẻ *Thông tin chung* của đơn đã gửi duyệt (plan điều 63, 72): ba ô chính là chữ thường, ba ngày mốc và ba ô ghi chú
+ * sửa được, dưới cùng là các số chỉ xem. Trang lúc này không còn nút Lưu nên ô nào mở thì tự lưu khi rời ô và ghi rõ
+ * *Tự lưu*. Đơn nháp dùng `OrderDraftInfoCard`. Mã, trạng thái, cảnh báo nằm ở đầu trang (`order-head.tsx`).
  */
 export function OrderInfoCard({ order, onPatch, onPatchDates }: OrderInfoCardProps) {
   const { actions } = order
@@ -68,9 +56,7 @@ export function OrderInfoCard({ order, onPatch, onPatchDates }: OrderInfoCardPro
   const afterSentReminder = canDates && !order.sent_date && (
     <p className="text-amber-700 dark:text-amber-400">Chưa có ngày gửi đơn</p>
   )
-  const need = earliestNeed(order)
-  const due = dueNote(order.expected_date, need)
-  const byDepts = order.material_ready_all_date
+  const due = dueNote(order.expected_date, earliestNeed(order.lines))
 
   return (
     <FormCard title="Thông tin chung" icon={FileText}>
@@ -83,16 +69,7 @@ export function OrderInfoCard({ order, onPatch, onPatchDates }: OrderInfoCardPro
         </div>
         <FieldGroup title="Thời gian" className="lg:grid-cols-3">
           {dateField('sent_date', sentLocked)}
-          {dateField(
-            'material_ready_date',
-            'Chưa có ngày',
-            <>
-              {afterSentReminder}
-              {byDepts && byDepts !== order.material_ready_date && (
-                <p className="text-muted-foreground">Bộ phận báo đủ ngày {formatDate(byDepts)}</p>
-              )}
-            </>,
-          )}
+          {dateField('material_ready_date', 'Chưa có ngày', afterSentReminder)}
           {dateField(
             'expected_date',
             'Chưa có ngày',
@@ -105,33 +82,16 @@ export function OrderInfoCard({ order, onPatch, onPatchDates }: OrderInfoCardPro
               )}
             </>,
           )}
-          <PlainField label="Đủ duyệt" emptyText="Chưa đủ duyệt">
-            {formatDate(order.approved_at)}
-          </PlainField>
-          {/*  Máy chủ cũ chưa trả ngày nhận về thì ẩn, không lấy nhầm ngày nhập kho cuối ở nơi gia công. */}
-          {order.last_return_date !== undefined && (
-            <PlainField label="Nhận hàng gần nhất" emptyText="Chưa nhận">
-              {order.last_return_date && `${formatDate(order.last_return_date)}, đã nhận ${receivedText(order)}`}
-            </PlainField>
-          )}
-          {need && <PlainField label="Yêu cầu sẵn kho">{formatDate(need)}</PlainField>}
         </FieldGroup>
         <FieldGroup title="Ghi chú" className="lg:grid-cols-3">
-          <TextField field="note" order={order} onPatch={onPatch} />
-          <TextField field="processor_note" order={order} onPatch={onPatch} />
-          <TextField field="plan_change_note" order={order} onPatch={onPatch} />
+          {ORDER_NOTE_KEYS.map((field) => (
+            <TextField key={field} field={field} order={order} onPatch={onPatch} />
+          ))}
         </FieldGroup>
+        <OrderFacts lines={order.lines} processorName={order.processor_name} order={order} />
       </div>
     </FormCard>
   )
-}
-
-/** Trần ký tự từng ô, khớp schema máy chủ (OrderPatchIn). */
-const TEXT_MAX: Record<TextKey, number> = { note: 500, processor_note: 500, plan_change_note: 1000 }
-const TEXT_LABEL: Record<TextKey, string> = {
-  note: 'Ghi chú đơn',
-  processor_note: 'Ghi chú NCC',
-  plan_change_note: 'Biến động kế hoạch',
 }
 
 /**
@@ -143,11 +103,11 @@ function TextField({
   order,
   onPatch,
 }: {
-  field: TextKey
+  field: OrderNoteKey
   order: ProductionOrderDetail
   onPatch: (patch: OrderHeaderPatch) => Promise<unknown>
 }) {
-  const label = TEXT_LABEL[field]
+  const label = ORDER_NOTE_LABEL[field]
   const saved = order[field] ?? ''
   const [draft, setDraft] = useState(saved)
   const [base, setBase] = useState(saved)
@@ -174,7 +134,7 @@ function TextField({
       <Textarea
         id={id}
         rows={2}
-        maxLength={TEXT_MAX[field]}
+        maxLength={ORDER_NOTE_MAX[field]}
         value={draft}
         aria-invalid={Boolean(error)}
         className={cn(error && 'border-destructive')}

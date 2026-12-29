@@ -23,7 +23,7 @@ import { CloseShortDialog, SplitOrderDialog } from '../components/order-action-d
 import { OrderApprovalCard, OrderTrailingCards } from '../components/order-activity-cards'
 import { OrderDraftInfoCard, OrderOwnerField } from '../components/order-draft-fields'
 import { OrderDraftLinesCard } from '../components/order-draft-lines-card'
-import { OrderAttention, OrderHeadBadge, OrderOriginText } from '../components/order-head'
+import { OrderAttention, OrderHeadBadge } from '../components/order-head'
 import { OrderInfoCard } from '../components/order-info-card'
 import { OrderLineDialog } from '../components/order-line-dialog'
 import { OrderStatusDialog } from '../components/order-status-dialog'
@@ -195,14 +195,11 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
           backLabel="Về danh sách đơn"
           title={order.code}
           badges={
-            <>
-              <OrderHeadBadge
-                order={order}
-                onChangeStatus={actions.can_change_status ? () => setDialog('status') : undefined}
-                blockedReason={unsavedReason}
-              />
-              <OrderOriginText order={order} />
-            </>
+            <OrderHeadBadge
+              order={order}
+              onChangeStatus={actions.can_change_status ? () => setDialog('status') : undefined}
+              blockedReason={unsavedReason}
+            />
           }
           actions={[
             actions.can_copy && {
@@ -323,7 +320,7 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
             onStatusAuto={actions.can_change_status ? () => void run(() => statusAuto.mutateAsync()) : undefined}
           />
           {editable ? (
-            <OrderDraftInfoCard draft={draft} owner={<OrderOwnerField order={order} onChange={(id) => void changeOwner(id)} />} />
+            <OrderDraftInfoCard draft={draft} order={order} owner={<OrderOwnerField order={order} onChange={(id) => void changeOwner(id)} />} />
           ) : (
             <OrderInfoCard
               order={order}

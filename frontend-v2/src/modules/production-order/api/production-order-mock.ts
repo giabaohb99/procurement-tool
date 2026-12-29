@@ -365,6 +365,8 @@ export async function mockSaveOrder(id: number | null, input: OrderSaveInput): P
       processor_id: input.processor_id,
       owner_id: MOCK_ME_ID,
       note: input.note,
+      processor_note: input.processor_note,
+      plan_change_note: input.plan_change_note,
       approval_state: 1,
       branches: MOCK_DEPTS.map((d) => ({ dept: d.key, state: 1, by_name: '', at: null, note: '' })),
       sent_date: null,
@@ -428,6 +430,8 @@ export async function mockSaveOrder(id: number | null, input: OrderSaveInput): P
   order.company_id = input.company_id
   order.processor_id = input.processor_id
   order.note = input.note
+  order.processor_note = input.processor_note ?? order.processor_note
+  order.plan_change_note = input.plan_change_note ?? order.plan_change_note
   if (approvalReset) {
     order.branches = order.branches.map((b) => ({ ...b, state: 1, by_name: '', at: null, note: '' }))
   }

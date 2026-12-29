@@ -10,7 +10,7 @@ import { getProductionOrder } from '../api/production-order-api'
 import { orderHeadStatus } from '../config/order-status'
 import { resetMockDb } from '../mock/mock-db'
 import type { ProductionOrderDetail } from '../types/production-order'
-import { OrderAttention, OrderHeadBadge, OrderOriginText } from './order-head'
+import { OrderAttention, OrderHeadBadge } from './order-head'
 import { OrderInfoCard } from './order-info-card'
 
 DATA_SOURCE.order = 'mock'
@@ -26,12 +26,14 @@ const show = (node: React.ReactNode) =>
     </QueryClientProvider>,
   )
 const card = (order: ProductionOrderDetail) => show(<OrderInfoCard order={order} onPatch={vi.fn()} onPatchDates={vi.fn()} />)
+/** Cả ô chỉ xem (nhãn và giá trị) theo nhãn. */
+const fact = (label: string) => screen.getByText(label).parentElement
 const attention = (order: ProductionOrderDetail, isDraft = false) =>
   show(<OrderAttention order={order} processorName={order.processor_name} isDraft={isDraft} />)
 
 beforeEach(() => resetMockDb())
 
-describe('Thông tin chung của đơn đã gửi (plan điều 63, 68)', () => {
+describe('Thông tin chung của đơn đã gửi (plan điều 63, 72)', () => {
   it('dự kiến muộn so với ngày yêu cầu sớm nhất: ghi ngay dưới ô ngày', async () => {
     card(await sample({ expected_date: '2027-01-24' }, { need_date: '2027-01-20' }))
     expect(screen.getByText('Muộn 4 ngày').closest('p')).toHaveTextContent('Muộn 4 ngày so với yêu cầu')
@@ -40,16 +42,44 @@ describe('Thông tin chung của đơn đã gửi (plan điều 63, 68)', () => 
 
   it('đơn không từ yêu cầu: không có mốc yêu cầu, không so sớm muộn', async () => {
     card(await sample({ expected_date: '2027-01-24' }, { need_date: null }))
-    expect(screen.queryByText('Yêu cầu sẵn kho')).toBeNull()
+    expect(fact('Yêu cầu sẵn kho')).toHaveTextContent('Chưa có')
     expect(screen.queryByText(/so với yêu cầu/)).toBeNull()
   })
 
-  it('máy chủ cũ chưa trả ngày nhận về thì ẩn mốc; trả null thì ghi Chưa nhận', async () => {
-    const { unmount } = card(await sample())
-    expect(screen.queryByText('Nhận hàng gần nhất')).toBeNull()
+  it('trường chưa có giá trị vẫn hiện nhãn và ghi Chưa có, chỉ dòng Tách từ đơn được ẩn', async () => {
+    const empty = { approved_at: null, material_ready_all_date: null, last_receipt_date: null, last_return_date: null }
+    const { unmount } = card(await sample({ ...empty, split_from: null }, { qty_ordered: '500', qty_received: '0' }))
+    for (const label of ['Ngày đủ duyệt 7 bộ phận', 'Ngày đủ NVL theo bộ phận', 'Ngày nơi gia công nhập kho gần nhất']) {
+      expect(fact(label)).toHaveTextContent(`${label}Chưa có`)
+    }
+    expect(fact('Ngày nhận hàng về gần nhất')).toHaveTextContent('Chưa có, đã nhận 0/')
+    expect(screen.queryByText('Tách từ đơn')).toBeNull()
     unmount()
-    card(await sample({ last_return_date: null }))
-    expect(screen.getByText('Chưa nhận')).toBeInTheDocument()
+    card(await sample({ split_from: { id: 9, code: 'DHSX00009' } }))
+    expect(screen.getByRole('link', { name: 'DHSX00009' })).toBeInTheDocument()
+  })
+
+  it('kiểm tra NCC: đúng, khác nơi đề xuất kèm mã hàng, không có yêu cầu', async () => {
+    const line = { request_line_id: 1, request_code: 'YCSX00001', product_code: 'HH-A' }
+    const first = card(await sample({ processor_name: 'Nơi A' }, { ...line, wish_processor_name: 'Nơi A' }))
+    expect(fact('Kiểm tra NCC')).toHaveTextContent(/Đúng$/)
+    first.unmount()
+    const second = card(await sample({ processor_name: 'Nơi A' }, { ...line, wish_processor_name: 'Nơi B' }))
+    expect(fact('Kiểm tra NCC')).toHaveTextContent('Khác nơi đề xuất: HH-A')
+    second.unmount()
+    card(await sample({}, { request_line_id: null, request_code: '', wish_processor_name: '' }))
+    expect(fact('Kiểm tra NCC')).toHaveTextContent('Không có yêu cầu')
+    expect(fact('Từ yêu cầu')).toHaveTextContent('Lập trực tiếp')
+  })
+
+  it('giờ lập tới giây, máy chủ trả giờ UTC thì đổi sang giờ Việt Nam', async () => {
+    card(await sample({ created_at: '2026-12-26T08:56:03' }))
+    expect(fact('Ngày giờ lập đơn')).toHaveTextContent('26/12/2026 15:56:03')
+  })
+
+  it('số ngày gửi NCC kèm nhãn Trễ đơn', async () => {
+    card(await sample({ sent_date: '2026-12-27', delay_days: 8, warning: 'late' }))
+    expect(fact('Số ngày gửi NCC')).toHaveTextContent('8 ngày sau ngày lập đơnTrễ đơn')
   })
 
   it('chỉ xem: không ô nào có khung nhập, không chữ Tự lưu', async () => {
@@ -76,11 +106,6 @@ describe('Đầu trang đơn', () => {
   it('đặt tay: rê chuột vào nhãn thấy ai đặt và lý do', async () => {
     show(<OrderHeadBadge order={await sample({ status_mode: 2, manual_by_name: 'Người A', manual_reason: 'chờ nhãn' })} />)
     expect(screen.getByTitle(/Trạng thái do Người A đặt.*chờ nhãn/)).toBeInTheDocument()
-  })
-
-  it('đơn lập trực tiếp ghi Lập trực tiếp; giờ lập tới giây, máy chủ trả giờ UTC thì đổi sang giờ Việt Nam', async () => {
-    show(<OrderOriginText order={await sample({ requests: [], created_at: '2026-12-26T08:56:03' })} />)
-    expect(screen.getByText(/Lập trực tiếp/)).toHaveTextContent('Lập trực tiếp · Lập 26/12/2026 15:56:03')
   })
 })
 
