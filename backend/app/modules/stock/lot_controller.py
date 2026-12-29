@@ -92,6 +92,22 @@ def list_lots(request: Request, db: Session = Depends(get_db),
     return success([_out(lot, names) for lot in lots])
 
 
+@router.get("/lots/match")
+def match_lots(request: Request, db: Session = Depends(get_db),
+               user=Depends(require_any(("stock_doc", "read"), ("goods_receipt", "write")))):
+    """Màn Lô hàng đợt 1 (Agent 3, plan mục 6): số lô vừa gõ ở ô Lô của dòng phiếu (`product_id`, `lot_no`, bắt buộc;
+    `supplier_id` để màn biết lô nào đúng nơi làm ra của phiếu). Trả `exact[]` (cùng số, mọi nơi làm ra) và `similar[]` (gần
+    giống, chỉ để nhắc), mỗi mục `{id, lot_no, supplier, exp_date, mfg_date}`. Màn gọi khi rời ô, không gọi từng phím. Cùng
+    luật thấy lô với gợi ý số lô (`GET /lots`)."""
+    from . import lot_service
+
+    raw = (request.query_params.get("product_id") or "").strip()
+    if not raw.isdigit():
+        raise HTTPException(400, "Thiếu mã hàng (product_id)")
+    visible = or_(exists().where(StockLedger.lot_id == StockLot.id), StockLot.created_by == user.id)
+    return success(lot_service.match_lots(db, int(raw), request.query_params.get("lot_no") or "", visible))
+
+
 @router.get("/lots/{lot_id}")
 def get_lot(lot_id: int, db: Session = Depends(get_db), user=Depends(require("stock", "read"))):
     """Một lô cho hộp chi tiết lô mở từ KB05 (08 mục 3.5): đủ ô sửa được kèm tên mã, tên nơi làm ra. Quyền `stock.read` như KB05;

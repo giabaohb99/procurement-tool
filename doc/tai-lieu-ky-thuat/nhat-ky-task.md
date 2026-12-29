@@ -121,9 +121,13 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 Phần (2), đã xong: đường `GET /api/stock/items/{mã}/lots` cho thẻ *Các lô của mã này* ở Chi tiết một mã. Mỗi lô mỗi kho vật lý một dòng (số lô, nơi làm ra, hạn dùng, số ngày còn, kho, tồn), hạn gần nhất trước, chưa ghi hạn nằm cuối, phân trang ở máy chủ (mặc định 10). Kèm số lô còn hàng, phần tồn chưa ghi lô và tổng tồn của mã cùng bộ lọc, để tổng của thẻ bằng tồn của mã ở mọi kho, công ty, thương hiệu. Cùng phạm vi xem tồn như bảng *Số lượng ở …*; người chỉ có một kho không thấy lô kho khác, kể cả gõ thẳng kho; không trả tiền.
 
-Còn: lưu phiếu kho nhận số lô gõ thẳng (tìm hoặc tạo lô lúc lưu), phân trang bảng phiếu, seri, ĐMH ở chi tiết mã, dữ liệu thử đủ ca.
+Thẻ lô sửa sau rà (29/12): không tính ngăn Chờ hủy, Giữ hộ (kể cả giữ hộ ở Đang vận chuyển), tổng bằng ô tồn của chi tiết mã; thêm sắp xếp theo cột (số lô, nơi làm ra, hạn dùng, kho, tồn), trống luôn cuối.
 
-Mã nguồn: `backend/app/modules/stock/item_lots.py`, `backend/app/modules/stock/warehouse_controller.py` (một đường), `test/backend/test_cac_lo_cua_ma_lo_hang_dot1.py`.
+Phần (1), gõ thẳng số lô trên dòng phiếu: lưu phiếu nhập (và dòng tăng của điều chỉnh) với số lô mà chưa chọn lô thì máy tìm lô cùng số (bỏ khoảng trắng thừa, không phân biệt hoa thường); đúng nơi làm ra của phiếu thì gắn, chỉ có lô của nơi khác hoặc trùng nhiều nơi thì trả danh sách để người dùng chọn hoặc tạo lô mới cho nơi này, chưa có thì tạo lô lúc lưu. Phiếu xuất, chuyển chỉ nhận lô đang có hàng ở kho của phiếu, không tạo lô. Hai người cùng lưu một số lô mới chỉ ra một lô (bài trên MySQL). Xóa nháp hoặc đổi dòng sang lô khác thì gỡ lô không còn ai dùng. Thêm đường tra số lô vừa gõ (cùng số và gần giống) để màn nhắc.
+
+Còn: phân trang, sắp xếp, lọc ngày bảng phiếu, seri, ĐMH ở chi tiết mã; dữ liệu thử đủ ca.
+
+Mã nguồn: `backend/app/modules/stock/item_lots.py`, `backend/app/modules/stock/warehouse_controller.py` (một đường), `backend/app/modules/stock/lot_service.py`, `backend/app/modules/stock/doc_service.py`, `backend/app/modules/stock/schema.py`, `backend/app/modules/stock/controller.py`, `backend/app/modules/stock/lot_controller.py` (một đường), `test/backend/test_cac_lo_cua_ma_lo_hang_dot1.py`, `test/backend/test_go_so_lo_tren_phieu_lo_hang_dot1.py`, `test/backend/test_go_so_lo_dong_thoi_mysql.py`.
 Commit: commit kế.
 Deploy: chưa.
 
