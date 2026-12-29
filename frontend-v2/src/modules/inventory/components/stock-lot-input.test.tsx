@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { STOCK_DOC_TYPE_CODE } from '@/shared/constants/statuses'
 import type { StockDocLineDraft } from '../types/stock-doc'
-import { buildDocPayload, emptyHeader, emptyLine } from '../utils/stock-doc-form'
+import { readLotConflict } from '../api/stock-lot-api'
+import { buildDocPayload, emptyHeader, emptyLine, withLotConflict } from '../utils/stock-doc-form'
 import { getStockDocLineLayout, renderStockDocLineField } from './stock-doc-line-fields'
 
 const apiGet = vi.fn()
@@ -37,8 +38,15 @@ beforeEach(() => {
 })
 
 /** Dòng nhập trong một bảng có ô kế, giữ nháp như trang phiếu. Đọc nháp hiện tại qua `draft()`, gói gửi lên qua `payload()`. */
-function renderLine({ supplierId = 7 as number | null, docType = STOCK_DOC_TYPE_CODE.RECEIPT as number, qty = 10 } = {}) {
-  let current = emptyLine({ product_id: 3, product_code: 'TP0001', product_name: 'Chai', qty })
+function renderLine({
+  supplierId = 7 as number | null,
+  docType = STOCK_DOC_TYPE_CODE.RECEIPT as number,
+  qty = 10,
+  line: extra = {} as Partial<StockDocLineDraft>,
+} = {}) {
+  let current = emptyLine({
+    ...extra,
+    product_id: 3, product_code: 'TP0001', product_name: 'Chai', qty })
   function Harness() {
     const [line, setLine] = useState<StockDocLineDraft>(current)
     const cell = renderStockDocLineField('lot', line, {
@@ -198,5 +206,35 @@ describe('ô Lô gõ thẳng ở dòng nhập (plan 261229 mục 4)', () => {
     renderLine({ docType: STOCK_DOC_TYPE_CODE.ADJUSTMENT, qty: -5 })
     expect(screen.queryByRole('textbox', { name: 'Lô dòng 1' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Lô dòng 1' })).toBeInTheDocument()
+  })
+})
+
+describe('máy chủ trả 409 lot_ambiguous lúc lưu', () => {
+  const error = {
+    response: {
+      data: {
+        error: {
+          code: 'lot_ambiguous',
+          details: { line_no: 2, lot_no: 'N1', candidates: [lot(11, 'N1', { id: 9, name: 'Nhà B' })], can_create_new: true },
+        },
+      },
+    },
+  }
+
+  it('gắn các lô vào đúng dòng, bỏ qua dòng chưa chọn mã khi đếm', () => {
+    const found = readLotConflict(error)!
+    const lines = [emptyLine({ product_id: 1 }), emptyLine(), emptyLine({ product_id: 2 })]
+    expect(withLotConflict(lines, found.lineNo, found.conflict).map((l) => Boolean(l.lot_conflict))).toEqual([false, false, true])
+    expect(readLotConflict(new Error('khác'))).toBeNull()
+  })
+
+  it('dòng đang ghi Lô mới đổi sang cho chọn; chọn tạo mới thì gửi lot_create_new', async () => {
+    const user = userEvent.setup()
+    const { payload } = renderLine({ line: { lot_no: 'N1', lot_conflict: readLotConflict(error)!.conflict } })
+    expect(screen.getByRole('button', { name: 'Dùng lô của Nhà B' })).toBeInTheDocument()
+    expect(screen.queryByText('Lô mới')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Tạo lô mới cho nơi này' }))
+    expect(payload()).toMatchObject({ lot_no: 'N1', lot_create_new: true })
+    expect(await screen.findByText('Lô mới')).toBeInTheDocument()
   })
 })

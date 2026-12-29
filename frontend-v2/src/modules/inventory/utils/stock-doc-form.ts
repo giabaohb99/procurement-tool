@@ -19,6 +19,7 @@ import type {
   StockDocLineDraft,
   StockPreviewLine,
   StockPreviewResult,
+  LotConflict,
 } from '../types/stock-doc'
 
 /**
@@ -352,6 +353,12 @@ export function isAutoPoReceipt(
 
 export function isDraft(doc: Pick<StockDoc, 'status'> | null | undefined): boolean {
   return !doc || doc.status === STOCK_DOC_STATUS_CODE.DRAFT
+}
+
+/** Gắn các lô trùng số vào đúng dòng máy chủ nêu; đếm như `buildDocPayload` gửi, bỏ dòng chưa chọn mã. */
+export function withLotConflict(lines: readonly StockDocLineDraft[], lineNo: number, conflict: LotConflict): StockDocLineDraft[] {
+  const target = lines.filter((line) => line.product_id)[lineNo - 1]
+  return lines.map((line) => (line === target ? { ...line, lot_conflict: conflict } : line))
 }
 
 /** Số lô gõ thẳng chưa gắn lô nào: gửi chữ để máy chủ tìm hoặc tạo lô lúc lưu (plan 261229 mục 6). Đã có `lot_id` thì không gửi. */

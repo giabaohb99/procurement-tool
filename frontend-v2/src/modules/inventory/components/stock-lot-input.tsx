@@ -8,7 +8,7 @@ import { useLotMatch } from '../hooks/use-stock-lots'
 import type { StockDocLineDraft } from '../types/stock-doc'
 import { LOT_SOURCE, type LotMatchItem } from '../types/stock-lot'
 import { focusNextField } from '../utils/focus-next-field'
-import { cleanLotNo, judgeLot } from '../utils/lot-match'
+import { cleanLotNo, judgeLot, type LotVerdict } from '../utils/lot-match'
 import { LOT_NO_MAX } from '../utils/receipt-lots'
 import { ExpiryCell } from './expiry-cell'
 import { StockLotPicker } from './stock-lot-picker'
@@ -26,7 +26,7 @@ interface StockLotInputProps {
 }
 
 /** Bỏ mọi thứ gắn với số lô cũ khi số đổi. */
-const CLEARED = { lot_id: null, exp_date: null, lot_mfg_date: '', lot_exp_date: '', lot_create_new: false } as const
+const CLEARED = { lot_id: null, exp_date: null, lot_mfg_date: '', lot_exp_date: '', lot_create_new: false, lot_conflict: null } as const
 
 /**
  * Ô Lô của dòng NHẬP (plan 261229 mục 4): gõ hoặc quét thẳng số lô, Enter là sang ô kế. Chữ gõ nằm ngay trong dòng nháp nên bấm Lưu
@@ -41,7 +41,11 @@ export function StockLotInput({ line, productId, warehouseId, supplierId, update
   const [checked, setChecked] = useState(typed)
   const settled = Boolean(typed) && checked === typed
   const { data } = useLotMatch(productId, settled ? typed : '', supplierId)
-  const verdict = settled && data ? judgeLot(data, supplierId, Boolean(line.lot_create_new)) : null
+  const verdict: LotVerdict | null = line.lot_conflict
+    ? { kind: 'ask', ...line.lot_conflict }
+    : settled && data
+      ? judgeLot(data, supplierId, Boolean(line.lot_create_new))
+      : null
 
   const attachLot = (lot: LotMatchItem) =>
     update({ ...CLEARED, lot_id: lot.id, lot_no: lot.lot_no, lot_source: LOT_SOURCE.USER, exp_date: lot.exp_date })
@@ -94,7 +98,7 @@ export function StockLotInput({ line, productId, warehouseId, supplierId, update
             </LotSuggestion>
           ))}
           {verdict.canCreate && (
-            <LotSuggestion onClick={() => update({ lot_create_new: true })}>Tạo lô mới cho nơi này</LotSuggestion>
+            <LotSuggestion onClick={() => update({ lot_create_new: true, lot_conflict: null })}>Tạo lô mới cho nơi này</LotSuggestion>
           )}
         </div>
       )}

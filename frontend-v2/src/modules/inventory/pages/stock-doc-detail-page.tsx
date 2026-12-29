@@ -56,6 +56,7 @@ import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatMoney } from '@/shared/utils/format-money'
 import { readBlockedResult } from '../api/stock-api'
+import { readLotConflict } from '../api/stock-lot-api'
 import { StockCancelDialog } from '../components/stock-cancel-dialog'
 import { StockConfirmDialog } from '../components/stock-confirm-dialog'
 import { StockIssueList } from '../components/stock-issue-list'
@@ -119,6 +120,7 @@ import {
   reversalLabel,
   todayIso,
   withoutSerials,
+  withLotConflict,
 } from '../utils/stock-doc-form'
 import { allowsPoPick } from '../utils/po-line-pick'
 import { isReceiptSite, pickReceiptWarehouses, relabelReceiptRoutes } from '../utils/receipt-route'
@@ -602,7 +604,10 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
       showServerNotes(saved.save_warnings ?? [])
       if (!doc) navigate(appRoutes.inventory.stockDocDetail(saved.id), { replace: true })
       return saved
-    } catch {
+    } catch (error) {
+      //  Câu lỗi đã hiện ở thông báo chung; trùng số lô thì bày thêm các lô để chọn ngay ở dòng.
+      const found = readLotConflict(error)
+      if (found) setLines((current) => withLotConflict(current, found.lineNo, found.conflict))
       return null
     }
   }
