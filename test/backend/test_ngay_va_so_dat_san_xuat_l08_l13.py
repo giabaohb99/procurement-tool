@@ -71,3 +71,10 @@ def test_l24_ngay_don_la_hom_nay_bo_qua_ngay_gui_len_giu_khi_sua(sx):
     body["content_version"] = order.content_version
     data(a2.put(f"{ORDER_URL}/{oid}", json=body))
     assert _order(sx, oid).order_date == vn_today() - timedelta(days=3), "sửa cả đơn giữ ngày cũ"
+
+
+def test_l08_than_khong_gui_ngay_lap_van_lap_duoc(sx):
+    c = sx.client_as(sales(sx.world, "a1"))
+    body = request_body(sx.world, sx.cat)
+    body.pop("request_date")
+    assert data(c.post(REQ_URL, json=body))["request_date"] == vn_today().isoformat()
