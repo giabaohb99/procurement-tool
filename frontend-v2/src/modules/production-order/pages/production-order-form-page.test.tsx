@@ -70,7 +70,9 @@ describe('M6 trang tạo, sửa Đơn hàng sản xuất (dữ liệu mẫu)', (
     const { router } = openPage(routes.orderNewFromLines([2201, 2202]))
     expect(await screen.findByText('Tạo Đơn hàng sản xuất mới')).toBeInTheDocument()
     expect(screen.getAllByText('YCSX00022')).toHaveLength(2)
-    expect(screen.getByText('— (đơn nháp)')).toBeInTheDocument()
+    //  Đơn chưa lưu chưa có mã: ẩn hẳn ô Mã đơn hàng sản xuất (góp ý chủ dự án 29/12).
+    expect(screen.queryByText('Mã đơn hàng sản xuất')).toBeNull()
+    expect(screen.queryByText(/đơn nháp/)).toBeNull()
     expect(screen.queryByRole('button', { name: /Thêm SP/ })).toBeNull()
     expect(screen.getByRole('combobox', { name: 'Nơi gia công' })).not.toHaveTextContent('Chọn nơi gia công')
 
@@ -164,6 +166,8 @@ describe('M6 trang tạo, sửa Đơn hàng sản xuất (dữ liệu mẫu)', (
     order(50).approval_state = 4
     const { router, user } = openPage(routes.orderEdit(50))
     expect(await screen.findByText('Sửa DHSX00050')).toBeInTheDocument()
+    expect(screen.getByText('Mã đơn hàng sản xuất')).toBeInTheDocument()
+    expect(screen.getByText('DHSX00050')).toBeInTheDocument()
     expect(screen.queryByText(/bảy bộ phận sẽ duyệt lại từ đầu/)).toBeNull()
 
     await user.click(screen.getByRole('combobox', { name: 'Nơi gia công' }))

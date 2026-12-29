@@ -263,7 +263,7 @@ function RequestForm({ request }: { request: ProductionRequestDetail | null }) {
         <FormCard title="Thông tin chung" icon={FileText}>
           {request && <RequestReasonBanner status={request.status} reason={request.decision_reason} />}
           <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
-            <LockedInfoField label="Số yêu cầu">{request?.code ?? '— (phiếu nháp)'}</LockedInfoField>
+            {request?.code && <LockedInfoField label="Số yêu cầu">{request.code}</LockedInfoField>}
             <LockedInfoField label="Ngày lập">{formatDate(requestDate)}</LockedInfoField>
             <RequiredSelect
               label="Công ty"

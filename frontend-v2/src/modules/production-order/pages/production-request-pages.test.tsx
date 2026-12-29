@@ -204,6 +204,9 @@ describe('M3 tạo và sửa Yêu cầu sản xuất', () => {
     const before = getMockDb().requests.length
     const { user } = openPage(routes.requestNew)
     await user.click(await screen.findByRole('button', { name: 'Gửi duyệt' }))
+    //  Chưa lưu thì chưa có số (máy cấp ở lần lưu đầu): ẩn hẳn ô Số yêu cầu (góp ý chủ dự án 29/12).
+    expect(screen.queryByText('Số yêu cầu')).toBeNull()
+    expect(screen.queryByText(/phiếu nháp/)).toBeNull()
     for (const message of ['Chọn mã hàng', 'Số thùng phải lớn hơn 0', 'Mỗi dòng cần ngày cần hàng']) {
       expect(await screen.findByText(message, { selector: 'p' })).toBeInTheDocument()
     }
@@ -217,6 +220,8 @@ describe('M3 tạo và sửa Yêu cầu sản xuất', () => {
     stored(24).lines[1].need_date = ''
     const { router, user } = openPage(routes.requestEdit(24))
     await user.click(await screen.findByRole('button', { name: 'Gửi duyệt' }))
+    expect(screen.getByText('Số yêu cầu')).toBeInTheDocument()
+    expect(screen.getByText('YCSX00024')).toBeInTheDocument()
     expect(await screen.findByText('Mỗi dòng cần ngày cần hàng', { selector: 'p' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe(routes.requestEdit(24))
     await user.click(screen.getByRole('button', { name: 'Lưu' }))

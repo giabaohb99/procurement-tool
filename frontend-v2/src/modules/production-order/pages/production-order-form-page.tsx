@@ -363,7 +363,7 @@ function OrderForm({
           )}
           {/*  Hai cột, thứ tự ô như bản mẫu 1.1 (M6). */}
           <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
-            <LockedInfoField label="Mã đơn hàng sản xuất">{order?.code ?? '— (đơn nháp)'}</LockedInfoField>
+            {order?.code && <LockedInfoField label="Mã đơn hàng sản xuất">{order.code}</LockedInfoField>}
             <LockedInfoField label="Ngày đơn">{formatDate(orderDate)}</LockedInfoField>
             <RequiredSelect
               label="Công ty"
