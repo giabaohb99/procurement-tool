@@ -2,6 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
+| 0.7 | 29/12/2026 | Agent 3 | Plan điều 70: hộp đổi trạng thái `GET .../status-options` (nhóm, câu giải thích, hợp với đơn lúc này, hủy đơn tách riêng); lý do chỉ bắt buộc với Tạm ngưng, Chờ phương án, Hủy đơn; nhớ trạng thái tự động lúc đặt tay (`manual_auto_status`, `auto_moved`); `meta/statuses` thêm `group_code`, `hint`, `reason_required` (mục 6.7). Plan điều 69 (mục 6.9), ngày đủ NVL của đơn (mục 6.4) | bao-CR-810 |
 | 0.6 | 29/12/2026 | Agent 3 | Plan điều 64: thẻ Công nợ nơi gia công trả thêm ba phần không chồng nhau `split`, mỗi khoản có số hóa đơn, yêu cầu thanh toán của khoản, người lập phiếu, ba phần của khoản; `unpriced_lines`, `has_content` (mục 8.1). Plan điều 66: định nghĩa ô bảy khối có nhóm hiển thị, nhãn ngắn, hàng và cột của bảng cấu thành; khung trả `groups[]` (mục 6.9) | bao-CR-810 |
 | 0.5 | 29/12/2026 | Agent 3 | Plan điều 61 (bao-CR-810): L15 ô bảy khối có `lookup` và đường `meta/dept-lookup` (mục 6.9); L16 sửa ngày đủ sau khi khối đã duyệt `PATCH .../depts/{code}/ready-dates`, cờ `can_edit_dates` của khung (mục 6.9); L18 kho của lần nhập chỉ nhận kho của đơn, L20 nhắc ngày (mục 7.2); L22 đơn giá xét phạm vi công ty, chặn đơn đã đóng, đã hủy (mục 8.1) | bao-CR-810 |
 | 0.4 | 29/12/2026 | Agent 5 | Plan điều 59 (bao-CR-810): dòng yêu cầu nhận `qty` (số chai, gói là số gốc, máy chủ lưu đúng số gửi lên); `request_kind` thành số (1 *Mới*, 2 *Xử lý*) kèm `request_kind_label`; lập và sửa bỏ qua `label_approval`, `packaging_survey`; gửi duyệt báo thiếu số lượng ở ô `lines[n].qty`; Excel xuất thêm cột *Loại yêu cầu*. Bản nháp đầu của 0.4 có đường `PATCH .../lines/{line_id}/checks` và cờ `can_set_checks` trên yêu cầu; plan 0.10 chuyển hai ô sang dòng đơn hàng nên đã bỏ, chưa từng lên máy chủ. Phần đồng bộ từ đơn (chữ duyệt nhãn, khảo sát, mã dự trù, ngày) chờ bản sau | bao-CR-810 |
@@ -350,8 +351,30 @@ Luật: chỉ khi đơn gốc chưa gửi nơi gia công; không chuyển hết 
 | Đường | Vào, ra |
 |---|---|
 | `GET /api/production-orders/meta/statuses` | 18 trạng thái: `code`, `label`, `group` (`manual` nhóm đổi tay, đứng trước; `auto` nhóm máy thường tự đặt, đứng sau, chỉ chọn khi máy đặt sai), `manager_only` (chỉ Quản lý sản xuất: *Hủy đơn*). Đọc một lần, màn giữ lại |
-| `POST /api/production-orders/{id}/status` | `{"status": 130, "reason": "Nơi gia công báo chờ kiểm nhãn"}` (130 là *Kiểm tra nhãn*, bảng mã ở thiết kế dữ liệu mục 4.3). Lý do bắt buộc. Ra như mục 6.5 |
+| `POST /api/production-orders/{id}/status` | `{"status": 130, "reason": "Nơi gia công báo chờ kiểm nhãn"}` (130 là *Kiểm tra nhãn*, bảng mã ở thiết kế dữ liệu mục 4.3). Lý do chỉ bắt buộc với Tạm ngưng, Chờ phương án, Hủy đơn (điều 70). Ra như mục 6.5 |
 | `POST /api/production-orders/{id}/status/auto` | Bỏ đặt tay, máy tính lại ngay. Ra như mục 6.5 |
+
+**Hộp đổi trạng thái (plan điều 70, bản 0.7).** Luật tự đặt và 18 trạng thái giữ nguyên.
+
+`GET /api/production-orders/{id}/status-options` (quyền `production_order.approve` trong phạm vi):
+
+```json
+{"status": 60, "status_mode": 2, "auto_status": 40, "auto_status_label": "Đã có lịch SX",
+ "groups": [{"code": "blocked", "name": "Đang vướng", "items": [
+   {"code": 160, "label": "Tạm ngưng", "hint": "Dừng lại, chưa làm tiếp", "reason_required": true, "suitable": true}]}],
+ "hidden_count": 4, "can_cancel": true,
+ "cancel": {"code": 180, "label": "Hủy đơn", "reason_required": true}}
+```
+
+- Lựa chọn đầu tiên trên màn là *Để máy tự đặt*, ghi `auto_status_label`; chọn nó thì gọi `POST .../status/auto`. Trạng thái máy tự đặt (sáu trạng thái) và *Hoàn thành* không nằm trong `groups`.
+- Ba nhóm theo thứ tự: `blocked` *Đang vướng* (Tạm ngưng, Kiểm tra nhãn, Chờ ký BB nhãn, Chờ nhập kho NL/BTP, Chờ phương án, Chờ lấy hóa đơn); `at_processor` *Đang làm ở nơi gia công* (Thành phẩm dở dang, Hàng sẵn kho, TP lẻ tồn kho NCC); `arrived` *Hàng đã về* (Đã lấy hàng chờ kq, Đủ điều kiện giao hàng). Mỗi mục có `hint` một câu.
+- `suitable`: hợp với đơn lúc này. Màn mặc định chỉ hiện mục `suitable`, nút *Xem thêm `hidden_count` trạng thái* hiện hết; chọn mục không hợp vẫn được, máy không chặn. Luật hợp (số cộng các dòng): Tạm ngưng luôn hợp; Kiểm tra nhãn, Chờ ký BB nhãn khi đơn chưa đóng; Chờ nhập kho NL/BTP khi đã gửi đơn và chưa sản xuất được gì; Chờ phương án khi đã sản xuất được; Chờ lấy hóa đơn khi đã nhận về và số có hóa đơn ít hơn số đã sản xuất; Thành phẩm dở dang khi đã gửi đơn và sản xuất ít hơn số gửi (đặt cộng mẫu); Hàng sẵn kho, TP lẻ tồn kho NCC khi sản xuất nhiều hơn nhận về; Đã lấy hàng chờ kq, Đủ điều kiện giao hàng khi đã nhận về. Trạng thái đang đặt tay luôn `suitable`.
+- `cancel` tách riêng (nút đỏ ở chân hộp), chỉ khi `can_cancel` (có `production_order.cancel`).
+- `GET .../meta/statuses` trả thêm `group_code` (`blocked`, `at_processor`, `arrived`, `auto`, `final`), `hint`, `reason_required` cho màn khác dùng.
+
+Lý do (`POST .../status`): **chỉ bắt buộc với Tạm ngưng (160), Chờ phương án (100), Hủy đơn (180)**; thiếu thì 400 theo ô `reason`. Trạng thái khác gửi lý do rỗng được.
+
+Nhắc khi trạng thái đặt tay đã cũ: lúc đặt tay máy nhớ trạng thái tự động khi đó. Gói chính đơn (6.4) trả thêm `manual_auto_status`, `manual_auto_status_label` (trạng thái tự động lúc đặt tay; `null` khi đang tự động hoặc đơn đặt tay từ trước bản này) và `auto_moved` (`true` khi đang đặt tay mà trạng thái tự động hiện tại `auto_status` khác lúc đặt tay). Màn hiện ở dải *Cần chú ý*: *Đơn đã sang bước {auto_status_label}* kèm nút *Để máy tự đặt lại*. Chỉ nhắc, máy không tự đè.
 
 Mỗi lần đổi ghi một dòng `tab_production_status_log`. *Hoàn thành* không chọn tay (đi qua *Đóng đơn*), gửi lên thì 400 theo ô `status`; `meta/statuses` trả thêm `selectable`. Hủy đơn đã có lần nhập vào sổ trả `warnings` mã `has_receipts`. Chọn *Hủy đơn* cần `production_order.cancel`; đơn đã có lần nhập vào sổ thì cảnh báo, không chặn. Đơn đang *Hủy đơn* thì chỉ người có `production_order.cancel` đổi trạng thái hoặc trả về tự động (plan 0.7, A1 chốt 4).
 
