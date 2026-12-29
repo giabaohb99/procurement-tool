@@ -15,6 +15,7 @@
 | 0.11 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 61: chốt cách sửa các chỗ lệch ở bảng rà soát kiểu ô và quyền | bao-CR-810 |
 | 0.12 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 62: cách bày bảng sản phẩm, popup dòng, cụm thời gian đồng bộ từ đơn (chủ dự án xem bản phác và góp ý) | bao-CR-810 |
 | 0.13 | 29/12/2026 | NSU209 (A1 Điều phối) | Chủ dự án chốt: giữ tiến độ ba thanh ở bảng ngoài; hai ô dự trù ghi ở đơn hàng rồi đồng bộ; Lab do Sản xuất ghi | bao-CR-810 |
+| 0.14 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 62: nhóm Thời gian trong popup vẽ thành timeline ngang (chủ dự án đề nghị) | bao-CR-810 |
 
 Trạng thái kế hoạch: **bản mẫu màn hình đã được chủ dự án duyệt ngày 25/12/2026**; chờ chủ dự án cho bắt đầu cổng 1 (thiết kế chi tiết). Chưa agent nào được lập trình theo bản này.
 
@@ -517,6 +518,7 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
     - **Ba ô số lớn trên bảng:** Đã lên đơn, NCC đã làm, Đã nhận về, tính cho cả yêu cầu theo cách tính phần trăm đang dùng. Chỉ hiện khi đã duyệt.
     - **Đồng bộ ngày từ đơn về dòng yêu cầu** (máy tính lúc đọc, không lưu bản chép, bỏ đơn đã hủy): *Ngày gửi NCC*, *NCC đủ NVL*, *Dự kiến có hàng*, *Nhận về gần nhất*. Dòng lên nhiều đơn: dự kiến có hàng lấy ngày **muộn nhất** vì lúc đó mới đủ hàng; đơn nào chưa có ngày thì ghi *1/2 đơn có ngày*. Chưa lên đơn thì ghi *Chưa lên đơn*. Ngày nơi gia công đổi trên đơn thì yêu cầu đổi theo ngay.
     - **Popup dòng, các nhóm theo thứ tự đọc:** *Thời gian* (năm mốc xếp thành một hàng: yêu cầu sẵn kho, gửi NCC, NCC đủ NVL, dự kiến có hàng, nhận về gần nhất; mốc *dự kiến có hàng* nổi nhất); *Tiến độ* (ba thanh kèm số và phần trăm, dòng dưới là duyệt nhãn, khảo sát, mã dự trù nhãn, mã dự trù BTP); *Theo từng đơn* (chỉ hiện khi dòng lên từ hai đơn: số đơn, nơi gia công, số đặt, dự kiến có hàng, đã nhận về); *Số lượng*; *Thông tin thêm*; *Từ danh mục sản phẩm*. Lúc nháp chỉ có ba nhóm cuối và ngày yêu cầu.
+    - **Nhóm *Thời gian* là timeline ngang** (chủ dự án đề nghị ngày 29/12), thay cho năm ô xếp hàng. Năm mốc cách đều nhau, **xếp theo ngày**; mốc chưa có ngày đứng cuối, chữ mờ, ghi *Chưa có ngày*. Mốc đã xảy ra (gửi NCC, NCC đủ NVL, nhận gần nhất) có dấu tích xanh lá; *Dự kiến có hàng* màu xanh dương; *Yêu cầu sẵn kho* là lá cờ. Dự kiến sau ngày yêu cầu thì mốc và đoạn nối tới mốc đó màu đỏ. Góc phải tiêu đề ghi *Sớm 2 ngày*, *Đúng hẹn* hoặc *Muộn 5 ngày so với yêu cầu*. *Nhận gần nhất* kèm số đã nhận trên số yêu cầu. Màn hẹp thì timeline chuyển thành dọc. Không chỉ dựa vào màu: luôn có hình và chữ. Đơn hàng sản xuất dùng cùng mảnh này ở Thông tin chung.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
