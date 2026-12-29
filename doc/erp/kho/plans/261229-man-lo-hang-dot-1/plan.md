@@ -115,7 +115,7 @@ Dùng ô chọn khoảng ngày chung, có sẵn *Tháng này, Tháng trước, 9
 
 ## 6. Hợp đồng dữ liệu
 
-**Chung cho mọi đường có phân trang (0.3):** thêm `sort` (tên cột, có dấu trừ là giảm; tên ngoài danh sách thì 400) và khoảng ngày `date_from, date_to` (tính cả hai đầu). `lot-list` dùng `exp_from, exp_to, mfg_from, mfg_to`. Màn *Tồn kho* thêm `last_in_from, last_in_to`.
+**Chung cho mọi đường có phân trang (0.3):** thêm `sort` (tên cột, có dấu trừ là giảm; tên ngoài danh sách thì 400; riêng hai màn cũ *Tồn kho*, *Kho tổng* về cách xếp mặc định như trước và trả lại cách xếp đang dùng, để đường dẫn đã lưu không hỏng) và khoảng ngày `date_from, date_to` (tính cả hai đầu). `lot-list` dùng `exp_from, exp_to, mfg_from, mfg_to`. Màn *Tồn kho* thêm `last_in_from, last_in_to`.
 
 Quyền `stock.read`, cùng phạm vi công ty và kho với KB05. Lô ngoài phạm vi trả 404. Không trả tiền ở mọi đường dưới đây.
 
@@ -178,3 +178,4 @@ Màn hình dựng trước bằng dữ liệu mẫu theo mục 6. Muốn đổi 
 8. **Lúc tạo lô.** Tạo lúc lưu nháp. Xóa nháp, hoặc đổi dòng sang lô khác, thì máy xóa lô cũ khi nó chưa có dòng sổ và không còn dòng phiếu, lần nhận nào trỏ tới. Có chỗ khác vừa dùng thì để yên, không báo lỗi.
 9. **Xuất Excel** sang KB05 chỉ mang theo Kho, Công ty, Mã hàng, Số lô; tên nút là *Xem và xuất ở KB05*. Không thêm ô lọc cho KB05 đợt này.
 10. **Các lô của mã này:** mỗi dòng là một lô ở một kho vật lý. Dòng *Chưa ghi lô* và dòng Tổng nằm ở chân bảng, trang nào cũng thấy. `sort` của `lot-list`: mười giá trị, năm cột của mục 5.2, mỗi cột tăng và giảm (thêm dấu trừ): `exp_date` (mặc định), `lot_no`, `product_code`, `mfg_date`, `qty`.
+11. **Nhắc trùng số lô** (`lots/match` và hộp hỏi lúc lưu) liệt kê lô cùng số ở mọi kho, mọi công ty, vì khóa lô dùng chung cả hệ. Chỉ trả số lô, ngày, nơi làm ra; chỉ khi gửi đủ số lô; chỉ cho người được lập, sửa phiếu kho hoặc nhận hàng.
