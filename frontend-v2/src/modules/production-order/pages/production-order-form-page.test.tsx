@@ -28,6 +28,7 @@ vi.mock('../api/production-order-api', async (importOriginal) => {
 })
 
 import { appRoutes } from '@/shared/constants/app-routes'
+import { OFFLINE_SAVE_TOAST_ID } from '@/core/api'
 import { OFFLINE_MESSAGE } from '../hooks/use-save-mutation'
 import { getMockDb, resetMockDb } from '../mock/mock-db'
 import { ProductionOrderFormPage } from './production-order-form-page'
@@ -187,7 +188,7 @@ describe('M6 trang tạo, sửa Đơn hàng sản xuất (dữ liệu mẫu)', (
       expect(await screen.findByText('Sửa DHSX00052')).toBeInTheDocument()
       onlineManager.setOnline(false)
       fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
-      await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(OFFLINE_MESSAGE))
+      await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(OFFLINE_MESSAGE, { id: OFFLINE_SAVE_TOAST_ID }))
       expect(router.state.location.pathname).toBe(routes.orderEdit(52))
       await waitFor(() => expect(screen.getByRole('button', { name: 'Lưu' })).toBeEnabled())
     } finally {

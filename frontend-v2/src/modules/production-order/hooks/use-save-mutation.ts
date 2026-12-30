@@ -1,9 +1,10 @@
 import { useMutation, type DefaultError, type UseMutationOptions } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
+import { OFFLINE_SAVE_MESSAGE, OFFLINE_SAVE_TOAST_ID } from '@/core/api'
 import { MockApiError } from '../mock/mock-util'
 
-export const OFFLINE_MESSAGE = 'Chưa lưu được vì mất kết nối. Kiểm tra mạng rồi lưu lại.'
+export const OFFLINE_MESSAGE = OFFLINE_SAVE_MESSAGE
 
 /**
  * `useMutation` cho mọi thao tác ghi của Yêu cầu và Đơn hàng sản xuất. Mặc định của TanStack Query là máy đang mất mạng thì
@@ -21,7 +22,7 @@ export function useSaveMutation<TData = unknown, TError = DefaultError, TVariabl
       //  Chỉ lỗi axios không có `response` mới là không tới được máy chủ; lỗi dữ liệu mẫu hay lỗi tự ném thì hook tự báo.
       const axiosError = error as { isAxiosError?: boolean; response?: unknown } | null
       if (!(error instanceof MockApiError) && axiosError?.isAxiosError && !axiosError.response) {
-        toast.error(OFFLINE_MESSAGE)
+        toast.error(OFFLINE_MESSAGE, { id: OFFLINE_SAVE_TOAST_ID })
       }
       return options.onError?.(...args)
     },

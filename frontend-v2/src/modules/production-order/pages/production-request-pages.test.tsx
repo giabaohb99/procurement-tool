@@ -18,6 +18,7 @@ vi.mock('@/core/authorization/use-permission', () => ({
 import { appRoutes } from '@/shared/constants/app-routes'
 import { productionRequestApi } from '../api/production-request-api'
 import * as mockApi from '../api/production-request-mock'
+import { OFFLINE_SAVE_TOAST_ID } from '@/core/api'
 import { OFFLINE_MESSAGE } from '../hooks/use-save-mutation'
 import { getMockDb, resetMockDb } from '../mock/mock-db'
 import { ProductionRequestDetailPage } from './production-request-detail-page'
@@ -297,7 +298,7 @@ describe('M3 tạo và sửa Yêu cầu sản xuất', () => {
       await user.type(screen.getByLabelText('Ghi chú'), 'chưa lưu')
       onlineManager.setOnline(false)
       await user.click(screen.getByRole('button', { name: 'Lưu' }))
-      await waitFor(() => expect(toastError).toHaveBeenCalledWith(OFFLINE_MESSAGE))
+      await waitFor(() => expect(toastError).toHaveBeenCalledWith(OFFLINE_MESSAGE, { id: OFFLINE_SAVE_TOAST_ID }))
       expect(spy).toHaveBeenCalled()
       expect(router.state.location.pathname).toBe(routes.requestEdit(24))
       expect(screen.getByLabelText<HTMLTextAreaElement>('Ghi chú').value).toContain('chưa lưu')

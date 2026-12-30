@@ -6,5 +6,10 @@ export { downloadFile } from './download-file'
 export { fetchBlobUrl } from './fetch-blob-url'
 export { queryClient } from './query-client'
 export { tokenStorage } from './token-storage'
-export { extractErrorMessage } from './response-envelope'
+export {
+  extractErrorMessage,
+  OFFLINE_LOAD_MESSAGE,
+  OFFLINE_SAVE_MESSAGE,
+  OFFLINE_SAVE_TOAST_ID,
+} from './response-envelope'
 export type { ApiEnvelope, SuccessEnvelope, ErrorEnvelope } from './response-envelope'

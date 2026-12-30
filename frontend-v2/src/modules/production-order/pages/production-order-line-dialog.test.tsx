@@ -18,6 +18,7 @@ vi.mock('@/core/authorization/use-permission', () => ({
 import { appRoutes } from '@/shared/constants/app-routes'
 import { DATA_SOURCE } from '../api/data-source'
 import * as orderApi from '../api/production-order-api'
+import { OFFLINE_SAVE_TOAST_ID } from '@/core/api'
 import { OFFLINE_MESSAGE } from '../hooks/use-save-mutation'
 import { getMockDb, resetMockDb } from '../mock/mock-db'
 import { ProductionOrderDetailPage } from './production-order-detail-page'
@@ -111,7 +112,7 @@ describe('M8 popup dòng đơn, nửa trên (dữ liệu mẫu)', () => {
       const ref = within(dialog).getByLabelText<HTMLInputElement>('Đã dự trù nhãn, mã yêu cầu')
       fireEvent.change(ref, { target: { value: 'YC-OFF' } })
       fireEvent.blur(ref)
-      await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(OFFLINE_MESSAGE))
+      await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(OFFLINE_MESSAGE, { id: OFFLINE_SAVE_TOAST_ID }))
       expect(ref.value).toBe('YC-OFF')
       expect(order(31).lines[0].checks).toBeUndefined()
       onlineManager.setOnline(true)
@@ -132,7 +133,7 @@ describe('M8 popup dòng đơn, nửa trên (dữ liệu mẫu)', () => {
       onlineManager.setOnline(false)
       fireEvent.change(note, { target: { value: 'gọi lại NCC' } })
       fireEvent.blur(note)
-      await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(OFFLINE_MESSAGE))
+      await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(OFFLINE_MESSAGE, { id: OFFLINE_SAVE_TOAST_ID }))
       expect(note.value).toBe('gọi lại NCC')
     } finally {
       onlineManager.setOnline(true)
