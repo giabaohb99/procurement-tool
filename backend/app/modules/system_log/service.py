@@ -35,6 +35,7 @@ from app.modules.document.labor_contract_archive_access import (blocked_archive_
                                                                 blocked_contract_ids)
 from app.modules.login_session.history import resolve_user_names
 from app.modules.login_session.model import LoginSession
+from app.modules.production import price_log_scope
 from app.modules.request_log.model import RequestLog
 
 #  Ba giá trị của ô "Kết quả" trên thanh lọc. Để ở đây chứ không rải chuỗi trong
@@ -306,9 +307,15 @@ def build_page(db: Session, query, offset: int, limit: int, viewer=None) -> list
     tables = _change_tables_by_request(db, ids)
     names = resolve_user_names(db, {r.user_id for r in rows})
     gates = viewer_gates_of(db, viewer)      # duoc-CR-816: một lần mỗi lượt; viewer None = đóng
-    return [serialize_row(r, audits.get(bytes(r.request_id)), tables.get(bytes(r.request_id), 0),
-                          names, gates)
-            for r in rows]
+    #  Sản xuất (A1 30/12): câu giá của đơn ngoài phạm vi giá của người xem thì che như người không có quyền.
+    user = viewer[0] if viewer else None
+    hidden = price_log_scope.audit_hidden(db, user, list(audits.values()))
+    out = []
+    for r in rows:
+        audit = audits.get(bytes(r.request_id))
+        row_gates = price_log_scope.gates_for(gates, hidden, audit.entity, audit.entity_id) if audit else gates
+        out.append(serialize_row(r, audit, tables.get(bytes(r.request_id), 0), names, row_gates))
+    return out
 
 
 def serialize_audit(row: AuditLog, names: dict[int, str], gates: frozenset = frozenset()) -> dict:
@@ -419,15 +426,19 @@ def build_detail(db: Session, row: RequestLog, *, with_change_log: bool, viewer=
         request_part["error_detail"] = row.error_detail
 
     changes = []
+    user = viewer[0] if viewer else None
     if with_change_log:
         changes = mask_changes_for_viewer(
             [serialize_change(c) for c in _hide_archive_changes(
                 db, db.query(ChangeLog).filter(ChangeLog.request_id == row.request_id)
                 .order_by(ChangeLog.id.asc()).all(), viewer)], gates)
+        changes = price_log_scope.mask_changes(db, user, changes, gates)   # Sản xuất: theo phạm vi công ty của giá
+    hidden = price_log_scope.audit_hidden(db, user, audit_rows)
 
     return {
         "request": request_part,
-        "audit": [serialize_audit(a, names, gates) for a in audit_rows],
+        "audit": [serialize_audit(a, names, price_log_scope.gates_for(gates, hidden, a.entity, a.entity_id))
+                  for a in audit_rows],
         "changes": changes,
         #  Tab "Thay đổi" phải phân biệt *"lượt này không đổi gì"* với *"bạn
         #  không được xem"*. Không có cờ này thì cả hai đều là mảng rỗng.

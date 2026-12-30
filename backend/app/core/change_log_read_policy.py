@@ -150,6 +150,12 @@ def blocked_message_prefixes(gates: frozenset[Pair]) -> list[str]:
     return [p for p, (gate, _m) in READ_GATED_MESSAGE_PREFIXES.items() if not _passes(gate, gates)]
 
 
+def price_message_patterns() -> list[str]:
+    """Mẫu LIKE của mọi câu mang đơn giá gia công (đầu câu, đoạn giữa câu): Sản xuất loại khỏi ô tìm theo phạm vi công ty."""
+    return ([f"{p}%" for p, (gate, _m) in READ_GATED_MESSAGE_PREFIXES.items() if gate == _PRODUCTION_PRICE_READ]
+            + [f"%{p}%" for p, (gate, _m) in READ_GATED_MESSAGE_PARTS.items() if gate == _PRODUCTION_PRICE_READ])
+
+
 def blocked_message_parts(gates: frozenset[Pair]) -> list[str]:
     """Đoạn giữa câu mà người này KHÔNG được đọc: câu chứa đoạn đó loại khỏi ô tìm theo nội dung (tìm số tiền ra dòng = lộ)."""
     return [p for p, (gate, _m) in READ_GATED_MESSAGE_PARTS.items() if not _passes(gate, gates)]
