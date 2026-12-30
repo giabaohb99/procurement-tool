@@ -177,6 +177,15 @@ export interface BomListParams {
   updated_to?: string
   /** Chỉ bản đang dùng bộ hao hụt này (duoc-CR-924). */
   waste_set_id?: number
+  /** Chỉ bản có dòng dùng mã này (duoc-CR-943). */
+  component_id?: number
+  /** Quy cách thùng đúng bằng số này. */
+  carton_qty?: number
+  /** Thời hạn theo hai cột ngày hiệu lực, không xét trạng thái. */
+  validity?: string
+  /** Bản dùng được ít nhất một ngày trong khoảng này, `yyyy-mm-dd`. */
+  valid_from?: string
+  valid_to?: string
   sort_by?: string
   sort_dir?: 'asc' | 'desc'
   page?: number

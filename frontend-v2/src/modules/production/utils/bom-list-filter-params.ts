@@ -17,10 +17,22 @@ export function buildBomFilterParams(values: BomListFilterValues): BomListParams
     ...(values.revision !== ALL ? { is_revision: toFlag(values.revision) } : {}),
     ...(values.from ? { updated_from: values.from } : {}),
     ...(values.to ? { updated_to: values.to } : {}),
+    ...(values.validity !== ALL ? { validity: values.validity } : {}),
+    ...(values.component !== ALL ? { component_id: Number(values.component) } : {}),
+    ...(values.carton !== ALL ? { carton_qty: Number(values.carton) } : {}),
+    ...(values.wasteSet !== ALL ? { waste_set_id: Number(values.wasteSet) } : {}),
+    ...(values.validFrom ? { valid_from: values.validFrom } : {}),
+    ...(values.validTo ? { valid_to: values.validTo } : {}),
   }
 }
 
-/** Số ô lọc nâng cao đang bật (nằm trong *Lọc thêm*); khoảng ngày tính là một. */
+/** Số ô lọc đang bật ở hàng ngoài. */
+export function countBasicBomFilters(values: BomListFilterValues): number {
+  return (values.statuses.length ? 1 : 0) + [values.processor, values.purpose, values.isDefault, values.validity].filter((v) => v !== ALL).length
+}
+
+/** Số ô lọc nâng cao đang bật (nằm trong *Lọc thêm*); mỗi khoảng ngày tính là một. */
 export function countAdvancedBomFilters(values: BomListFilterValues): number {
-  return [values.role, values.unnamed, values.revision].filter((v) => v !== ALL).length + (values.from || values.to ? 1 : 0)
+  return [values.role, values.unnamed, values.revision, values.component, values.carton, values.wasteSet].filter((v) => v !== ALL).length
+    + (values.from || values.to ? 1 : 0) + (values.validFrom || values.validTo ? 1 : 0)
 }

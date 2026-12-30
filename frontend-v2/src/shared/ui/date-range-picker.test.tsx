@@ -40,6 +40,23 @@ async function openCalendar(props: Partial<Parameters<typeof DateRangePicker>[0]
 beforeEach(() => change.mockClear())
 
 describe('DateRangePicker', () => {
+  it('shows a single month on phones so the calendar fits the screen', async () => {
+    const original = window.matchMedia
+    window.matchMedia = ((query: string) => ({ matches: query.includes('max-width: 767px'), media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() })) as never
+    try {
+      await openCalendar(THANG_8)
+      expect(screen.getAllByRole('grid')).toHaveLength(1)
+      expect(applyButton()).toBeInTheDocument()
+    } finally {
+      window.matchMedia = original
+    }
+  })
+
+  it('shows two months on wide screens', async () => {
+    await openCalendar(THANG_8)
+    expect(screen.getAllByRole('grid')).toHaveLength(2)
+  })
+
   it('chưa chọn thì hiện chữ gợi ý', () => {
     build({ placeholder: 'Ngày tạo…' })
     expect(trigger()).toHaveTextContent('Ngày tạo…')

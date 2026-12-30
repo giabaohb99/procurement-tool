@@ -22,7 +22,7 @@ Mã backend: `legal_name`, `bom`, `product_supplier_code`, `product_history`, `a
 | Phương thức | Đường | Mục đích | Quyền (`entity.action`) | Phạm vi | Ai gọi |
 |---|---|---|---|---|---|
 | GET | `/api/allowed-processors` | Ma trận B12: nơi gia công nào được làm tên pháp lý nào, theo hồ sơ đang dùng (số hồ sơ, quan hệ, tình trạng hạn, ghi chú). | `allowed_processor.read` | PUBLIC |  |
-| GET | `/api/boms` | Danh sách bản định mức kèm số dòng và số dòng chưa có mã (lõi báo cáo B05). | `bom.read` | `apply_scope` |  |
+| GET | `/api/boms` | Danh sách bản định mức kèm số dòng và số dòng chưa có mã (lõi báo cáo B05). Lọc thêm từ duoc-CR-943: `component_id`, `carton_qty`, `validity`, `valid_from` / `valid_to`; `/export` nhận cùng bộ lọc. | `bom.read`; `component_id` không kèm `product_id` cần thêm `bom_where_used.read` | `apply_scope` |  |
 | POST | `/api/boms` | Lập bản định mức NHÁP mới hẳn cho một mã (số bản tự tăng, mã `BDM_<mã>_<NN>` nếu không gõ tay). | `bom.create` |  |  |
 | GET | `/api/boms/export` | Xuất Excel danh sách bản định mức (B05) theo đúng bộ lọc và thứ tự của danh sách. | `bom.export` và `bom.read` | `apply_scope` |  |
 | GET | `/api/boms/where-used` | Tra ngược một tầng: mã này là thành phần của những bản định mức nào (báo cáo B06). | `bom_where_used.read` | `scope_condition` |  |

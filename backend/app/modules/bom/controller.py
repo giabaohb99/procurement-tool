@@ -7,8 +7,6 @@ Khóa quyền `bom` mở bản và phần vật tư bao bì; mỗi loại nội 
 
 ⚠️ `GET /export` và `GET /where-used` khai TRƯỚC `GET /{bom_id}` để không bị bắt làm id.
 """
-from datetime import date
-
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
@@ -22,7 +20,8 @@ from . import header_service, line_service, list_export_service, where_used_serv
 from .content_access import combine_conditions, ensure_product_bom_allowed, get_visible_bom, load_user_view, resolve_access
 from .content_lines import ensure_nothing_hidden, list_locked_fields
 from .formula_view_log import log_detail_views, log_lines_views
-from .list_service import apply_filters, list_boms
+from .list_filters import apply_filters, ensure_component_filter_allowed, read_list_filters
+from .list_service import list_boms
 from .model import Bom
 from .schema import BomCreate, BomUpdate
 from .schema_line import BomLinesSave
@@ -33,19 +32,7 @@ router = APIRouter(prefix="/api/boms", tags=["bom"])
 
 @router.get("")
 def list_bom_headers(
-    product_id: int | None = Query(None, description="Chỉ các bản của mã này"),
-    status: list[int] | None = Query(None, max_length=4, description="Lọc theo trạng thái (1 nháp, 2 chờ duyệt, 3 hiệu lực, 4 hết hiệu lực), nhiều giá trị"),
-    processor_id: int | None = Query(None, description="Nơi làm; 0 là dùng chung"),
-    purpose: int | None = Query(None, ge=1, le=2, description="1 nội bộ, 2 thuế"),
-    company_id: int | None = Query(None, description="Công ty của bản thuế"),
-    is_default: bool | None = Query(None, description="Chỉ bản mặc định / không mặc định"),
-    q: str = Query("", max_length=100, description="Tìm theo mã định mức hoặc mã sản phẩm (đầu chuỗi), dưới 2 ký tự bỏ qua; kèm `product_id` thì tìm giữa mã định mức và theo tên nơi làm"),
-    item_role: int | None = Query(None, ge=0, le=5, description="Loại mã của sản phẩm được làm ra (0 đến 5, như `ITEM_ROLE`)"),
-    has_unnamed_lines: bool | None = Query(None, description="true: chỉ bản còn dòng chưa có mã thành phần; false: chỉ bản không còn"),
-    is_revision: bool | None = Query(None, description="true: chỉ bản thay của bản khác; false: chỉ bản gốc"),
-    updated_from: date | None = Query(None, description="Sửa từ ngày này (gồm ngày đó), YYYY-MM-DD"),
-    updated_to: date | None = Query(None, description="Sửa đến hết ngày này, YYYY-MM-DD; sau updated_from"),
-    waste_set_id: int | None = Query(None, description="Chỉ bản đang dùng bộ hao hụt này"),
+    filters: dict = Depends(read_list_filters),
     sort_by: str | None = Query(None, description="updated_at (mặc định, giảm dần), code, product_code, status, valid_from, version_no"),
     sort_dir: str | None = Query(None, description="asc hoặc desc"),
     pg: dict = Depends(pagination),
@@ -53,33 +40,20 @@ def list_bom_headers(
 ):
     """Danh sách bản định mức kèm số dòng và số dòng chưa có mã (lõi báo cáo B05).
 
-    Quyền `bom.read`. Xếp tại máy chủ (ô trống xuống cuối, khóa phụ id); khóa xếp lạ là 422. Số truy vấn cố định bất kể số dòng.
-    Bốn lọc nâng cao (duoc-CR-824): `item_role` (loại mã của sản phẩm), `has_unnamed_lines`, `is_revision`, khoảng ngày sửa
-    `updated_from` / `updated_to` (khoảng ngược là 422). Không gửi thì không lọc.
+    Quyền `bom.read`; lọc `component_id` mà không kèm `product_id` cần thêm `bom_where_used.read`. Xếp tại máy chủ (ô trống xuống cuối,
+    khóa phụ id); khóa xếp lạ là 422. Số truy vấn cố định bất kể số dòng. Bộ lọc ở `list_filters.py`, khoảng ngày ngược là 422, không
+    gửi thì không lọc.
     """
+    ensure_component_filter_allowed(db, user, filters)
     access = resolve_access(db, user)
     query = access.filter_boms(apply_scope(db.query(Bom), Bom, "bom", user, get_perm_profile(db, user), "read"))
-    query = apply_filters(query, product_id=product_id, statuses=status, processor_id=processor_id, purpose=purpose,
-                          company_id=company_id, is_default=is_default, q=q, item_role=item_role,
-                          has_unnamed_lines=has_unnamed_lines, is_revision=is_revision, updated_from=updated_from,
-                          updated_to=updated_to, waste_set_id=waste_set_id, access=access)
+    query = apply_filters(query, **filters, access=access)
     return success(list_boms(db, query, sort_by, sort_dir, pg["offset"], pg["limit"], access=access))
 
 
 @router.get("/export")
 def export_bom_list(
-    product_id: int | None = Query(None, description="Như danh sách"),
-    status: list[int] | None = Query(None, max_length=4, description="Như danh sách"),
-    processor_id: int | None = Query(None, description="Như danh sách"),
-    purpose: int | None = Query(None, ge=1, le=2, description="Như danh sách"),
-    company_id: int | None = Query(None, description="Như danh sách"),
-    is_default: bool | None = Query(None, description="Như danh sách"),
-    q: str = Query("", max_length=100, description="Như danh sách"),
-    item_role: int | None = Query(None, ge=0, le=5, description="Như danh sách"),
-    has_unnamed_lines: bool | None = Query(None, description="Như danh sách"),
-    is_revision: bool | None = Query(None, description="Như danh sách"),
-    updated_from: date | None = Query(None, description="Như danh sách"),
-    updated_to: date | None = Query(None, description="Như danh sách"),
+    filters: dict = Depends(read_list_filters),
     sort_by: str | None = Query(None, description="Như danh sách"),
     sort_dir: str | None = Query(None, description="Như danh sách"),
     db: Session = Depends(get_db), user=Depends(require("bom", "export")),
@@ -91,17 +65,14 @@ def export_bom_list(
     """
     if not user_has_permission(db, user, "bom", "read"):
         raise HTTPException(403, "Không có quyền: read bom")
+    ensure_component_filter_allowed(db, user, filters)
     access = resolve_access(db, user)
     query = access.filter_boms(apply_scope(db.query(Bom), Bom, "bom", user, get_perm_profile(db, user), "export"))
-    query = apply_filters(query, product_id=product_id, statuses=status, processor_id=processor_id, purpose=purpose,
-                          company_id=company_id, is_default=is_default, q=q, item_role=item_role,
-                          has_unnamed_lines=has_unnamed_lines, is_revision=is_revision, updated_from=updated_from,
-                          updated_to=updated_to, access=access)
-    filters = {"product_id": product_id, "status": ",".join(map(str, status or [])), "processor_id": processor_id,
-               "purpose": purpose, "company_id": company_id, "is_default": is_default, "q": q.strip(), "item_role": item_role,
-               "has_unnamed_lines": has_unnamed_lines, "is_revision": is_revision, "updated_from": updated_from,
-               "updated_to": updated_to, "sort_by": sort_by, "sort_dir": sort_dir}
-    return list_export_service.export_boms(db, user, query, sort_by, sort_dir, filters)
+    query = apply_filters(query, **filters, access=access)
+    logged = {**filters, "status": ",".join(map(str, filters["statuses"] or [])), "q": filters["q"].strip(),
+              "sort_by": sort_by, "sort_dir": sort_dir}
+    logged.pop("statuses")
+    return list_export_service.export_boms(db, user, query, sort_by, sort_dir, logged)
 
 
 @router.get("/where-used")

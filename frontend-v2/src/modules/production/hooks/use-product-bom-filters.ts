@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
 import type { BomListParams } from '../types/bom'
-import { buildBomFilterParams, countAdvancedBomFilters } from '../utils/bom-list-filter-params'
+import { buildBomFilterParams, countAdvancedBomFilters, countBasicBomFilters } from '../utils/bom-list-filter-params'
 import { ALL, BOM_LIST_KEYS as K, type BomListFilterValues } from './use-bom-list-filters'
 
 const NO_FILTER: Record<string, string | null> = {}
@@ -26,11 +26,17 @@ export function useProductBomFilters() {
     revision: raw[K.revision] ?? ALL,
     from: raw[K.from] ?? '',
     to: raw[K.to] ?? '',
+    validity: raw[K.validity] ?? ALL,
+    component: raw[K.component] ?? ALL,
+    carton: raw[K.carton] ?? ALL,
+    wasteSet: raw[K.wasteSet] ?? ALL,
+    validFrom: raw[K.validFrom] ?? '',
+    validTo: raw[K.validTo] ?? '',
   }
   const params: BomListParams = { ...buildBomFilterParams(values), ...(q ? { q } : {}) }
   const advancedCount = countAdvancedBomFilters(values)
   /** Số ô lọc đang bật, không tính ô tìm. */
-  const count = (values.statuses.length ? 1 : 0) + [values.processor, values.purpose, values.isDefault].filter((v) => v !== ALL).length + advancedCount
+  const count = countBasicBomFilters(values) + advancedCount
 
   return {
     keyword, setKeyword, values, params, count, advancedCount,

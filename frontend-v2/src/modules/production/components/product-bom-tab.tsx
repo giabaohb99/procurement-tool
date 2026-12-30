@@ -13,15 +13,18 @@ import { buildProductBomColumns } from '../config/product-bom-columns'
 import { useBomComparePicks } from '../hooks/use-bom-compare-picks'
 import { useBomLabelCheck } from '../hooks/use-bom-label-check'
 import { useBomList } from '../hooks/use-bom-list'
+import { CLEAR_ADVANCED_PATCH } from '../hooks/use-bom-list-filters'
 import { useProductBoms } from '../hooks/use-boms'
 import { useProductBomFilters } from '../hooks/use-product-bom-filters'
 import type { BomSummary } from '../types/bom'
 import { buildLabelFixRows, describeBomLabelProblem, LABEL_WARNING_ROW } from '../utils/bom-label-notes'
+import { BomActiveFilterChips } from './bom-active-filter-chips'
+import { BomAdvancedFilters } from './bom-advanced-filters'
 import { BomCompareBar } from './bom-compare-bar'
 import { BomCreateDialog } from './bom-create-dialog'
 import { BomExportButton } from './bom-export-button'
 import { BomListCard } from './bom-list-card'
-import { BomAdvancedFilters, BomBasicFilters } from './bom-list-filter-fields'
+import { BomBasicFilters } from './bom-list-filter-fields'
 import { BomMoreFiltersButton } from './bom-list-more-filters'
 import { BomRowMenu } from './bom-row-menu'
 import { ProductTabHeader } from './product-tab-header'
@@ -80,7 +83,7 @@ export function ProductBomTab({ productId, productLabel, unitName }: { productId
 
   const viewedId = Number(searchParams.get('bom')) || null
   const total = data?.total ?? 0
-  const advanced = <div className="space-y-3"><BomAdvancedFilters hideRole values={filters.values} setFilter={filters.setFilter} /></div>
+  const advanced = <BomAdvancedFilters hideRole values={filters.values} setFilter={filters.setFilter} />
   const search = (className: string) => (
     <SearchField value={filters.keyword} onChange={filters.setKeyword} placeholder="Tìm mã định mức, nơi làm" placeholderShort="Tìm bản…" aria-label="Tìm bản định mức" className={className} />
   )
@@ -116,7 +119,8 @@ export function ProductBomTab({ productId, productLabel, unitName }: { productId
             <div className="flex min-w-0 max-w-md flex-1 basis-64">{search('w-full')}</div>
             <div className="order-last flex basis-full flex-wrap items-center gap-2">
               <BomBasicFilters values={filters.values} setFilter={filters.setFilter} />
-              <BomMoreFiltersButton count={filters.advancedCount}>{advanced}</BomMoreFiltersButton>
+              <BomMoreFiltersButton count={filters.advancedCount} total={data?.total} onClear={() => filters.setFilter(CLEAR_ADVANCED_PATCH)}>{advanced}</BomMoreFiltersButton>
+              <BomActiveFilterChips values={filters.values} setFilter={filters.setFilter} />
             </div>
           </>
         }
@@ -152,6 +156,7 @@ export function ProductBomTab({ productId, productLabel, unitName }: { productId
                 {advanced}
               </QuickFilterSheet>
             </div>
+            <BomActiveFilterChips mobile values={filters.values} setFilter={filters.setFilter} />
           </ProductTabHeader>
         }
         mobileCard={(r) => <BomListCard bom={r} hideProduct action={renderMenu(r)} labelProblem={labelProblem(r)} />}

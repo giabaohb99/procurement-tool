@@ -78,7 +78,8 @@ def timed(fn, repeat=15):
 
 
 def test_filters_match_hand_count_and_p95(db):
-    from app.modules.bom.list_service import apply_filters, list_boms
+    from app.modules.bom.list_filters import apply_filters
+    from app.modules.bom.list_service import list_boms
     from app.modules.bom.model import Bom
     from app.modules.bom.where_used_service import where_used
 

@@ -2,6 +2,7 @@ import { CalendarRange, X } from 'lucide-react'
 import { useState } from 'react'
 import type { DateRange } from 'react-day-picker'
 
+import { useIsMobile } from '@/shared/hooks/use-mobile'
 import { Button } from '@/shared/ui/button'
 import { Calendar } from '@/shared/ui/calendar'
 import { DATE_RANGE_PRESETS } from '@/shared/ui/date-range-presets'
@@ -77,6 +78,7 @@ export function DateRangePicker({
   showPresets = true,
   className,
 }: DateRangePickerProps) {
+  const isMobile = useIsMobile()
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<DateRange | undefined>(undefined)
   /** Cú bấm tới là chọn ngày KẾT THÚC (đã có ngày bắt đầu)? */
@@ -168,7 +170,8 @@ export function DateRangePicker({
         </Button>
       </PopoverTrigger>
 
-      <PopoverContent className="w-auto p-0" align="start">
+      {/*  Điện thoại: một tháng và không rộng quá màn; hai tháng rộng 680px làm mất nút *Áp dụng* (duoc-CR-943). */}
+      <PopoverContent className="max-h-(--radix-popover-content-available-height) w-auto max-w-[calc(100vw-1rem)] overflow-y-auto p-0" align="start" collisionPadding={8}>
         {showPresets && (
           <div className="flex flex-wrap gap-1.5 border-b p-3">
             {DATE_RANGE_PRESETS.map((preset) => (
@@ -187,7 +190,8 @@ export function DateRangePicker({
 
         <Calendar
           mode="range"
-          numberOfMonths={2}
+          numberOfMonths={isMobile ? 1 : 2}
+          className={isMobile ? 'relative mx-auto w-fit' : undefined}
           //  Mở đúng tháng của đầu khoảng đang chọn, không thì tháng nào cũng
           //  phải bấm mũi tên lùi về mới thấy khoảng cũ.
           defaultMonth={draft?.from}

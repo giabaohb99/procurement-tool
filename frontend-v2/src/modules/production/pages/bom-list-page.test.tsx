@@ -78,8 +78,15 @@ describe('BomListPage (B05)', () => {
     })
   })
 
+  it('maps validity, component, carton, waste set and the validity range from the URL (CR-943)', async () => {
+    renderPage('/production/boms?validity=expired&component=55&carton=20&waste_set=3&valid_from=2026-01-01&valid_to=2026-02-01')
+    await screen.findByText('BDM_TP1_01')
+    expect(lastParams()).toMatchObject({ validity: 'expired', component_id: 55, carton_qty: 20, waste_set_id: 3, valid_from: '2026-01-01', valid_to: '2026-02-01' })
+    expect(screen.getByRole('button', { name: /Lọc thêm/ })).toHaveTextContent('4')
+  })
+
   it('ignores hand-typed junk in the URL instead of sending it (no 422)', async () => {
-    renderPage('/production/boms?status=9,x&role=77&unnamed=maybe&from=hôm-nay&processor=abc')
+    renderPage('/production/boms?status=9,x&role=77&unnamed=maybe&from=hôm-nay&processor=abc&validity=x&component=-1&carton=2.5&waste_set=a&valid_to=mai')
     await screen.findByText('BDM_TP1_01')
     expect(lastParams()).toEqual({ page: 1, page_size: expect.any(Number) })
   })

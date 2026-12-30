@@ -15,13 +15,15 @@ interface BomComponentPickerProps {
   ariaLabel: string
   /** Loại mã bày sẵn khi mở ô mà chưa gõ (vd dòng Nắp thì vật tư bao bì); bỏ trống là mọi loại. Đã gõ thì luôn tìm mọi loại. */
   browseRoles?: string
+  placeholder?: string
+  className?: string
 }
 
 /**
  * Ô chọn mã (duoc-CR-824, 935): mở ra có SẴN danh sách, cuộn xuống tải thêm, gõ thì tìm tại máy chủ theo mã hoặc tên. Chỉ mã đang dùng.
  * Giá trị đang chọn luôn có trong danh sách để ô không hiện trống.
  */
-export function BomComponentPicker({ value, currentLabel, onPick, disabled, ariaLabel, browseRoles }: BomComponentPickerProps) {
+export function BomComponentPicker({ value, currentLabel, onPick, disabled, ariaLabel, browseRoles, placeholder = 'Chọn mã…', className }: BomComponentPickerProps) {
   const { can } = usePermission()
   const canRead = can('product', 'read')
   const [open, setOpen] = useState(false)
@@ -60,7 +62,8 @@ export function BomComponentPicker({ value, currentLabel, onPick, disabled, aria
       wrap
       size="sm"
       ariaLabel={ariaLabel}
-      placeholder="Chọn mã…"
+      className={className}
+      placeholder={placeholder}
       searchPlaceholder="Tìm mã hoặc tên…"
       emptyMessage={!canRead ? 'Không đủ quyền chọn mã' : isError ? 'Không tải được, thử lại' : isFetching ? 'Đang tải…' : keyword.trim() ? 'Không có mã nào khớp' : 'Chưa có mã loại này, gõ để tìm mọi loại'}
     />

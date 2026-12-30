@@ -10,13 +10,15 @@ import { Button } from '@/shared/ui/button'
 import { QuickFilterSheet } from '@/shared/ui/quick-filter-sheet'
 import { SearchField } from '@/shared/ui/search-field'
 import { buildBomListColumns } from '../config/bom-list-columns'
-import { BOM_LIST_KEYS, DEFAULT_SORT, useBomListFilters } from '../hooks/use-bom-list-filters'
+import { BOM_LIST_KEYS, CLEAR_ADVANCED_PATCH, DEFAULT_SORT, useBomListFilters } from '../hooks/use-bom-list-filters'
 import { useBomList } from '../hooks/use-bom-list'
 import { useBomComparePicks } from '../hooks/use-bom-compare-picks'
 import { BomCreateDialog } from './bom-create-dialog'
 import { BomExportButton } from './bom-export-button'
+import { BomActiveFilterChips } from './bom-active-filter-chips'
+import { BomAdvancedFilters } from './bom-advanced-filters'
 import { BomCompareBar } from './bom-compare-bar'
-import { BomAdvancedFilters, BomBasicFilters } from './bom-list-filter-fields'
+import { BomBasicFilters } from './bom-list-filter-fields'
 import { BomListCard } from './bom-list-card'
 import { BomMoreFiltersButton } from './bom-list-more-filters'
 
@@ -24,7 +26,7 @@ const noop = () => undefined
 
 /**
  * Bảng danh sách định mức (B05, duoc-CR-824): mọi bộ lọc nằm trên URL (đổi lọc là về trang 1), lọc / xếp / phân trang tại máy chủ.
- * Khổ rộng (CR-837): thanh hai tầng, tầng 1 ô tìm, tầng 2 các ô lọc thường dùng cùng cao 36px và nút *Lọc thêm* (bốn lọc nâng cao). Khổ điện thoại: thẻ, thanh công cụ gọn
+ * Khổ rộng (CR-837): thanh hai tầng, tầng 1 ô tìm, tầng 2 các ô lọc thường dùng cùng cao 36px và nút *Lọc thêm* (các lọc nâng cao). Khổ điện thoại: thẻ, thanh công cụ gọn
  * của CR-833 (ô tìm, nút *Bộ lọc* mở tờ trượt chứa mọi bộ lọc, nút xếp, tải lại). Bấm dòng hay thẻ mở trang bản; tick hai bản (chỉ khổ rộng; thẻ điện thoại là một nút nên không nhét ô tick vào được) rồi bấm *So hai bản* (B08). Trên điện thoại so bằng nút *So với bản trước* ở trang bản.
  * Cột *Ngày cập nhật* mặc định xếp giảm dần như máy chủ, nên chưa chọn khóa xếp thì không gửi `sort_by`.
  */
@@ -49,7 +51,7 @@ export function BomListTable() {
   const filtering = f.activeCount > 0
   const total = data?.total ?? 0
 
-  const advanced = <div className="space-y-3"><BomAdvancedFilters values={f.values} setFilter={f.setFilter} /></div>
+  const advanced = <BomAdvancedFilters values={f.values} setFilter={f.setFilter} />
   const search = (
     <SearchField value={f.search.value} onChange={onSearchChange}
       placeholder="Tìm mã định mức, mã sản phẩm…" placeholderShort="Tìm mã…" className="w-full" />
@@ -82,7 +84,8 @@ export function BomListTable() {
           <div className="flex min-w-0 max-w-xl flex-1 basis-64">{search}</div>
           <div className="order-last flex basis-full flex-wrap items-center gap-2">
             <BomBasicFilters values={f.values} setFilter={f.setFilter} />
-            <BomMoreFiltersButton count={f.advancedCount}>{advanced}</BomMoreFiltersButton>
+            <BomMoreFiltersButton count={f.advancedCount} total={data?.total} onClear={() => f.setFilter(CLEAR_ADVANCED_PATCH)}>{advanced}</BomMoreFiltersButton>
+            <BomActiveFilterChips values={f.values} setFilter={f.setFilter} />
           </div>
         </>
       }
@@ -99,36 +102,39 @@ export function BomListTable() {
       }
       mobileSort
       mobileToolbar={
-        <CrudMobileToolbar
-          search={<SearchField value={f.search.value} onChange={onSearchChange} placeholder="Tìm mã định mức, mã sản phẩm…" placeholderShort="Tìm mã…" className="h-9" />}
-          extraButton={
-            <>
-              <BomExportButton params={f.params} compact />
-              {canCreate && (
-                <Button type="button" size="icon" className="size-8" aria-label="Lập bản mới" onClick={() => setCreateOpen(true)}>
-                  <Plus className="size-4" aria-hidden />
-                </Button>
-              )}
-            </>
-          }
-          filterButton={
-            <QuickFilterSheet activeCount={f.activeCount - (f.search.debouncedValue.trim().length >= 2 ? 1 : 0)} onClearAll={f.clearAll} iconOnly triggerClassName="size-8 [&_svg]:size-3.5">
-              <BomBasicFilters stacked values={f.values} setFilter={f.setFilter} />
-              {advanced}
-            </QuickFilterSheet>
-          }
-          columns={columns}
-          sortBy={sortBy}
-          sortDir={sortDir}
-          onSortChange={f.sort.handleSortChange}
-          quickFilters={[]}
-          getQuickValue={() => ''}
-          onClearQuick={noop}
-          onClearAll={f.clearAll}
-          total={data?.total}
-          unitLabel="bản định mức"
-          loading={isLoading}
-        />
+        <div className="space-y-2.5">
+          <CrudMobileToolbar
+            search={<SearchField value={f.search.value} onChange={onSearchChange} placeholder="Tìm mã định mức, mã sản phẩm…" placeholderShort="Tìm mã…" className="h-9" />}
+            extraButton={
+              <>
+                <BomExportButton params={f.params} compact />
+                {canCreate && (
+                  <Button type="button" size="icon" className="size-8" aria-label="Lập bản mới" onClick={() => setCreateOpen(true)}>
+                    <Plus className="size-4" aria-hidden />
+                  </Button>
+                )}
+              </>
+            }
+            filterButton={
+              <QuickFilterSheet activeCount={f.activeCount - (f.search.debouncedValue.trim().length >= 2 ? 1 : 0)} onClearAll={f.clearAll} iconOnly triggerClassName="size-8 [&_svg]:size-3.5">
+                <BomBasicFilters stacked values={f.values} setFilter={f.setFilter} />
+                {advanced}
+              </QuickFilterSheet>
+            }
+            columns={columns}
+            sortBy={sortBy}
+            sortDir={sortDir}
+            onSortChange={f.sort.handleSortChange}
+            quickFilters={[]}
+            getQuickValue={() => ''}
+            onClearQuick={noop}
+            onClearAll={f.clearAll}
+            total={data?.total}
+            unitLabel="bản định mức"
+            loading={isLoading}
+          />
+          <BomActiveFilterChips mobile values={f.values} setFilter={f.setFilter} />
+        </div>
       }
       mobileCard={(r) => <BomListCard bom={r} />}
       pagination={{

@@ -1,12 +1,9 @@
-import { usePermission } from '@/core/authorization/use-permission'
-import { BOM_PURPOSE, BOM_STATUS, BOM_STATUS_CODE, ITEM_ROLE } from '@/shared/constants/statuses'
+import { BOM_PURPOSE, BOM_STATUS, BOM_STATUS_CODE } from '@/shared/constants/statuses'
 import { Button } from '@/shared/ui/button'
-import { DateRangePicker } from '@/shared/ui/date-range-picker'
 import { QuickFilterField } from '@/shared/ui/quick-filter-sheet'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { cn } from '@/shared/utils/cn'
-import { ALL, BOM_LIST_KEYS as K, type BomListFilterValues } from '../hooks/use-bom-list-filters'
-import { canReadProductBom } from '../utils/bom-content-access'
+import { ALL, BOM_LIST_KEYS as K, BOM_VALIDITY_CHOICES, type BomListFilterValues } from '../hooks/use-bom-list-filters'
 import { BomPlaceSelect } from './bom-place-select'
 
 type SetFilter = (patch: Record<string, string | null>) => void
@@ -33,7 +30,8 @@ export function FilterPick({ label, value, onChange, options, stacked, width = '
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger aria-label={label} className={cn(stacked ? 'w-full' : cn(FIELD, `w-full ${width}`, on && ON_FIELD))}><SelectValue /></SelectTrigger>
       <SelectContent>
-        <SelectItem value={ALL}>{`${label}: tất cả`}</SelectItem>
+        {/*  Xếp dọc thì nhãn đã ở ngay trên ô, không lặp lại. */}
+        <SelectItem value={ALL}>{stacked ? 'Tất cả' : `${label}: tất cả`}</SelectItem>
         {options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
       </SelectContent>
     </Select>
@@ -46,7 +44,7 @@ const STATUS_CHOICES = BOM_STATUS.filter((o) => Number(o.value) !== BOM_STATUS_C
 const YES_NO = (yes: string, no: string) => [{ value: 'true', label: yes }, { value: 'false', label: no }]
 
 /**
- * Nhóm lọc thường dùng: trạng thái (chọn nhiều, bấm để bật tắt), nơi làm, mục đích, bản mặc định.
+ * Nhóm lọc thường dùng: trạng thái (chọn nhiều, bấm để bật tắt), nơi làm, mục đích, bản mặc định, thời hạn.
  * Ô *Làm tại* gõ để tìm nơi gia công tại máy chủ (`BomPlaceSelect`), không bị giới hạn 50 nơi đầu.
  */
 export function BomBasicFilters({ values, setFilter, stacked }: FieldsProps) {
@@ -79,34 +77,23 @@ export function BomBasicFilters({ values, setFilter, stacked }: FieldsProps) {
       })}
     </div>
   )
-  return (
+  const picks = (
     <>
-      {stacked ? <QuickFilterField label="Trạng thái">{chips}</QuickFilterField> : chips}
       {stacked ? (
-        <QuickFilterField label="Làm tại"><BomPlaceSelect stacked value={values.processor} allValue={ALL} allLabel="Làm tại: tất cả" onChange={(v) => setFilter({ [K.processor]: orNull(v) })} /></QuickFilterField>
+        <QuickFilterField label="Làm tại"><BomPlaceSelect stacked value={values.processor} allValue={ALL} allLabel="Tất cả" onChange={(v) => setFilter({ [K.processor]: orNull(v) })} /></QuickFilterField>
       ) : (
         <BomPlaceSelect value={values.processor} allValue={ALL} allLabel="Làm tại: tất cả" className={cn(FIELD, 'px-3 md:w-52', values.processor !== ALL && ON_FIELD)} onChange={(v) => setFilter({ [K.processor]: orNull(v) })} />
       )}
       <FilterPick stacked={stacked} label="Mục đích" value={values.purpose} onChange={(v) => setFilter({ [K.purpose]: orNull(v) })} options={[...BOM_PURPOSE]} width="md:w-44" />
       <FilterPick stacked={stacked} label="Bản mặc định" value={values.isDefault} onChange={(v) => setFilter({ [K.isDefault]: orNull(v) })} options={YES_NO('Chỉ bản mặc định', 'Không phải bản mặc định')} width="md:w-48" />
+      <FilterPick stacked={stacked} label="Thời hạn" value={values.validity} onChange={(v) => setFilter({ [K.validity]: orNull(v) })} options={[...BOM_VALIDITY_CHOICES]} width="md:w-48" />
     </>
   )
-}
-
-/** Bốn bộ lọc nâng cao (BE-5): loại mã của sản phẩm, còn dòng chưa có mã, bản thay hay bản gốc, khoảng ngày cập nhật. `hideRole`: bảng của một mã thì ô loại mã vô nghĩa. */
-export function BomAdvancedFilters({ values, setFilter, hideRole }: Omit<FieldsProps, 'stacked'> & { hideRole?: boolean }) {
-  const { can } = usePermission()
-  //  Loại mã không được xem định mức thì máy chủ không trả, nên ô lọc cũng không mời chọn (duoc-CR-933).
-  const roles = ITEM_ROLE.filter((o) => canReadProductBom(Number(o.value), can))
-  const range = (
-    <DateRangePicker from={values.from} to={values.to} placeholder="Chọn khoảng ngày" className="w-full" onChange={(from, to) => setFilter({ [K.from]: from || null, [K.to]: to || null })} />
-  )
-  return (
+  //  Điện thoại: bốn ô chọn ngắn xếp hai cột cho tờ lọc đỡ dài.
+  return stacked ? (
     <>
-      {!hideRole && <FilterPick stacked label="Loại mã của sản phẩm" value={values.role} onChange={(v) => setFilter({ [K.role]: orNull(v) })} options={roles} />}
-      <FilterPick stacked label="Dòng chưa có mã" value={values.unnamed} onChange={(v) => setFilter({ [K.unnamed]: orNull(v) })} options={YES_NO('Còn dòng chưa có mã', 'Đã có mã đủ')} />
-      <FilterPick stacked label="Loại bản" value={values.revision} onChange={(v) => setFilter({ [K.revision]: orNull(v) })} options={YES_NO('Bản thay của bản khác', 'Bản gốc')} />
-      <QuickFilterField label="Cập nhật trong khoảng ngày">{range}</QuickFilterField>
+      <QuickFilterField label="Trạng thái">{chips}</QuickFilterField>
+      <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0">{picks}</div>
     </>
-  )
+  ) : <>{chips}{picks}</>
 }

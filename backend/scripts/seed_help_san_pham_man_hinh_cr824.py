@@ -270,11 +270,11 @@ TREE = {
 <ul>
 <li>Ô tìm <strong>Tìm mã định mức, mã sản phẩm…</strong>: gõ một phần mã.</li>
 <li>Dải <strong>Trạng thái</strong>: ba nút <strong>Nháp</strong>, <strong>Hiệu lực</strong>, <strong>Hết hiệu lực</strong>, chọn được nhiều.</li>
-<li>Ba ô chọn: <strong>Làm tại</strong> (có <em>Làm trong nhà</em>; gõ để tìm nơi gia công), <strong>Mục đích</strong>, <strong>Bản mặc định</strong>.</li>
-<li>Nút <strong>Lọc thêm</strong> (kèm số bộ lọc đang bật) mở bốn bộ lọc nâng cao: <strong>Loại mã của sản phẩm</strong>, <strong>Dòng chưa có mã</strong> (còn dòng chưa có mã / đã có mã đủ), <strong>Loại bản</strong> (bản thay của bản khác / bản gốc), <strong>Cập nhật trong khoảng ngày</strong>.</li>
+<li>Bốn ô chọn: <strong>Làm tại</strong> (có <em>Làm trong nhà</em>; gõ để tìm nơi gia công), <strong>Mục đích</strong>, <strong>Bản mặc định</strong>, <strong>Thời hạn</strong> (đang trong hạn, còn tối đa 30 ngày, quá hạn, chưa tới ngày, không thời hạn). Ô Thời hạn chỉ xét ngày hiệu lực, không xét trạng thái; muốn chỉ bản đang hiệu lực thì bấm thêm nút <strong>Hiệu lực</strong>.</li>
+<li>Nút <strong>Lọc thêm</strong> (kèm số bộ lọc đang bật) mở các bộ lọc nâng cao: <strong>Loại mã của sản phẩm</strong>, <strong>Có vật tư</strong> (bản có dùng mã vật tư đó; ở màn này cần quyền xem <em>Dùng trong sản phẩm</em>), <strong>Quy cách thùng</strong> (gõ đúng số mỗi thùng), <strong>Bộ hao hụt</strong>, <strong>Mã của các dòng</strong> (còn thiếu / đã đủ), <strong>Loại bản</strong> (bản thay cho bản khác / bản gốc), <strong>Hiệu lực trong khoảng</strong> (bản dùng được ít nhất một ngày trong khoảng), <strong>Cập nhật trong khoảng</strong>. Chân hộp ghi số bản khớp; mỗi bộ lọc đang bật hiện thành một thẻ cạnh nút, bấm thẻ là bỏ lọc đó. Trên điện thoại mọi ô lọc nằm trong nút phễu, thẻ của các bộ lọc đang bật xếp thành một dải vuốt ngang dưới hàng nút.</li>
 <li>Bộ lọc nào đang bật thì đổi màu. Nút <strong>Xóa lọc</strong> bỏ hết. Bộ lọc nằm trên thanh địa chỉ nên gửi đường dẫn cho đồng nghiệp là họ thấy đúng bộ lọc.</li>
 </ul>
-<p>Ví dụ: muốn biết bản nào còn dòng chưa gắn mã, chọn <strong>Lọc thêm ▸ Dòng chưa có mã ▸ Còn dòng chưa có mã</strong> rồi xếp theo cột <strong>Dòng chưa có mã</strong>.</p>
+<p>Ví dụ: muốn biết bản nào còn dòng chưa gắn mã, chọn <strong>Lọc thêm ▸ Mã của các dòng ▸ Còn thiếu</strong> rồi xếp theo cột <strong>Dòng chưa có mã</strong>.</p>
 
 <h2>Xuất Excel</h2>
 <p>Nút <strong>Xuất Excel</strong> ở thanh công cụ tải tệp đúng <strong>bộ lọc và thứ tự đang xem</strong>, tối đa 30.000 dòng (nhiều hơn thì hệ thống báo, hãy lọc hẹp lại). Nút chỉ hiện với người có quyền xem và xuất định mức; bấm đúp chỉ tải một lần; mỗi lần xuất ghi vào nhật ký xuất.</p>

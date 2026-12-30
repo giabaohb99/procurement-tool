@@ -2055,6 +2055,17 @@ Lịch sử mua hàng ở trang sản phẩm và trang nhà cung cấp nay lọc
 
 Mã nguồn: `purchase_history/controller.py`, `purchase_history/list_filter_service.py`, `purchase-history-qty-range.tsx`, `purchase-history-columns.tsx`, `use-purchase-history-filters.ts`
 
+## duoc-CR-943-loc-them-dinh-muc | Thêm bộ lọc cho bảng định mức
+
+- status: xong
+- date: 2026-12-30
+- pic: NSU231
+- tag: Được
+
+Bảng định mức trong trang sản phẩm và màn Định mức nay lọc được theo thời hạn, vật tư có trong định mức, quy cách thùng, bộ hao hụt và khoảng ngày hiệu lực. Hộp Lọc thêm bày lại thành hai cột, bộ lọc nào đang bật thì hiện thành thẻ ở ngoài để bấm bỏ. Trên điện thoại tờ lọc gọn hơn, cũng có dải thẻ; lịch chọn khoảng ngày dùng chung toàn hệ nay vừa màn, trước đây bị tràn làm mất nút Áp dụng. Tệp Excel xuất ra theo đúng bộ lọc đang chọn. Người chưa được xem nguyên liệu hay bán thành phẩm thì lọc theo mã đó không ra kết quả, nên không dò được công thức.
+
+Mã nguồn: `bom/list_filters.py`, `bom-advanced-filters.tsx`, `bom-active-filter-chips.tsx`, `use-product-bom-filters.ts`
+
 ## duoc-CR-942-hao-hut-ban-hieu-luc | Khai hao hụt thành phẩm ngay trên định mức đang hiệu lực
 
 - status: xong

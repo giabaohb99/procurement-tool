@@ -31,6 +31,7 @@ vi.mock('@/shared/ui/confirm-dialog', () => ({ confirm: (o: unknown) => state.co
 vi.mock('../hooks/use-boms', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useProductBoms: () => ({ data: undefined }) }))
 vi.mock('../hooks/use-bom-label-check', () => ({ useBomLabelCheck: () => ({ data: state.labels }) }))
 vi.mock('../hooks/use-legal-ref-options', () => ({ useLegalProcessorOptions: () => ({ options: [] }) }))
+vi.mock('../hooks/use-waste-sets', () => ({ useWasteSets: () => ({ data: [], isLoading: false, isError: false }) }))
 vi.mock('./bom-create-dialog', () => ({ BomCreateDialog: ({ open }: { open: boolean }) => (open ? <div role="dialog">hộp lập bản</div> : null) }))
 
 const bom = (patch: Partial<BomSummary> = {}): BomSummary =>
@@ -205,6 +206,26 @@ describe('ProductBomTab', () => {
     await userEvent.click(screen.getByRole('button', { name: /Xóa lọc/ }))
     await waitFor(() => expect(last()).not.toHaveProperty('q'))
     expect(last()).not.toHaveProperty('status')
+  })
+
+  it('filters by carton size from the more-filters box (CR-943)', async () => {
+    renderTab()
+    const last = () => state.calls[state.calls.length - 1].params
+    await userEvent.click(screen.getByRole('button', { name: /Lọc thêm/ }))
+    expect(screen.getByRole('combobox', { name: 'Có vật tư' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Bộ hao hụt' })).toBeInTheDocument()
+    await userEvent.type(screen.getByRole('textbox', { name: 'Quy cách thùng' }), '20')
+    await waitFor(() => expect(last()).toMatchObject({ product_id: 7, carton_qty: 20, page: 1 }))
+    await userEvent.click(within(screen.getByRole('group', { name: 'Loại bản' })).getByRole('button', { name: 'Bản gốc' }))
+    expect(last()).toMatchObject({ carton_qty: 20, is_revision: false })
+    expect(screen.getByText('2 bản khớp')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Xong' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Bỏ lọc Quy cách thùng: 20' }))
+    expect(last()).not.toHaveProperty('carton_qty')
+    expect(last()).toMatchObject({ is_revision: false })
+    await userEvent.click(screen.getByRole('button', { name: /Lọc thêm/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Bỏ các lọc này' }))
+    expect(last()).not.toHaveProperty('is_revision')
   })
 
   it('tells an empty search result from a product without versions', () => {
