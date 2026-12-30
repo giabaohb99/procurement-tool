@@ -29,6 +29,7 @@ vi.mock('@/core/authorization/use-permission', () => ({
 import { appRoutes } from '@/shared/constants/app-routes'
 import { getMockDb, resetMockDb } from '../mock/mock-db'
 import { ProductionRequestDetailPage } from './production-request-detail-page'
+import { ProductionRequestFormPage } from './production-request-form-page'
 import { ProductionRequestListPage } from './production-request-list-page'
 
 const routes = appRoutes.production
@@ -37,6 +38,7 @@ function openPage(url: string) {
   const router = createMemoryRouter(
     [
       { path: routes.requests, element: <ProductionRequestListPage /> },
+      { path: `${routes.requests}/:id/edit`, element: <ProductionRequestFormPage /> },
       { path: `${routes.requests}/:id`, element: <ProductionRequestDetailPage /> },
       { path: '*', element: <p>trang khác</p> },
     ],
@@ -74,13 +76,12 @@ describe('Nhân bản Yêu cầu sản xuất (plan điều 58)', () => {
     expect(created.base_status).toBe(10)
     expect(created.lines).toHaveLength(stored(24).lines.length)
     expect(created.lines.every((line) => !line.need_date)).toBe(true)
-    //  Bản nháp mới mở ra là sửa thẳng (plan điều 60): bảng nhập nhắc ngay dòng trống ngày.
-    expect(await screen.findAllByText('Chưa nhập ngày')).toHaveLength(created.lines.length)
+    expect(await screen.findAllByText('Chưa nhập')).toHaveLength(created.lines.length)
   })
 
-  it('yêu cầu nháp nhân bản: dòng trống ngày được nhắc ngay, không đợi bấm Gửi duyệt', async () => {
+  it('trang sửa yêu cầu nhân bản: dòng trống ngày được nhắc ngay, không đợi bấm Gửi duyệt', async () => {
     stored(24).lines[1].need_date = ''
-    openPage(routes.requestDetail(24))
+    openPage(routes.requestEdit(24))
     expect(await screen.findByText('Chưa nhập ngày')).toBeInTheDocument()
   })
 
@@ -105,16 +106,15 @@ describe('Nhân bản Yêu cầu sản xuất (plan điều 58)', () => {
     expect(toasts.success).toHaveBeenCalledWith(`Đã nhân bản thành yêu cầu nháp ${created.code}`)
   })
 
-  it('sửa thẳng: Nhân bản dòng chép dòng ngay dưới dòng gốc, lưu thành dòng mới', async () => {
-    const { router, user } = openPage(routes.requestDetail(24))
+  it('trang sửa: Nhân bản dòng chép dòng ngay dưới dòng gốc, lưu thành dòng mới', async () => {
+    const { router, user } = openPage(routes.requestEdit(24))
     const before = stored(24).lines.length
     await user.click(await screen.findByRole('button', { name: 'Nhân bản dòng 1' }))
     const rows = screen.getAllByRole('button', { name: /^Nhân bản dòng/ })
     expect(rows).toHaveLength(before + 1)
     const firstCode = stored(24).lines[0].product_id
     await user.click(screen.getByRole('button', { name: 'Lưu' }))
-    await waitFor(() => expect(stored(24).lines).toHaveLength(before + 1))
-    expect(router.state.location.pathname).toBe(routes.requestDetail(24))
+    await waitFor(() => expect(router.state.location.pathname).toBe(routes.requestDetail(24)))
     const lines = stored(24).lines
     expect(lines).toHaveLength(before + 1)
     expect(lines[1].product_id).toBe(firstCode)

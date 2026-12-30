@@ -155,7 +155,6 @@ export function ProductionReceiptGrid({
         field,
         <DateCellInput
           size="sm"
-          denseGrid
           aria-label={`${DATE_LABEL[field]} lần ${position}`}
           value={row[field]}
           onChange={(value) => onPatch(row, { [field]: value })}

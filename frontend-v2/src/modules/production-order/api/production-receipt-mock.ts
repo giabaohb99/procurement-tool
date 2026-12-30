@@ -247,13 +247,8 @@ export async function mockSaveReceipts(orderId: number, lineId: number, input: R
 export async function mockSaveLineQty(
   orderId: number,
   lineId: number,
-  input: { qty_ordered?: string; qty_sample?: string; note?: string },
+  input: { qty_ordered?: string; qty_sample?: string },
 ): Promise<void> {
-  if (input.note !== undefined) {
-    const line = findOrder(orderId).lines.find((item) => item.id === lineId)
-    if (line) line.note = input.note
-    return
-  }
   await mockSaveReceipts(orderId, lineId, {
     qty_ordered: input.qty_ordered ?? null,
     qty_sample: input.qty_sample ?? null,

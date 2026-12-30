@@ -1,200 +1,148 @@
-import { Copy, Loader2 } from 'lucide-react'
-import { useRef, useState, type ReactNode } from 'react'
+import { Loader2 } from 'lucide-react'
+import { useRef, useState } from 'react'
 
-import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
+import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
-import { NumberInput } from '@/shared/ui/number-input'
+import { ReadOnlyValue } from '@/shared/ui/read-only-value'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { Skeleton } from '@/shared/ui/skeleton'
-import { TONE_CLASS } from '@/shared/ui/status-tone'
 import { Textarea } from '@/shared/ui/textarea'
-import { cn } from '@/shared/utils/cn'
-import { formatDate, formatDateTimeSeconds } from '@/shared/utils/format-date'
-import { productionReceiptApi } from '../api/production-receipt-api'
-import { branchState } from '../config/branch-state'
-import { useDeptInfo, useDeptMutations, useReadyDates } from '../hooks/use-production-orders'
-import type { DeptInfo, DeptRow, OrderApprovalBranch, OrderDetailLine, OrderLineCheckKey, ProductionOrderDetail } from '../types/production-order'
-import { copyFirstRow, countEmptyCells, deptCells, deptGroups, resultLabel, toDeptDrafts, usesCommonResult, type DeptRowDraft } from '../utils/dept-info'
+import { formatDate } from '@/shared/utils/format-date'
+import { useDeptInfo, useDeptMutations } from '../hooks/use-production-orders'
+import type { DeptField, DeptInfo, DeptRowInput } from '../types/production-order'
 import { formatQty } from '../utils/format-qty'
-import { hasLineChecks } from '../utils/order-line-checks'
 import { DateCellInput } from './date-cell-input'
-import { DeptGroupInputs, ResultButtons } from './dept-field-inputs'
-import { AutoSaveScopeContext, useAutoSave, useAutoSaveGuard } from '../hooks/use-auto-save'
-import { AutoSaveError, AutoSaveMark, PlainField } from './detail-fields'
-import { OrderLineCheckFields } from './order-line-checks'
-
-/** Ô nhãn, vật tư bao bì nào hiện ở khung của bộ phận nào (plan điều 59, 61 L05). Mã thứ hai là của dữ liệu mẫu. */
-const CHECK_KEYS: Record<string, OrderLineCheckKey[]> = {
-  VTBB: ['label_approval', 'packaging_survey', 'label_plan_ref'],
-  NVL: ['semi_plan_ref'],
-  vt: ['label_approval', 'packaging_survey', 'label_plan_ref'],
-  nl: ['semi_plan_ref'],
-}
 
 interface DeptInfoDialogProps {
-  order: ProductionOrderDetail
-  branches: OrderApprovalBranch[]
-  /** Mã bộ phận (mã nhánh) đang mở; null là hộp đóng. */
+  orderId: number
+  /** Số đơn cho tiêu đề *Pháp lý: thông tin ghi cho DHSX…* như bản mẫu. */
+  orderCode?: string
+  /** Mã bộ phận (mã nhánh); null là hộp đóng. */
   deptCode: string | null
-  onSelect: (code: string) => void
-  onDecide: (code: string, kind: 'return' | 'reject') => void
+  /** Mở từ nút *Duyệt* của lưới: có ô ý kiến và nút *Lưu và duyệt*. */
+  approving: boolean
   onClose: () => void
 }
 
 /**
- * M9 *Khung của bộ phận* (plan điều 66, 69; hợp đồng mục 6.9). Dãy bảy bộ phận ở trên, chuyển qua lại không phải đóng mở và
- * chữ đang gõ dở của từng bộ phận được giữ. Xem thì chỉ hiện ô đã ghi; ghi thì ô xếp theo nhóm máy chủ trả, không viết
- * cứng ô nào. Tới lượt người xem duyệt thì bốn nút nằm ngay chân khung.
+ * M9 *Khung ghi của bộ phận* (thiết kế màn hình mục 5.4, hợp đồng mục 6.9). Mỗi dòng đơn một khối; ô dựng theo định
+ * nghĩa máy chủ trả (chữ, ngày, số, chọn), không viết cứng ô nào. Người của bộ phận, chưa duyệt: Lưu; mở từ Duyệt thêm
+ * Lưu và duyệt; đã duyệt hoặc người khác: chỉ xem.
  */
-export function DeptInfoDialog({ order, branches, deptCode, onSelect, onDecide, onClose }: DeptInfoDialogProps) {
-  const { data } = useDeptInfo(order.id, deptCode)
-  /** Bản đang gõ theo từng bộ phận; bộ phận chưa đụng tới thì không có mục. */
-  const [drafts, setDrafts] = useState<Record<string, DeptRowDraft[]>>({})
-  const dirty = Object.keys(drafts).length > 0
-  //  Đổi bộ phận là đổi khóa truy vấn: chờ đúng gói của bộ phận đang chọn, không vẽ gói cũ dưới tên mới.
-  const info = data?.dept_code === deptCode ? data : undefined
-  const branch = branches.find((item) => item.dept_code === deptCode)
-
-  const dropDraft = (code: string) => setDrafts(({ [code]: _saved, ...rest }) => rest)
-  const close = () => {
-    setDrafts({})
+export function DeptInfoDialog({ orderId, orderCode, deptCode, approving, onClose }: DeptInfoDialogProps) {
+  const { data, isLoading } = useDeptInfo(orderId, deptCode)
+  //  Có sửa chưa lưu thì hỏi trước khi đóng (Đóng, Esc, bấm ra ngoài): khối Nguyên liệu hơn mười ô mỗi dòng.
+  const dirtyRef = useRef(false)
+  const requestClose = async () => {
+    if (dirtyRef.current) {
+      const leave = await confirm({
+        title: 'Đóng khung ghi',
+        message: 'Bạn có thay đổi chưa lưu. Đóng thì mất những thay đổi đó.',
+        confirmLabel: 'Đóng, không lưu',
+        cancelLabel: 'Ghi tiếp',
+      })
+      if (!leave) return
+    }
+    dirtyRef.current = false
     onClose()
   }
-  const { scope, guard } = useAutoSaveGuard()
-  const requestClose = async () => {
-    //  Câu hỏi về chữ chưa lưu đã gồm cả ô tự lưu bị hỏng, không hỏi hai lần.
-    if (!dirty) return guard(close)
-    const leave = await confirm({
-      title: 'Đóng khung ghi',
-      message: 'Bạn có thay đổi chưa lưu. Đóng thì mất những thay đổi đó.',
-      confirmLabel: 'Đóng, không lưu',
-      cancelLabel: 'Ghi tiếp',
-    })
-    if (leave) close()
-  }
-
   return (
     <Dialog open={deptCode !== null} onOpenChange={(open) => !open && void requestClose()}>
-      <DialogContent
-        className="flex max-h-[92dvh] flex-col sm:max-w-5xl"
-        onOpenAutoFocus={(event) => {
-          event.preventDefault()
-          ;(event.currentTarget as HTMLElement).focus()
-        }}
-      >
-        <DialogHeader className="shrink-0">
+      <DialogContent className="sm:max-w-4xl">
+        <DialogHeader>
           <DialogTitle>
-            {branch?.dept_name ?? 'Bộ phận'} · {order.code}
+            {data ? `${data.dept_name}: thông tin ghi cho ${orderCode ?? 'đơn'}` : 'Thông tin bộ phận'}
           </DialogTitle>
-          <DialogDescription>{info ? subtitle(info, branch) : 'Đang tải...'}</DialogDescription>
+          <DialogDescription>{data ? subtitle(data) : 'Đang tải...'}</DialogDescription>
         </DialogHeader>
-        <nav aria-label="Các bộ phận" className="flex shrink-0 flex-wrap gap-1.5">
-          {branches.map((item) => (
-            <Button
-              key={item.dept_code}
-              type="button"
-              size="sm"
-              variant={item.dept_code === deptCode ? 'secondary' : 'ghost'}
-              aria-current={item.dept_code === deptCode ? 'page' : undefined}
-              //  Sang bộ phận khác là gỡ các ô tự lưu của bộ phận đang xem, nên cũng phải hỏi như đóng.
-              onClick={() => guard(() => onSelect(item.dept_code))}
-            >
-              <span aria-hidden className={cn('size-2 rounded-full', branchState(item.state).dot)} />
-              {item.dept_name}
-              {drafts[item.dept_code] && <span className="text-xs text-muted-foreground">(chưa lưu)</span>}
-            </Button>
-          ))}
-        </nav>
-        {!info ? (
+        {isLoading || !data ? (
           <Skeleton className="h-48 w-full" />
         ) : (
-          <AutoSaveScopeContext value={scope}>
-            <DeptBody
-              key={`${info.dept_code}-${info.locked}`}
-              order={order}
-              info={info}
-              signing={Boolean(branch?.can_act) && info.can_edit}
-              draft={drafts[info.dept_code]}
-              onDraft={(rows) => setDrafts((now) => ({ ...now, [info.dept_code]: rows }))}
-              onSaved={() => {
-                //  Bộ phận khác còn chữ chưa lưu thì giữ khung mở.
-                const others = Object.keys(drafts).some((code) => code !== info.dept_code)
-                dropDraft(info.dept_code)
-                if (!others) guard(close)
-              }}
-              onDecide={(kind) => onDecide(info.dept_code, kind)}
-              onCancel={() => void requestClose()}
-            />
-          </AutoSaveScopeContext>
+          <DeptForm
+            key={`${data.dept_code}-${data.locked}`}
+            orderId={orderId}
+            info={data}
+            approving={approving}
+            onDirty={() => (dirtyRef.current = true)}
+            onCancel={() => void requestClose()}
+            onDone={() => {
+              dirtyRef.current = false
+              onClose()
+            }}
+          />
         )}
       </DialogContent>
     </Dialog>
   )
 }
 
-function subtitle(info: DeptInfo, branch?: OrderApprovalBranch): string {
+function subtitle(info: DeptInfo): string {
   if (info.locked) {
-    const by = [info.approved_at && `ngày ${formatDateTimeSeconds(info.approved_at)}`, info.approved_by_name].filter(Boolean).join(', ')
-    return `Đã duyệt${by && ` ${by}`}. Phần này đã khóa${info.can_edit_dates ? ', trừ các ô ghi Tự lưu' : ''}.`
+    const by = [info.approved_at && `ngày ${formatDate(info.approved_at)}`, info.approved_by_name].filter(Boolean).join(', ')
+    return by ? `Đã duyệt ${by} · Đã duyệt nên khóa` : 'Đã duyệt nên khóa'
   }
-  if (branch?.can_act && info.can_edit) return 'Đang chờ bạn duyệt'
-  if (info.can_edit) return 'Ghi trước được, tới lượt mới duyệt'
-  return `${branchState(branch?.state ?? 1).label}, chỉ xem`
+  return info.can_edit ? 'Chỉ bộ phận này sửa được' : 'Chỉ xem'
 }
 
-function DeptBody({
-  order,
+/** Ô chỉ xem còn trống ghi *(chưa có)* như bản mẫu, để không lẫn với ô chưa tải. */
+function Empty() {
+  return <span className="text-muted-foreground">(chưa có)</span>
+}
+
+function toInputs(info: DeptInfo): DeptRowInput[] {
+  return info.rows.map((row) => ({
+    order_line_id: row.order_line_id,
+    state: row.state,
+    ready_date_internal: row.ready_date_internal,
+    ready_date_tax: row.ready_date_tax,
+    values: { ...row.values },
+  }))
+}
+
+function DeptForm({
+  orderId,
   info,
-  signing,
-  draft,
-  onDraft,
-  onSaved,
-  onDecide,
+  approving,
+  onDirty,
   onCancel,
+  onDone,
 }: {
-  order: ProductionOrderDetail
+  orderId: number
   info: DeptInfo
-  /** Đang tới lượt người xem duyệt nhánh này. */
-  signing: boolean
-  draft: DeptRowDraft[] | undefined
-  onDraft: (rows: DeptRowDraft[]) => void
-  onSaved: () => void
-  onDecide: (kind: 'return' | 'reject') => void
+  approving: boolean
+  onDirty: () => void
   onCancel: () => void
+  onDone: () => void
 }) {
+  const [rows, setRows] = useState<DeptRowInput[]>(() => toInputs(info))
   const [comment, setComment] = useState('')
-  const { save, approve } = useDeptMutations(order.id)
+  const { save, approve } = useDeptMutations(orderId)
   const busyRef = useRef(false)
+  const editable = info.can_edit
   const pending = save.isPending || approve.isPending
-  const rows = draft ?? toDeptDrafts(info)
 
-  const patchRow = (index: number, patch: Partial<DeptRowDraft>) =>
-    onDraft(rows.map((row, position) => (position === index ? { ...row, ...patch } : row)))
-
-  /**
-   * Số mẫu Lab là ô của dòng đơn nên đi đường riêng, lưu TRƯỚC (điều 61, L17): gửi lại vẫn ra một kết quả, phần bộ phận có
-   * hỏng thì bấm Lưu lại là xong.
-   */
-  const saveSamples = async () => {
-    for (const [index, row] of rows.entries()) {
-      if (row.qty_sample !== undefined && row.qty_sample !== Number(info.rows[index].qty_sample)) {
-        await productionReceiptApi.saveQty(order.id, row.order_line_id, { qty_sample: String(row.qty_sample) })
-      }
-    }
+  const patchRow = (index: number, patch: Partial<DeptRowInput>) => {
+    onDirty()
+    setRows((current) => current.map((row, position) => (position === index ? { ...row, ...patch } : row)))
   }
-  const inputs = () => rows.map(({ qty_sample: _own, ...row }) => row)
+  const patchValue = (index: number, key: string, value: string | null) => {
+    onDirty()
+    setRows((current) =>
+      current.map((row, position) => (position === index ? { ...row, values: { ...row.values, [key]: value } } : row)),
+    )
+  }
 
   const run = async (action: () => Promise<unknown>) => {
     if (busyRef.current) return
     busyRef.current = true
     try {
-      await saveSamples()
       await action()
-      onSaved()
+      onDone()
     } catch {
-      // Lỗi đã được hook hoặc httpClient báo; giữ khung để sửa.
+      // Lỗi đã được hook hoặc httpClient báo; giữ hộp để sửa.
     } finally {
       busyRef.current = false
     }
@@ -215,69 +163,121 @@ function DeptBody({
       })
       if (!ok) return
     }
-    await run(() => approve.mutateAsync({ code: info.dept_code, rows: inputs(), comment: comment.trim() }))
+    await run(() => approve.mutateAsync({ code: info.dept_code, rows, comment: comment.trim() }))
   }
 
   return (
     <>
-      <div className="-mx-6 min-h-0 flex-1 space-y-3 overflow-y-auto px-6">
+      <div className="space-y-3">
         {info.rows.map((row, index) => {
-          const line = order.lines.find((item) => item.id === row.order_line_id)
+          const draft = rows[index]
+          const prefix = `dòng ${index + 1}`
           return (
-            <section key={row.order_line_id} className="space-y-3 rounded-md border p-3.5" aria-label={`Dòng ${index + 1}`}>
-              <RowHead info={info} row={row} />
-              {info.can_edit ? (
-                <RowForm info={info} row={rows[index]} productId={line?.product_id} unit={row.unit_name.toLowerCase()} position={index + 1} onPatch={(patch) => patchRow(index, patch)} />
-              ) : (
-                <RowView orderId={order.id} info={info} row={row} position={index + 1} />
-              )}
-              <RowChecks order={order} line={line} deptCode={info.dept_code} />
-              {info.can_edit && index === 0 && info.rows.length > 1 && (
-                <div className="text-right">
-                  <Button type="button" size="sm" variant="outline" onClick={() => onDraft(copyFirstRow(rows))}>
-                    <Copy className="size-4" />
-                    Chép sang {info.rows.length - 1} dòng còn lại
-                  </Button>
+            <section key={row.order_line_id} className="rounded-md border p-3" aria-label={`Dòng ${index + 1}`}>
+              <h3 className="mb-2 text-sm font-medium">
+                Dòng {index + 1}: {row.product_code} {row.product_name}
+                <span className="ml-2 text-xs font-normal text-muted-foreground">
+                  SL đặt {formatQty(row.qty_ordered)} {row.unit_name.toLowerCase()}
+                </span>
+              </h3>
+              <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="min-w-0">
+                  <Label className="mb-1.5">Trạng thái của bộ phận cho dòng này</Label>
+                  {editable ? (
+                    <Select
+                      //  Mã 0 (chưa chọn) máy chủ không đưa vào state_options: để trống cho ô hiện chữ gợi ý.
+                      value={info.state_options.some((option) => option.value === draft.state) ? String(draft.state) : ''}
+                      onValueChange={(value) => patchRow(index, { state: Number(value) })}
+                    >
+                      <SelectTrigger className="w-full" aria-label={`Trạng thái ${prefix}`}>
+                        <SelectValue placeholder="Chọn trạng thái" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {info.state_options.map((option) => (
+                          <SelectItem key={option.value} value={String(option.value)}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <ReadOnlyValue>{info.state_options.find((option) => option.value === row.state)?.label ?? <Empty />}</ReadOnlyValue>
+                  )}
                 </div>
-              )}
+                {row.qty_sample !== undefined && (
+                  <div className="min-w-0">
+                    <Label className="mb-1.5">Số lượng mẫu</Label>
+                    <ReadOnlyValue>{formatQty(row.qty_sample)}</ReadOnlyValue>
+                  </div>
+                )}
+                {info.has_ready_dates && (
+                  <>
+                    <DateField
+                      label="Ngày đủ (nội bộ)"
+                      ariaLabel={`Ngày đủ nội bộ ${prefix}`}
+                      value={draft.ready_date_internal}
+                      editable={editable}
+                      onChange={(value) => patchRow(index, { ready_date_internal: value })}
+                    />
+                    <DateField
+                      label="Ngày đủ (thuế)"
+                      ariaLabel={`Ngày đủ thuế ${prefix}`}
+                      value={draft.ready_date_tax}
+                      editable={editable}
+                      onChange={(value) => patchRow(index, { ready_date_tax: value })}
+                    />
+                  </>
+                )}
+                {info.fields.map((field) => (
+                  <FieldInput
+                    key={field.field_key}
+                    field={field}
+                    ariaLabel={`${field.label} ${prefix}`}
+                    value={draft.values[field.field_key] ?? null}
+                    editable={editable}
+                    onChange={(value) => patchValue(index, field.field_key, value)}
+                  />
+                ))}
+              </div>
             </section>
           )
         })}
-        {signing && (
-          <div className="space-y-1.5">
-            <Label htmlFor="dept-approve-comment">Ý kiến khi duyệt (không bắt buộc)</Label>
-            <Textarea id="dept-approve-comment" rows={2} maxLength={500} value={comment} onChange={(event) => setComment(event.target.value)} />
-          </div>
-        )}
       </div>
 
-      <DialogFooter className="shrink-0">
+      {editable && approving && (
+        <div className="space-y-1.5">
+          <Label htmlFor="dept-approve-comment">Ý kiến khi duyệt (không bắt buộc)</Label>
+          <Textarea
+            id="dept-approve-comment"
+            rows={2}
+            maxLength={500}
+            value={comment}
+            onChange={(event) => setComment(event.target.value)}
+          />
+        </div>
+      )}
+
+      <DialogFooter>
         <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>
           Đóng
         </Button>
-        {signing && (
-          <>
-            <Button type="button" variant="outline" disabled={pending} onClick={() => onDecide('return')}>
-              Trả lại
-            </Button>
-            <Button type="button" variant="outline" className="text-destructive" disabled={pending} onClick={() => onDecide('reject')}>
-              Từ chối
-            </Button>
-          </>
-        )}
-        {info.can_edit && (
+        {editable && (
           <Button
             type="button"
-            variant={signing ? 'outline' : 'default'}
+            variant={approving ? 'outline' : 'default'}
             disabled={pending}
-            onClick={() => void run(() => save.mutateAsync({ code: info.dept_code, rows: inputs() }))}
+            onClick={() => void run(() => save.mutateAsync({ code: info.dept_code, rows }))}
           >
             {save.isPending && <Loader2 className="size-4 animate-spin" />}
             Lưu
           </Button>
         )}
-        {signing && (
-          <Button type="button" disabled={pending} onClick={() => void approveWithCheck()}>
+        {editable && approving && (
+          <Button
+            type="button"
+            disabled={pending}
+            onClick={() => void approveWithCheck()}
+          >
             {approve.isPending && <Loader2 className="size-4 animate-spin" />}
             Lưu và duyệt
           </Button>
@@ -287,182 +287,87 @@ function DeptBody({
   )
 }
 
-function RowHead({ info, row }: { info: DeptInfo; row: DeptRow }) {
-  const result = resultLabel(info, row.state)
-  return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-      <b>{row.product_code}</b>
-      <span>{row.product_name}</span>
-      <span className="text-muted-foreground">
-        {formatQty(row.qty_ordered)} {row.unit_name.toLowerCase()}
-      </span>
-      {!info.can_edit && (
-        <Badge variant="outline" className={cn('ml-auto border-transparent', TONE_CLASS[result.done ? 'done' : 'neutral'])}>
-          {result.text}
-        </Badge>
-      )}
-    </div>
-  )
+/** Ô chưa ghi: trạng thái khối chưa chọn, hai ngày đủ (khi có) và mọi ô theo định nghĩa máy chủ trả. */
+export function countEmptyCells(info: DeptInfo, rows: DeptRowInput[]): number {
+  return rows.reduce((total, row) => {
+    const blank = (value: string | null | undefined) => (value == null || value.trim() === '' ? 1 : 0)
+    const dates = info.has_ready_dates ? blank(row.ready_date_internal) + blank(row.ready_date_tax) : 0
+    const fields = info.fields.reduce((sum, field) => sum + blank(row.values[field.field_key]), 0)
+    return total + (row.state === 0 ? 1 : 0) + dates + fields
+  }, 0)
 }
 
-/** Chế độ xem: chỉ ô đã ghi, dạng chữ thường; ô trống gom một dòng *Chưa ghi: ...* (plan điều 66). */
-function RowView({ orderId, info, row, position }: { orderId: number; info: DeptInfo; row: DeptRow; position: number }) {
-  //  Khối đã duyệt mà người xem còn sửa được ngày đủ thì hai ngày hiện thành ô, không nằm trong danh sách chữ.
-  const editDates = Boolean(info.can_edit_dates)
-  const cells = deptCells(info, row).filter((cell) => !(editDates && cell.key.startsWith('ready_date_')))
-  const filled = cells.filter((cell) => cell.value)
-  const missing = cells.filter((cell) => !cell.value)
-  const nothing = filled.length === 0 && row.state === 0 && row.qty_sample === undefined && !info.locked
-  return (
-    <div className="space-y-3">
-      {editDates && <LockedReadyDates orderId={orderId} info={info} row={row} position={position} />}
-      {(filled.length > 0 || row.qty_sample !== undefined) && (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 lg:grid-cols-4">
-          {row.qty_sample !== undefined && (
-            <PlainField label="Mẫu Lab">
-              {formatQty(row.qty_sample)} {row.unit_name.toLowerCase()}
-            </PlainField>
-          )}
-          {filled.map((cell) => (
-            <PlainField key={cell.key} label={cell.label} multiline>
-              {cell.isDate ? formatDate(cell.value) : (cell.options?.find((option) => option.value === cell.value)?.label ?? cell.value)}
-            </PlainField>
-          ))}
-        </div>
-      )}
-      {nothing ? (
-        <p className="text-xs text-muted-foreground">Bộ phận chưa ghi gì cho sản phẩm này.</p>
-      ) : (
-        missing.length > 0 && <p className="text-xs text-muted-foreground">Chưa ghi: {missing.map((cell) => cell.label).join(', ')}</p>
-      )}
-    </div>
-  )
-}
-
-/** Hai ngày đủ của khối đã duyệt, chỉ bộ phận đó sửa được; đổi là lưu ngay và có trong lịch sử (điều 61, L16). */
-function LockedReadyDates({ orderId, info, row, position }: { orderId: number; info: DeptInfo; row: DeptRow; position: number }) {
-  const save = useReadyDates(orderId, info.dept_code)
-  const group = deptGroups(info).find((item) => item.layout === 'ready_dates')
-  return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      {(group?.items ?? []).map((item) => (
-        <LockedReadyDate
-          key={item.key}
-          label={item.label.toLowerCase()}
-          position={position}
-          field={item.key}
-          value={row[item.key] ?? ''}
-          onSave={(value) => save.mutateAsync({ order_line_id: row.order_line_id, [item.key]: value })}
-        />
-      ))}
-    </div>
-  )
-}
-
-function LockedReadyDate({
+function DateField({
   label,
-  position,
-  field,
+  ariaLabel,
   value,
-  onSave,
+  editable,
+  onChange,
 }: {
   label: string
-  position: number
-  field: string
-  value: string
-  onSave: (value: string | null) => Promise<unknown>
+  ariaLabel: string
+  value: string | null
+  editable: boolean
+  onChange: (value: string | null) => void
 }) {
-  const state = useAutoSave(onSave, field)
   return (
-    <div className="min-w-0 space-y-1">
-      <p className="flex items-center gap-2 text-xs text-muted-foreground">
-        Ngày đủ ({label}) <AutoSaveMark state={state} />
-      </p>
-      <DateCellInput
-        aria-label={`Ngày đủ (${label}) dòng ${position}`}
-        className={state.failed ? '[&_input]:border-destructive' : undefined}
-        value={value}
-        onChange={(next) => state.save(next || null)}
-        onUnchanged={state.failed ? state.clear : undefined}
-      />
-      <AutoSaveError state={state} />
-    </div>
-  )
-}
-
-/** Chế độ ghi: tên nhóm bên trái, ô bên phải. */
-function RowForm({
-  info,
-  row,
-  productId,
-  unit,
-  position,
-  onPatch,
-}: {
-  info: DeptInfo
-  row: DeptRowDraft
-  productId: number | undefined
-  unit: string
-  position: number
-  onPatch: (patch: Partial<DeptRowDraft>) => void
-}) {
-  const common = usesCommonResult(info)
-  const resultTitle = common ? 'Kết quả cho sản phẩm' : 'Tình trạng tồn'
-  return (
-    <div className="space-y-3">
-      <FormGroup title={resultTitle}>
-        <ResultButtons
-          options={info.state_options}
-          value={row.state}
-          ariaLabel={`${resultTitle} dòng ${position}`}
-          onChange={(state) => onPatch({ state })}
-        />
-        {common && row.state === 0 && (
-          <p className="mt-1 text-xs text-muted-foreground">Không chọn thì lúc bấm Lưu và duyệt máy ghi Duyệt.</p>
-        )}
-      </FormGroup>
-      {row.qty_sample !== undefined && (
-        <FormGroup title={`Mẫu Lab (${unit})`}>
-          <NumberInput
-            className="w-40"
-            aria-label={`Số lượng mẫu dòng ${position}`}
-            value={row.qty_sample}
-            onChange={(qty_sample) => onPatch({ qty_sample })}
-          />
-        </FormGroup>
+    <div className="min-w-0">
+      <Label className="mb-1.5">{label}</Label>
+      {editable ? (
+        <DateCellInput aria-label={ariaLabel} value={value ?? ''} onChange={(next) => onChange(next || null)} />
+      ) : (
+        <ReadOnlyValue>{value ? formatDate(value) : <Empty />}</ReadOnlyValue>
       )}
-      {deptGroups(info).map((group) => (
-        <FormGroup key={group.code} title={group.name}>
-          <DeptGroupInputs info={info} group={group} row={row} productId={productId} position={position} onPatch={onPatch} />
-        </FormGroup>
-      ))}
     </div>
   )
 }
 
-function FormGroup({ title, children }: { title: string; children: ReactNode }) {
+/** Một ô theo `data_type`: 1 chữ, 2 ngày, 3 số, 4 chọn (thiết kế dữ liệu mục 4.8). */
+function FieldInput({
+  field,
+  ariaLabel,
+  value,
+  editable,
+  onChange,
+}: {
+  field: DeptField
+  ariaLabel: string
+  value: string | null
+  editable: boolean
+  onChange: (value: string | null) => void
+}) {
+  if (field.data_type === 2) {
+    return <DateField label={field.label} ariaLabel={ariaLabel} value={value} editable={editable} onChange={onChange} />
+  }
+  const shown =
+    field.data_type === 4 ? (field.options?.find((option) => option.value === value)?.label ?? value) : value
   return (
-    <div className="grid gap-x-4 gap-y-1.5 sm:grid-cols-[10rem_minmax(0,1fr)]">
-      <p className="pt-1.5 text-sm font-medium">{title}</p>
-      <div className="min-w-0">{children}</div>
-    </div>
-  )
-}
-
-/** Bốn ô nhãn và dự trù của dòng đơn, cùng nguồn với popup dòng; đổi được cả khi khối đã duyệt. */
-function RowChecks({ order, line, deptCode }: { order: ProductionOrderDetail; line: OrderDetailLine | undefined; deptCode: string }) {
-  const keys = CHECK_KEYS[deptCode]
-  if (!keys || !line || !hasLineChecks(line)) return null
-  return (
-    <div className="grid gap-x-4 gap-y-3 border-t pt-3 sm:grid-cols-2 lg:grid-cols-3">
-      <OrderLineCheckFields
-        orderId={order.id}
-        lineId={line.id}
-        values={line}
-        editable={line.can_set_checks ?? []}
-        keys={keys}
-        idPrefix={`dept-check-${line.id}`}
-      />
+    <div className="min-w-0">
+      <Label className="mb-1.5">{field.label}</Label>
+      {!editable ? (
+        <ReadOnlyValue>{shown || <Empty />}</ReadOnlyValue>
+      ) : field.data_type === 4 ? (
+        <Select value={value ?? ''} onValueChange={(next) => onChange(next || null)}>
+          <SelectTrigger className="w-full" aria-label={ariaLabel}>
+            <SelectValue placeholder="Chọn" />
+          </SelectTrigger>
+          <SelectContent>
+            {(field.options ?? []).map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      ) : (
+        <Input
+          aria-label={ariaLabel}
+          inputMode={field.data_type === 3 ? 'decimal' : undefined}
+          maxLength={500}
+          value={value ?? ''}
+          onChange={(event) => onChange(event.target.value || null)}
+        />
+      )}
     </div>
   )
 }

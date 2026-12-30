@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -9,7 +9,6 @@ import { getProductionOrder } from '../api/production-order-api'
 import { isReceiptOffline, productionReceiptApi, type LineQtyInput } from '../api/production-receipt-api'
 import { APPROVAL_STATE } from '../config/order-status'
 import { MockApiError } from '../mock/mock-util'
-import { useSaveMutation } from './use-save-mutation'
 import type { ProductionOrderDetail } from '../types/production-order'
 import { showWarnings } from './use-production-orders'
 import type { ApiWarning } from '../types/common'
@@ -101,7 +100,7 @@ export function useReceiptMutations(orderId: number, lineId: number) {
   }
   return {
     refresh,
-    save: useSaveMutation({
+    save: useMutation({
       mutationFn: (input: ReceiptSaveInput) => productionReceiptApi.save(orderId, lineId, input),
       onSuccess: (result) => {
         announceSaved(result)
@@ -109,7 +108,7 @@ export function useReceiptMutations(orderId: number, lineId: number) {
       },
       onError,
     }),
-    saveQty: useSaveMutation({
+    saveQty: useMutation({
       mutationFn: (input: LineQtyInput) => productionReceiptApi.saveQty(orderId, lineId, input),
       onSuccess: (result) => {
         toast.success('Đã lưu dòng')
@@ -118,7 +117,7 @@ export function useReceiptMutations(orderId: number, lineId: number) {
       },
       onError,
     }),
-    retry: useSaveMutation({
+    retry: useMutation({
       mutationFn: (receiptId: number) => productionReceiptApi.retry(orderId, receiptId),
       onSuccess: (result) => {
         if (result.state === 4) toast.warning(`Vẫn chưa vào được sổ kho: ${result.sync_error}`)

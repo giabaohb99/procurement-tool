@@ -47,10 +47,8 @@ describe('M8 popup dòng đơn, nửa trên (dữ liệu mẫu)', () => {
     expect(await within(dialog).findByText(/^Dòng 1: /)).toBeInTheDocument()
     expect(dialog).toHaveTextContent('DHSX00031')
     expect(within(dialog).getByText('YCSX00012')).toBeInTheDocument()
-    for (const name of ['Thời gian', 'Tiến độ', 'Số lượng và giá', 'Nhãn và vật tư bao bì', 'Kinh doanh ghi ở yêu cầu', 'Từ danh mục sản phẩm']) {
-      expect(within(dialog).getByRole('region', { name })).toBeInTheDocument()
-    }
-    expect(within(dialog).getByRole('textbox', { name: 'Số đặt' })).toBeInTheDocument()
+    expect(within(dialog).getByText('Quy cách thùng')).toBeInTheDocument()
+    expect(within(dialog).getByRole('textbox', { name: 'SL đặt' })).toBeInTheDocument()
   })
 
   it('không đổi gì thì Đóng đóng luôn, không gọi lưu', async () => {
@@ -63,10 +61,10 @@ describe('M8 popup dòng đơn, nửa trên (dữ liệu mẫu)', () => {
     expect(order(31).lines[0].qty_ordered).toBe(5000)
   })
 
-  it('Số đặt về 0 thì báo đỏ ngay tại ô', async () => {
+  it('SL đặt về 0 thì báo đỏ ngay tại ô', async () => {
     openPage(31)
     fireEvent.click(await screen.findByRole('button', { name: /Chi tiết & nhập kho .* dòng 1/ }))
-    const input = await within(await screen.findByRole('dialog')).findByRole('textbox', { name: 'Số đặt' })
+    const input = await within(await screen.findByRole('dialog')).findByRole('textbox', { name: 'SL đặt' })
     fireEvent.focus(input)
     fireEvent.change(input, { target: { value: '0' } })
     fireEvent.blur(input)
@@ -77,7 +75,7 @@ describe('M8 popup dòng đơn, nửa trên (dữ liệu mẫu)', () => {
     openPage(31)
     fireEvent.click(await screen.findByRole('button', { name: /Chi tiết & nhập kho .* dòng 1/ }))
     const dialog = await screen.findByRole('dialog')
-    const input = await within(dialog).findByRole('textbox', { name: 'Số đặt' })
+    const input = await within(dialog).findByRole('textbox', { name: 'SL đặt' })
     fireEvent.focus(input)
     fireEvent.change(input, { target: { value: '5200' } })
     fireEvent.blur(input)
@@ -86,54 +84,5 @@ describe('M8 popup dòng đơn, nửa trên (dữ liệu mẫu)', () => {
     const confirmButton = await within(dialog).findByRole('button', { name: /Xác nhận/ })
     fireEvent.click(confirmButton)
     await waitFor(() => expect(order(31).lines[0].qty_ordered).toBe(5200))
-  })
-
-  const openLine = async (id: number) => {
-    openPage(id)
-    fireEvent.click(await screen.findByRole('button', { name: /Chi tiết & nhập kho .* dòng 1/ }))
-    const dialog = await screen.findByRole('dialog')
-    await within(dialog).findByText(/^Dòng 1: /)
-    return dialog
-  }
-
-  it('sửa ngày dự kiến ngay trên timeline: tự lưu cho cả đơn, Thông tin chung đổi theo (plan điều 68)', async () => {
-    const dialog = await openLine(31)
-    const input = within(dialog).getByRole('textbox', { name: 'Ngày dự kiến có hàng' })
-    fireEvent.focus(input)
-    fireEvent.change(input, { target: { value: '30/12/2026' } })
-    fireEvent.blur(input)
-    await waitFor(() => expect(order(31).expected_date).toBe('2026-12-30'))
-  })
-
-  it('duyệt nhãn đổi là lưu ngay; ghi chú của Sản xuất tự lưu khi rời ô', async () => {
-    const dialog = await openLine(31)
-    const plan = within(dialog).getByRole('textbox', { name: 'Đã dự trù nhãn (mã yêu cầu)' })
-    fireEvent.change(plan, { target: { value: 'YCN-12' } })
-    fireEvent.blur(plan)
-    await waitFor(() => expect(order(31).lines[0].checks?.label_plan_ref).toBe('YCN-12'))
-    const note = within(dialog).getByRole('textbox', { name: 'Ghi chú của Sản xuất' })
-    fireEvent.change(note, { target: { value: 'đổi nắp' } })
-    fireEvent.blur(note)
-    await waitFor(() => expect(order(31).lines[0].note).toBe('đổi nắp'))
-  })
-
-  it('đơn đã đóng: timeline, nhãn, ghi chú chỉ xem', async () => {
-    const closed = getMockDb().orders.find((row) => row.closed)!
-    const dialog = await openLine(closed.id)
-    expect(within(dialog).queryByRole('textbox', { name: /^Ngày/ })).toBeNull()
-    expect(within(dialog).queryByRole('combobox', { name: 'NCC duyệt nhãn' })).toBeNull()
-    expect(within(dialog).queryByRole('textbox', { name: 'Ghi chú của Sản xuất' })).toBeNull()
-  })
-
-  it('hạ số đặt dưới số đã nhận về: nhắc, không chặn (L13)', async () => {
-    const target = getMockDb().orders.find(
-      (row) => !row.closed && row.approval_state === 3 && row.receipts.some((r) => r.kind === 4 && !r.is_cancelled && r.order_line_id === row.lines[0].id),
-    )!
-    const dialog = await openLine(target.id)
-    const input = within(dialog).getByRole('textbox', { name: 'Số đặt' })
-    fireEvent.focus(input)
-    fireEvent.change(input, { target: { value: '1' } })
-    fireEvent.blur(input)
-    expect(within(dialog).getByText(/Thấp hơn số đã nhận về/)).toBeInTheDocument()
   })
 })
