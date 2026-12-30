@@ -926,7 +926,7 @@ def test_dieu_42_loi_cong_ty_cung_luot_voi_loi_dong(sx):
     c = sx.client_as(sales(sx.world, "a1"))
     body = request_body(sx.world, sx.cat, company="B", submit=True,
                         lines=[{"product_id": sx.cat.p1.id, "qty_carton": "0", "pack_size": 1}])
-    assert set(field_errors(c.post(REQ_URL, json=body))) >= {"company_id", "lines[1].qty"}
+    assert set(field_errors(c.post(REQ_URL, json=body))) >= {"company_id", "lines[1].qty_carton"}
 
 
 def test_chua_co_kho_bat_so_van_luu_lan_nhap_ghi_so_loi(sx):
