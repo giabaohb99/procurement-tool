@@ -73,32 +73,33 @@ export function duplicateRequestLine(line: RequestLineDraft): RequestLineDraft {
   }
 }
 
+/** Phiếu cũ có thể thiếu ô chữ (máy chủ trả null): đọc thành chuỗi rỗng để mở rồi lưu không văng lỗi. */
 export function toRequestLineDraft(line: ProductionRequestLine): RequestLineDraft {
   return {
     key: `line-${line.id}`,
     id: line.id,
     product_id: line.product_id,
-    product_code: line.product_code,
-    product_name: line.product_name,
-    legal_name: line.legal_name,
-    category_name: line.category_name,
-    unit_name: line.unit_name,
-    pack_size: line.pack_size,
+    product_code: line.product_code ?? '',
+    product_name: line.product_name ?? '',
+    legal_name: line.legal_name ?? '',
+    category_name: line.category_name ?? '',
+    unit_name: line.unit_name ?? '',
+    pack_size: line.pack_size || 0,
     qty_carton: Number(line.qty_carton) || 0,
     saved: { qty: line.qty, qty_carton: Number(line.qty_carton) || 0, pack_size: line.pack_size },
     need_date: line.need_date ?? '',
     wish_processor_id: line.wish_processor_id,
-    wish_processor_name: line.wish_processor_name,
+    wish_processor_name: line.wish_processor_name ?? '',
     request_kind: toRequestKind(line.request_kind),
-    bdm_btp_code: line.bdm_btp_code,
-    label_approval_text: line.label_approval_text,
-    packaging_survey_text: line.packaging_survey_text,
-    label_plan_text: line.label_plan_text,
-    semi_plan_text: line.semi_plan_text,
-    other_material_note: line.other_material_note,
-    customer_material_note: line.customer_material_note,
+    bdm_btp_code: line.bdm_btp_code ?? '',
+    label_approval_text: line.label_approval_text ?? '',
+    packaging_survey_text: line.packaging_survey_text ?? '',
+    label_plan_text: line.label_plan_text ?? '',
+    semi_plan_text: line.semi_plan_text ?? '',
+    other_material_note: line.other_material_note ?? '',
+    customer_material_note: line.customer_material_note ?? '',
     min_sale_price: Number(line.min_sale_price) || 0,
-    note: line.note,
+    note: line.note ?? '',
   }
 }
 
@@ -177,7 +178,9 @@ export function parseLineErrors(errors: { field: string; message: string }[]): R
   const result: Record<number, RequestLineErrors> = {}
   for (const { field, message } of errors) {
     const match = /^lines\[(\d+)\]\.(\w+)$/.exec(field)
-    const name = known.find((item) => item === match?.[2])
+    //  Dòng gửi kèm số chai đã lưu thì máy chủ báo thiếu số lượng ở `qty`: tô ở ô số thùng, màn không có ô số chai.
+    const raw = match?.[2] === 'qty' ? 'qty_carton' : match?.[2]
+    const name = known.find((item) => item === raw)
     if (!match || !name) continue
     const index = Number(match[1]) - 1
     result[index] = { ...result[index], [name]: message }

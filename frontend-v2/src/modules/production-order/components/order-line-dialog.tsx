@@ -335,6 +335,15 @@ function CheckText({
   onSave?: (value: string) => void
 }) {
   const [text, setText] = useState(value)
+  //  Chỉ lưu khi người dùng đã gõ: hộp tự đặt con trỏ vào ô gõ được đầu tiên, nên rời ô không có nghĩa là có sửa.
+  const [typed, setTyped] = useState(false)
+  //  Popup vẽ bằng gói trong bộ đệm trước, gói mới về sau: theo giá trị mới nếu người dùng chưa gõ gì, kẻo rời ô là ghi đè
+  //  mã người khác vừa lưu.
+  const [base, setBase] = useState(value)
+  if (value !== base) {
+    if (!typed || text.trim() === base) setText(value)
+    setBase(value)
+  }
   if (!onSave) return <LockedInfoField label={label}>{value}</LockedInfoField>
   return (
     <div className="min-w-0">
@@ -345,8 +354,15 @@ function CheckText({
         id={id}
         value={text}
         maxLength={100}
-        onChange={(event) => setText(event.target.value)}
-        onBlur={() => text.trim() !== value && onSave(text.trim())}
+        onChange={(event) => {
+          setText(event.target.value)
+          setTyped(true)
+        }}
+        onBlur={() => {
+          if (!typed) return
+          setTyped(false)
+          if (text.trim() !== value) onSave(text.trim())
+        }}
       />
     </div>
   )

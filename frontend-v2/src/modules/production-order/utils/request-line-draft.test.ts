@@ -7,9 +7,12 @@ import {
   leadDays,
   parseLineErrors,
   requestLineQty,
+  toRequestKind,
+  toRequestLineDraft,
   toRequestLineInput,
   validateRequestLine,
 } from './request-line-draft'
+import type { ProductionRequestLine } from '../types/production-request'
 
 const product = {
   id: 1,
@@ -75,5 +78,25 @@ describe('dòng yêu cầu đang gõ', () => {
         { field: 'company_id', message: 'y' },
       ]),
     ).toEqual({ 0: { need_date: 'Chưa có ngày cần hàng' } })
+  })
+  it('yêu cầu cũ 1.000 chai quy cách 12: mở rồi lưu không đổi gì thì gửi lại đúng 1.000, không thành 999,996', () => {
+    //  Phiếu cũ thiếu các ô chữ: đọc vẫn không văng lỗi.
+    const saved = { id: 7, product_id: 1, qty: '1000.000', qty_carton: '83.333', pack_size: 12, request_kind: 2 } as unknown as ProductionRequestLine
+    const draft = toRequestLineDraft(saved)
+    expect(requestLineQty(draft)).toBe(1000)
+    expect(toRequestLineInput(draft)).toMatchObject({ qty: '1000.000', pack_size: 12, request_kind: 2, note: '' })
+    //  Đổi số thùng hay quy cách thì không gửi số chai, để máy chủ tính lại.
+    expect(toRequestLineInput({ ...draft, qty_carton: 84 })).not.toHaveProperty('qty')
+    expect(toRequestLineInput({ ...draft, pack_size: 24 })).not.toHaveProperty('qty')
+    expect(toRequestLineInput(emptyRequestLine())).not.toHaveProperty('qty')
+  })
+
+  it('Loại yêu cầu gửi số 1 hoặc 2; dữ liệu cũ ghi chữ vẫn đọc được', () => {
+    expect([1, 2, '2', 'Xử lý', 'Mới', null, undefined, ''].map(toRequestKind)).toEqual([1, 2, 2, 2, 1, 1, 1, 1])
+    expect(toRequestLineInput(emptyRequestLine()).request_kind).toBe(1)
+  })
+
+  it('máy chủ báo thiếu số lượng ở lines[n].qty thì tô ô số thùng của dòng đó', () => {
+    expect(parseLineErrors([{ field: 'lines[2].qty', message: 'Thiếu số lượng' }])).toEqual({ 1: { qty_carton: 'Thiếu số lượng' } })
   })
 })
