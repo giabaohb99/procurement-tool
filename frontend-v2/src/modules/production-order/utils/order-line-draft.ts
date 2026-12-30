@@ -1,6 +1,10 @@
 import type { ApiFieldError } from '../types/common'
 import { toNumber } from '../types/common'
-import type { OrderDetailLine, OrderPrefillLine, OrderSaveLineInput } from '../types/production-order'
+import type {
+  OrderDetailLine,
+  OrderPrefillLine,
+  OrderSaveLineInput,
+} from '../types/production-order'
 import { formatQty } from './format-qty'
 
 /** Một dòng đang gõ của trang tạo, sửa đơn (M6). */
@@ -25,6 +29,11 @@ export interface OrderLineDraft {
   qty_sample: number
   /** Số lần nhập còn hiệu lực; có lần nhập thì không bỏ dòng được. */
   receipt_count: number
+  /**
+   * Quy cách (chai/thùng) đã lưu của dòng; gửi lại để máy chủ không điền lại theo gợi ý. Dòng mới hay vừa đổi mã thì
+   * không có, máy chủ tự điền theo dòng yêu cầu hoặc quy cách gợi ý.
+   */
+  pack_size?: number
   /** Dòng vừa nhân bản, số đặt còn là số chép: nhắc kiểm lại tới khi người dùng sửa số. */
   copied_qty?: boolean
 }
@@ -111,10 +120,12 @@ export function fromDetailLine(line: OrderDetailLine, prefill?: OrderPrefillLine
     legal_name: line.legal_name,
     unit_name: line.unit_name,
     wish_processor_name: line.wish_processor_name,
-    qty_available: line.request_line_id && prefill ? toNumber(prefill.qty_remaining) + ordered : null,
+    qty_available:
+      line.request_line_id && prefill ? toNumber(prefill.qty_remaining) + ordered : null,
     qty_ordered: ordered,
     qty_sample: toNumber(line.qty_sample),
     receipt_count: line.receipt_count,
+    pack_size: line.pack_size || undefined,
   }
 }
 
@@ -150,7 +161,9 @@ export function orderLineHints(line: OrderLineDraft, ctx: OrderHintContext): str
       .filter((other) => other.request_line_id === line.request_line_id)
       .reduce((acc, other) => acc + other.qty_ordered, 0)
     if (ordered > line.qty_available) {
-      hints.push(`Đặt ${formatQty(ordered)}, yêu cầu còn chờ ${formatQty(Math.max(0, line.qty_available))}`)
+      hints.push(
+        `Đặt ${formatQty(ordered)}, yêu cầu còn chờ ${formatQty(Math.max(0, line.qty_available))}`,
+      )
     }
   }
   if (
@@ -161,11 +174,18 @@ export function orderLineHints(line: OrderLineDraft, ctx: OrderHintContext): str
   ) {
     hints.push(`Yêu cầu thuộc công ty khác ${ctx.companyName || 'công ty của đơn'}`)
   }
-  if (ctx.processorName && line.wish_processor_name && line.wish_processor_name !== ctx.processorName) {
+  if (
+    ctx.processorName &&
+    line.wish_processor_name &&
+    line.wish_processor_name !== ctx.processorName
+  ) {
     hints.push(`Khác nơi Kinh doanh đề xuất (${line.wish_processor_name})`)
   }
   if (line.copied_qty) hints.push('Số đặt chép từ dòng trên, kiểm lại')
-  if (line.product_id && ctx.lines.filter((other) => other.product_id === line.product_id).length > 1) {
+  if (
+    line.product_id &&
+    ctx.lines.filter((other) => other.product_id === line.product_id).length > 1
+  ) {
     hints.push('Mã này có ở hơn một dòng')
   }
   return hints
@@ -178,6 +198,7 @@ export function toOrderLineInput(line: OrderLineDraft): OrderSaveLineInput {
     product_id: line.product_id as number,
     qty_ordered: String(line.qty_ordered),
     qty_sample: String(line.qty_sample || 0),
+    ...(line.pack_size ? { pack_size: line.pack_size } : {}),
   }
 }
 
@@ -197,7 +218,10 @@ export function parseOrderErrors(errors: ApiFieldError[]): {
     if (match) {
       const index = Number(match[1]) - 1
       const key: OrderLineField | null =
-        match[2] === 'request_line_id' ? 'product_id' : (['product_id', 'qty_ordered', 'qty_sample'] as const).find((k) => k === match[2]) ?? null
+        match[2] === 'request_line_id'
+          ? 'product_id'
+          : ((['product_id', 'qty_ordered', 'qty_sample'] as const).find((k) => k === match[2]) ??
+            null)
       if (index >= 0 && key) lines[index] = { ...lines[index], [key]: message }
     } else if (field === 'company_id' || field === 'processor_id' || field === 'note') {
       header[field] = message
@@ -211,8 +235,11 @@ export function parseOrderErrors(errors: ApiFieldError[]): {
  * dữ liệu mẫu để ở `errors`. Đọc cả hai.
  */
 export function readFieldErrors(error: unknown): ApiFieldError[] {
-  const data = (error as { response?: { data?: { errors?: unknown; error?: { details?: { errors?: unknown } } } } })
-    ?.response?.data
+  const data = (
+    error as {
+      response?: { data?: { errors?: unknown; error?: { details?: { errors?: unknown } } } }
+    }
+  )?.response?.data
   const found = data?.error?.details?.errors ?? data?.errors
   return Array.isArray(found) ? (found as ApiFieldError[]) : []
 }

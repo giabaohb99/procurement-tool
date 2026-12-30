@@ -1,4 +1,15 @@
-import { Boxes, ClipboardList, Loader2, Lock, Pencil, PenLine, Printer, Send, Split, Undo2 } from 'lucide-react'
+import {
+  Boxes,
+  ClipboardList,
+  Loader2,
+  Lock,
+  Pencil,
+  PenLine,
+  Printer,
+  Send,
+  Split,
+  Undo2,
+} from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 
@@ -16,7 +27,11 @@ import { Skeleton } from '@/shared/ui/skeleton'
 import { copyProductionOrder } from '../api/production-order-api'
 import { CopyDocumentButton } from '../components/copy-document-button'
 import { MockDataBanner } from '../components/mock-data-banner'
-import { ChangeStatusDialog, CloseShortDialog, SplitOrderDialog } from '../components/order-action-dialogs'
+import {
+  ChangeStatusDialog,
+  CloseShortDialog,
+  SplitOrderDialog,
+} from '../components/order-action-dialogs'
 import { OrderApprovalCard, OrderTrailingCards } from '../components/order-activity-cards'
 import { OrderInfoCard } from '../components/order-info-card'
 import { OrderLineDialog } from '../components/order-line-dialog'
@@ -54,7 +69,10 @@ export function ProductionOrderDetailPage() {
   //  Máy chủ lỗi hay đang khởi động lại (502) không phải "đơn đã bị xóa": báo đúng và cho thử lại (Agent 6 ráp thử).
   if (!order && error && !isNotFound(error)) {
     return (
-      <ErrorState title="Không tải được đơn hàng sản xuất" description="Máy chủ đang bận hoặc mất kết nối. Thử lại sau ít phút.">
+      <ErrorState
+        title="Không tải được đơn hàng sản xuất"
+        description="Máy chủ đang bận hoặc mất kết nối. Thử lại sau ít phút."
+      >
         <Button variant="outline" onClick={() => void refetch()}>
           Thử lại
         </Button>
@@ -78,17 +96,19 @@ export function ProductionOrderDetailPage() {
 
 function OrderDetail({ order }: { order: ProductionOrderDetail }) {
   const navigate = useNavigate()
-  const { patch, patchDates, submit, split, setStatus, statusAuto, close, reopen } = useOrderMutations(order.id)
+  const { patch, patchDates, submit, split, setStatus, statusAuto, close, reopen } =
+    useOrderMutations(order.id)
   const [dialog, setDialog] = useState<'split' | 'status' | 'close' | null>(null)
   const [openLineId, setOpenLineId] = useState<number | null>(null)
   const [printing, setPrinting] = useState(false)
   const { can } = usePermission()
   const canPrint = can(PRODUCTION_ENTITY.order, 'print')
-  //  Thẻ Công nợ chỉ vẽ cho người có quyền đơn giá; người khác không thấy đơn giá, tiền (plan điều 25, mục 11).
-  const canSeePrice = can(PRODUCTION_ENTITY.price, 'read')
   //  Một cờ cho mọi thao tác ghi: `disabled` chưa kịp đổi giữa hai cú bấm đúp.
   const busyRef = useRef(false)
   const { actions } = order
+  //  Thẻ Công nợ chỉ vẽ cho người xem được đơn giá theo cờ máy chủ (đã tính phạm vi công ty): người có quyền giá ở
+  //  công ty khác không thấy thẻ báo lỗi tải (plan điều 25, mục 11).
+  const canSeePrice = Boolean(actions.can_view_price)
 
   const run = async (action: () => Promise<unknown>) => {
     if (busyRef.current) return
@@ -142,7 +162,10 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
               key: 'edit',
               group: 'utility',
               node: (
-                <Button variant="outline" onClick={() => navigate(appRoutes.production.orderEdit(order.id))}>
+                <Button
+                  variant="outline"
+                  onClick={() => navigate(appRoutes.production.orderEdit(order.id))}
+                >
                   <Pencil className="size-4" />
                   Sửa
                 </Button>
@@ -168,7 +191,11 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
               node: (
                 //  Nút tắt vẫn hiện để người dùng thấy lý do khi rê chuột (thiết kế màn hình M7).
                 <span title={actions.split_disabled_reason || undefined}>
-                  <Button variant="outline" disabled={!actions.can_split} onClick={() => setDialog('split')}>
+                  <Button
+                    variant="outline"
+                    disabled={!actions.can_split}
+                    onClick={() => setDialog('split')}
+                  >
                     <Split className="size-4" />
                     Tách đơn
                   </Button>
@@ -189,7 +216,11 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
               key: 'close',
               group: 'utility',
               node: (
-                <Button variant="outline" disabled={close.isPending} onClick={() => void closeOrder()}>
+                <Button
+                  variant="outline"
+                  disabled={close.isPending}
+                  onClick={() => void closeOrder()}
+                >
                   <Lock className="size-4" />
                   Đóng đơn
                 </Button>
@@ -199,7 +230,11 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
               key: 'reopen',
               group: 'utility',
               node: (
-                <Button variant="outline" disabled={reopen.isPending} onClick={() => void reopenOrder()}>
+                <Button
+                  variant="outline"
+                  disabled={reopen.isPending}
+                  onClick={() => void reopenOrder()}
+                >
                   <Undo2 className="size-4" />
                   Mở lại đơn
                 </Button>
@@ -218,9 +253,18 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
               key: 'submit',
               primary: true,
               node: (
-                <Button disabled={submit.isPending} onClick={() => void run(() => submit.mutateAsync())}>
-                  {submit.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-                  {order.approval_state === APPROVAL_STATE.NOT_SUBMITTED ? 'Gửi duyệt' : 'Gửi duyệt lại'}
+                <Button
+                  disabled={submit.isPending}
+                  onClick={() => void run(() => submit.mutateAsync())}
+                >
+                  {submit.isPending ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <Send className="size-4" />
+                  )}
+                  {order.approval_state === APPROVAL_STATE.NOT_SUBMITTED
+                    ? 'Gửi duyệt'
+                    : 'Gửi duyệt lại'}
                 </Button>
               ),
             },
@@ -238,8 +282,8 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
           <FormCard title="Sản phẩm" icon={Boxes}>
             {order.approval_state === APPROVAL_STATE.APPROVED && (
               <p className="mb-3 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
-                Đơn đã đủ duyệt, nội dung đã ký. Số đặt vẫn sửa được trong chi tiết dòng, không phải duyệt lại; máy ghi
-                nhật ký.
+                Đơn đã đủ duyệt, nội dung đã ký. Số đặt vẫn sửa được trong chi tiết dòng, không phải
+                duyệt lại; máy ghi nhật ký.
               </p>
             )}
             <OrderLinesTable lines={order.lines} onOpenLine={(line) => setOpenLineId(line.id)} />
@@ -254,7 +298,13 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
                   type="button"
                   size="sm"
                   variant="outline"
-                  onClick={() => window.open(appRoutes.production.orderPickingListPrint(order.id), '_blank', 'noopener')}
+                  onClick={() =>
+                    window.open(
+                      appRoutes.production.orderPickingListPrint(order.id),
+                      '_blank',
+                      'noopener',
+                    )
+                  }
                 >
                   <ClipboardList className="size-4" />
                   Danh sách nhận hàng
@@ -264,13 +314,27 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
           />
           {/*  Plan điều 52 (A1 chốt): người chỉ có quyền lập yêu cầu thanh toán cũng thấy thẻ để bấm nút, nhưng không thấy đơn giá. */}
           {(canSeePrice || can('payment_request', 'create')) && (
-            <OrderPayablesCard orderId={order.id} canSeePrice={canSeePrice} canEditPrice={Boolean(actions.can_edit_price)} />
+            <OrderPayablesCard
+              orderId={order.id}
+              canSeePrice={canSeePrice}
+              canEditPrice={Boolean(actions.can_edit_price)}
+            />
           )}
           <OrderTrailingCards order={order} />
         </div>
 
-        <OrderPrintDialog orderId={order.id} orderCode={order.code} open={printing} onOpenChange={setPrinting} />
-        <OrderLineDialog orderId={order.id} orderCode={order.code} lineId={openLineId} onClose={() => setOpenLineId(null)} />
+        <OrderPrintDialog
+          orderId={order.id}
+          orderCode={order.code}
+          open={printing}
+          onOpenChange={setPrinting}
+        />
+        <OrderLineDialog
+          orderId={order.id}
+          orderCode={order.code}
+          lineId={openLineId}
+          onClose={() => setOpenLineId(null)}
+        />
         <SplitOrderDialog
           order={order}
           open={dialog === 'split'}

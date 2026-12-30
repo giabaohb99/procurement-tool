@@ -22,6 +22,7 @@ import {
   listOrderStatuses,
   listSplitTargets,
   patchOrderDates,
+  patchLineChecks,
   reopenProductionOrder,
   resetOrderStatusAuto,
   setOrderStatus,
@@ -46,6 +47,7 @@ import type {
   OrderApprovalBranch,
   OrderDatesPatch,
   OrderHeaderPatch,
+  OrderLineChecks,
   OrderMutationResult,
   OrderSaveInput,
   ProductionOrderListParams,
@@ -82,7 +84,8 @@ function useInvalidateWaiting() {
 export function useSkipRemaining() {
   const invalidate = useInvalidateWaiting()
   return useMutation({
-    mutationFn: ({ requestLineId, reason }: { requestLineId: number; reason: string }) => skipRemaining(requestLineId, reason),
+    mutationFn: ({ requestLineId, reason }: { requestLineId: number; reason: string }) =>
+      skipRemaining(requestLineId, reason),
     onSuccess: invalidate,
   })
 }
@@ -101,15 +104,27 @@ const ORDER_ENTITY = 'production_order'
 const LOOKUP_STALE = 5 * 60_000
 
 export function useProcessorOptions() {
-  return useQuery({ queryKey: ['production-order', 'lookup', 'processors'], queryFn: listProcessors, staleTime: LOOKUP_STALE })
+  return useQuery({
+    queryKey: ['production-order', 'lookup', 'processors'],
+    queryFn: listProcessors,
+    staleTime: LOOKUP_STALE,
+  })
 }
 
 export function useCompanyOptions() {
-  return useQuery({ queryKey: ['production-order', 'lookup', 'companies'], queryFn: listCompanies, staleTime: LOOKUP_STALE })
+  return useQuery({
+    queryKey: ['production-order', 'lookup', 'companies'],
+    queryFn: listCompanies,
+    staleTime: LOOKUP_STALE,
+  })
 }
 
 export function useOwnerOptions() {
-  return useQuery({ queryKey: ['production-order', 'lookup', 'owners'], queryFn: listOrderOwners, staleTime: LOOKUP_STALE })
+  return useQuery({
+    queryKey: ['production-order', 'lookup', 'owners'],
+    queryFn: listOrderOwners,
+    staleTime: LOOKUP_STALE,
+  })
 }
 
 /**
@@ -118,7 +133,8 @@ export function useOwnerOptions() {
  */
 export function showWarnings(warnings: { code: string; message: string }[] | undefined) {
   const groups = new Map<string, string[]>()
-  for (const warning of warnings ?? []) groups.set(warning.code, [...(groups.get(warning.code) ?? []), warning.message])
+  for (const warning of warnings ?? [])
+    groups.set(warning.code, [...(groups.get(warning.code) ?? []), warning.message])
   for (const messages of groups.values()) toast.warning(messages.join('; '))
 }
 
@@ -146,11 +162,15 @@ export function useProductionOrder(id: number | null) {
 export function useSaveProductionOrder() {
   const invalidate = useInvalidateWaiting()
   return useMutation({
-    mutationFn: ({ id, input }: { id: number | null; input: OrderSaveInput }) => saveProductionOrder(id, input),
+    mutationFn: ({ id, input }: { id: number | null; input: OrderSaveInput }) =>
+      saveProductionOrder(id, input),
     onSuccess: (result, { id }) => {
       toast.success(id === null ? `Đã tạo đơn ${result.code}` : `Đã lưu đơn ${result.code}`)
       showWarnings(result.warnings)
-      if (result.approval_reset) toast.info('Đã đổi nơi gia công hoặc công ty: lần gửi duyệt sau bảy bộ phận duyệt lại từ đầu')
+      if (result.approval_reset)
+        toast.info(
+          'Đã đổi nơi gia công hoặc công ty: lần gửi duyệt sau bảy bộ phận duyệt lại từ đầu',
+        )
       return invalidate()
     },
     onError: (error) => {
@@ -174,7 +194,9 @@ export function useOrderBranches(id: number): { data: OrderApprovalBranch[] | nu
   const { user } = useAuth()
   if (mock) return { data: mockQuery.data }
   if (!real.data) return { data: real.isLoading ? undefined : null }
-  return { data: branchesFromStages((real.data as { stages?: ApprovalStage[] }).stages, user?.employee_id) }
+  return {
+    data: branchesFromStages((real.data as { stages?: ApprovalStage[] }).stages, user?.employee_id),
+  }
 }
 
 /** Báo kết quả chung của mọi thao tác ghi trên trang chi tiết: trạng thái vừa đổi và cảnh báo không chặn. */
@@ -196,7 +218,10 @@ export function useOrderMutations(id: number) {
   const settle = (result: OrderMutationResult, success?: string) => {
     queryClient.setQueryData(queryKeys.productionOrder.detail(id), result)
     announce(result, success)
-    return Promise.all([invalidate(), queryClient.invalidateQueries({ queryKey: queryKeys.approval.all })])
+    return Promise.all([
+      invalidate(),
+      queryClient.invalidateQueries({ queryKey: queryKeys.approval.all }),
+    ])
   }
   const onError = (error: unknown) => {
     if (error instanceof MockApiError) toast.error(extractErrorMessage(error))
@@ -227,7 +252,8 @@ export function useOrderMutations(id: number) {
       onError,
     }),
     setStatus: useMutation({
-      mutationFn: ({ status, reason }: { status: number; reason: string }) => setOrderStatus(id, status, reason),
+      mutationFn: ({ status, reason }: { status: number; reason: string }) =>
+        setOrderStatus(id, status, reason),
       onSuccess: (result) => settle(result, 'Đã đổi trạng thái'),
       onError,
     }),
@@ -244,6 +270,12 @@ export function useOrderMutations(id: number) {
     reopen: useMutation({
       mutationFn: () => reopenProductionOrder(id),
       onSuccess: (result) => settle(result, `Đã mở lại đơn ${result.code}`),
+      onError,
+    }),
+    setChecks: useMutation({
+      mutationFn: ({ lineId, patch }: { lineId: number; patch: Partial<OrderLineChecks> }) =>
+        patchLineChecks(id, lineId, patch),
+      onSuccess: (result) => settle(result, 'Đã lưu'),
       onError,
     }),
   }
@@ -283,27 +315,46 @@ export function useDeptMutations(id: number) {
   const done = (message: string) => (result: DeptActionResult) => {
     toast.success(message)
     showWarnings(result.warnings)
-    return Promise.all([invalidate(), queryClient.invalidateQueries({ queryKey: queryKeys.approval.all })])
+    return Promise.all([
+      invalidate(),
+      queryClient.invalidateQueries({ queryKey: queryKeys.approval.all }),
+    ])
   }
   const onError = (error: unknown) => {
     if (error instanceof MockApiError) toast.error(extractErrorMessage(error))
   }
   return {
     save: useMutation({
-      mutationFn: ({ code, rows }: { code: string; rows: DeptRowInput[] }) => saveDeptInfo(id, code, rows),
+      mutationFn: ({ code, rows }: { code: string; rows: DeptRowInput[] }) =>
+        saveDeptInfo(id, code, rows),
       onSuccess: done('Đã lưu thông tin bộ phận'),
       onError,
     }),
     approve: useMutation({
-      mutationFn: ({ code, rows, comment }: { code: string; rows: DeptRowInput[]; comment: string }) =>
-        approveDept(id, code, rows, comment),
+      mutationFn: ({
+        code,
+        rows,
+        comment,
+      }: {
+        code: string
+        rows: DeptRowInput[]
+        comment: string
+      }) => approveDept(id, code, rows, comment),
       onSuccess: done('Đã lưu và duyệt'),
       onError,
     }),
     decide: useMutation({
-      mutationFn: ({ code, kind, reason }: { code: string; kind: 'return' | 'reject'; reason: string }) =>
-        decideDept(id, code, kind, reason),
-      onSuccess: (result, { kind }) => done(kind === 'return' ? 'Đã trả lại đơn' : 'Đã từ chối đơn')(result),
+      mutationFn: ({
+        code,
+        kind,
+        reason,
+      }: {
+        code: string
+        kind: 'return' | 'reject'
+        reason: string
+      }) => decideDept(id, code, kind, reason),
+      onSuccess: (result, { kind }) =>
+        done(kind === 'return' ? 'Đã trả lại đơn' : 'Đã từ chối đơn')(result),
       onError,
     }),
   }
@@ -351,7 +402,9 @@ export function usePatchLinePrice(id: number) {
     onSuccess: (result) => {
       toast.success('Đã lưu đơn giá')
       showWarnings(result.warnings)
-      return queryClient.invalidateQueries({ queryKey: queryKeys.productionOrder.card(id, 'payables') })
+      return queryClient.invalidateQueries({
+        queryKey: queryKeys.productionOrder.card(id, 'payables'),
+      })
     },
     onError: (error) => {
       if (error instanceof MockApiError) toast.error(extractErrorMessage(error))

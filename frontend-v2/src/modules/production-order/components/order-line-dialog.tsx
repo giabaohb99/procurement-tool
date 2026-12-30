@@ -2,16 +2,32 @@ import { useRef, useState } from 'react'
 
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/shared/ui/dialog'
+import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { NumberInput } from '@/shared/ui/number-input'
 import { ReadOnlyValue } from '@/shared/ui/read-only-value'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { formatDate } from '@/shared/utils/format-date'
-import { useOrderLine } from '../hooks/use-production-orders'
-import type { OrderLinePackage } from '../types/production-order'
+import { useOrderLine, useOrderMutations } from '../hooks/use-production-orders'
+import type {
+  OrderLineCheckKey,
+  OrderLineChecks,
+  OrderLinePackage,
+} from '../types/production-order'
 import { formatQty } from '../utils/format-qty'
-import { ProductionReceiptEditor, type ProductionReceiptEditorHandle } from './production-receipt-editor'
+import {
+  ProductionReceiptEditor,
+  type ProductionReceiptEditorHandle,
+} from './production-receipt-editor'
 import { LockedInfoField } from './request-info-card'
 
 interface OrderLineDialogProps {
@@ -21,6 +37,10 @@ interface OrderLineDialogProps {
   lineId: number | null
   onClose: () => void
 }
+
+/** Thứ tự trong mảng là mã số máy chủ giữ (0, 1), như hai ô chọn ở popup dòng yêu cầu bản cũ. */
+const LABEL_APPROVAL_OPTIONS = ['Chưa duyệt', 'Đã duyệt'] as const
+const PACKAGING_SURVEY_OPTIONS = ['Chưa khảo sát', 'Đã khảo sát'] as const
 
 const PRODUCE_LABEL: Record<OrderLinePackage['produce_label'], string> = {
   under: 'Chưa SX hết',
@@ -55,7 +75,14 @@ export function OrderLineDialog({ orderId, orderCode, lineId, onClose }: OrderLi
             <Skeleton className="h-64 w-full" />
           </>
         ) : (
-          <LineBody key={line.id} line={line} orderId={orderId} orderCode={orderCode} editorRef={editorRef} onClose={onClose} />
+          <LineBody
+            key={line.id}
+            line={line}
+            orderId={orderId}
+            orderCode={orderCode}
+            editorRef={editorRef}
+            onClose={onClose}
+          />
         )}
       </DialogContent>
     </Dialog>
@@ -79,7 +106,12 @@ function LineBody({
   const sample = Number(line.qty_sample)
   const [qtyOrdered, setQtyOrdered] = useState(ordered)
   const [qtySample, setQtySample] = useState(sample)
-  const editable = line.can_edit_qty || line.can_edit_sample || line.can_edit_receipts
+  //  Người chỉ có quyền bốn ô nhãn (Vật tư bao bì, Nguyên liệu) cũng thấy nút Lưu; bốn ô lưu ngay khi đổi nên Lưu chỉ đóng.
+  const editable =
+    line.can_edit_qty ||
+    line.can_edit_sample ||
+    line.can_edit_receipts ||
+    Boolean(line.can_set_checks?.length)
   const cartons = line.pack_size > 0 ? Math.ceil(qtyOrdered / line.pack_size) : null
   const invoicedNotReceived = Math.max(0, Number(line.qty_invoiced) - Number(line.qty_received))
   const requestClose = () => (editorRef.current ? editorRef.current.requestClose() : onClose())
@@ -92,7 +124,8 @@ function LineBody({
         </DialogTitle>
         <DialogDescription>
           SL đặt {formatQty(line.qty_ordered)} · Đã SX {formatQty(line.qty_produced)} · Đã nhận về{' '}
-          {formatQty(line.qty_received)} · Còn lại chưa SX {formatQty(line.qty_remaining)} · {orderCode}
+          {formatQty(line.qty_received)} · Còn lại chưa SX {formatQty(line.qty_remaining)} ·{' '}
+          {orderCode}
         </DialogDescription>
       </DialogHeader>
 
@@ -106,14 +139,21 @@ function LineBody({
         <LockedInfoField label="Tên pháp lý">{line.legal_name}</LockedInfoField>
         <LockedInfoField label="ĐVT">{line.unit_name}</LockedInfoField>
         <LockedInfoField label="Quy cách thùng">
-          {line.pack_size ? `${formatQty(line.pack_size)} ${line.unit_name.toLowerCase()} một thùng` : ''}
+          {line.pack_size
+            ? `${formatQty(line.pack_size)} ${line.unit_name.toLowerCase()} một thùng`
+            : ''}
         </LockedInfoField>
-        <LockedInfoField label="SL thành phẩm (thùng)">{cartons === null ? '' : formatQty(cartons)}</LockedInfoField>
+        <LockedInfoField label="SL thành phẩm (thùng)">
+          {cartons === null ? '' : formatQty(cartons)}
+        </LockedInfoField>
         <LockedInfoField label="Từ yêu cầu">{line.request_code || 'không'}</LockedInfoField>
-        <LockedInfoField label="Ngày yêu cầu sẵn kho NCC">{formatDate(line.need_date)}</LockedInfoField>
+        <LockedInfoField label="Ngày yêu cầu sẵn kho NCC">
+          {formatDate(line.need_date)}
+        </LockedInfoField>
         <LockedInfoField label="Yêu cầu khác" multiline>
           {line.request_note || <span className="text-muted-foreground">(chưa có)</span>}
         </LockedInfoField>
+        <LineCheckFields line={line} orderId={orderId} />
         <div className="min-w-0">
           <Label className="mb-1.5" htmlFor="line-qty-ordered">
             SL đặt (chai, gói)
@@ -127,7 +167,9 @@ function LineBody({
                 className={qtyOrdered <= 0 ? 'border-destructive' : undefined}
                 onChange={setQtyOrdered}
               />
-              {qtyOrdered <= 0 && <p className="mt-1 text-xs text-destructive">Số đặt phải lớn hơn 0</p>}
+              {qtyOrdered <= 0 && (
+                <p className="mt-1 text-xs text-destructive">Số đặt phải lớn hơn 0</p>
+              )}
               <p className="mt-1 text-xs text-muted-foreground">
                 Sửa được kể cả sau khi đã gửi nơi gia công, không phải duyệt lại; máy ghi nhật ký.
               </p>
@@ -141,13 +183,20 @@ function LineBody({
             SL mẫu Lab (chai, gói)
           </Label>
           {line.can_edit_sample ? (
-            <NumberInput id="line-qty-sample" aria-label="SL mẫu Lab" value={qtySample} onChange={setQtySample} />
+            <NumberInput
+              id="line-qty-sample"
+              aria-label="SL mẫu Lab"
+              value={qtySample}
+              onChange={setQtySample}
+            />
           ) : (
             <ReadOnlyValue>{formatQty(line.qty_sample)}</ReadOnlyValue>
           )}
         </div>
         <LockedInfoField label="SL gửi NCC">{formatQty(line.qty_sent)}</LockedInfoField>
-        <LockedInfoField label="SL NCC thực sản xuất">{formatQty(line.qty_produced)}</LockedInfoField>
+        <LockedInfoField label="SL NCC thực sản xuất">
+          {formatQty(line.qty_produced)}
+        </LockedInfoField>
         <LockedInfoField label="SL xuất HĐ NCC">{formatQty(line.qty_invoiced)}</LockedInfoField>
         <LockedInfoField label="SL đã nhận về">{formatQty(line.qty_received)}</LockedInfoField>
         <LockedInfoField label="SL còn lại chưa sản xuất">
@@ -156,7 +205,9 @@ function LineBody({
             {PRODUCE_LABEL[line.produce_label]}
           </Badge>
         </LockedInfoField>
-        <LockedInfoField label="SL đã nhận HĐ, chưa nhận về">{formatQty(invoicedNotReceived)}</LockedInfoField>
+        <LockedInfoField label="SL đã nhận HĐ, chưa nhận về">
+          {formatQty(invoicedNotReceived)}
+        </LockedInfoField>
       </div>
 
       <ProductionReceiptEditor
@@ -182,5 +233,121 @@ function LineBody({
         )}
       </DialogFooter>
     </>
+  )
+}
+
+/**
+ * Bốn ô nhãn, khảo sát, dự trù của dòng đơn (hợp đồng 0.9 mục 6.11), cùng kiểu ô của popup dòng yêu cầu bản cũ. Ô nào
+ * có trong `can_set_checks` mới đổi được; đổi ô chọn là lưu ngay, ô chữ lưu khi rời ô. Lưu riêng, không chờ nút Lưu
+ * của hộp.
+ */
+function LineCheckFields({ line, orderId }: { line: OrderLinePackage; orderId: number }) {
+  const { setChecks } = useOrderMutations(orderId)
+  const allowed = new Set<OrderLineCheckKey>(line.can_set_checks ?? [])
+  const save = (patch: Partial<OrderLineChecks>) => setChecks.mutate({ lineId: line.id, patch })
+  return (
+    <>
+      <CheckChoice
+        id="line-label-approval"
+        label="Trạng thái NCC duyệt nhãn"
+        options={LABEL_APPROVAL_OPTIONS}
+        value={line.label_approval ?? 0}
+        onChange={
+          allowed.has('label_approval') ? (value) => save({ label_approval: value }) : undefined
+        }
+      />
+      <CheckChoice
+        id="line-packaging-survey"
+        label="Khảo sát VTBB"
+        options={PACKAGING_SURVEY_OPTIONS}
+        value={line.packaging_survey ?? 0}
+        onChange={
+          allowed.has('packaging_survey') ? (value) => save({ packaging_survey: value }) : undefined
+        }
+      />
+      <CheckText
+        id="line-label-plan-ref"
+        label="Đã dự trù nhãn, mã yêu cầu"
+        value={line.label_plan_ref ?? ''}
+        onSave={
+          allowed.has('label_plan_ref') ? (value) => save({ label_plan_ref: value }) : undefined
+        }
+      />
+      <CheckText
+        id="line-semi-plan-ref"
+        label="Đã dự trù BTP, mã yêu cầu"
+        value={line.semi_plan_ref ?? ''}
+        onSave={
+          allowed.has('semi_plan_ref') ? (value) => save({ semi_plan_ref: value }) : undefined
+        }
+      />
+    </>
+  )
+}
+
+function CheckChoice({
+  id,
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  id: string
+  label: string
+  options: readonly string[]
+  value: number
+  onChange?: (value: number) => void
+}) {
+  if (!onChange) return <LockedInfoField label={label}>{options[value] ?? ''}</LockedInfoField>
+  return (
+    <div className="min-w-0">
+      <Label className="mb-1.5" htmlFor={id}>
+        {label}
+      </Label>
+      <Select
+        value={String(value)}
+        onValueChange={(next) => Number(next) !== value && onChange(Number(next))}
+      >
+        <SelectTrigger id={id} className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((option, index) => (
+            <SelectItem key={option} value={String(index)}>
+              {option}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  )
+}
+
+function CheckText({
+  id,
+  label,
+  value,
+  onSave,
+}: {
+  id: string
+  label: string
+  value: string
+  onSave?: (value: string) => void
+}) {
+  const [text, setText] = useState(value)
+  if (!onSave) return <LockedInfoField label={label}>{value}</LockedInfoField>
+  return (
+    <div className="min-w-0">
+      <Label className="mb-1.5" htmlFor={id}>
+        {label}
+      </Label>
+      <Input
+        id={id}
+        value={text}
+        maxLength={100}
+        onChange={(event) => setText(event.target.value)}
+        onBlur={() => text.trim() !== value && onSave(text.trim())}
+      />
+    </div>
   )
 }

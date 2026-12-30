@@ -3,6 +3,8 @@
  * Hàm mock ở `api/` đọc kho này rồi dựng đúng dạng của `hop-dong-api.md`, kể cả trường tính sẵn.
  * Xóa cả thư mục `mock/` khi mọi khu trong `api/data-source.ts` đã là `'api'`.
  */
+import type { OrderLineChecks } from '../types/production-order'
+
 export interface MockProduct {
   id: number
   code: string
@@ -67,6 +69,8 @@ export interface MockOrderLine {
   unit_price?: number | null
   /** Khóa phòng: pl, nl, vt, gv, sc, dl, ql. */
   depts: Record<string, MockDeptBlock>
+  /** Bốn ô nhãn, khảo sát, dự trù; chưa có là chưa chọn, chưa gõ. */
+  checks?: Partial<OrderLineChecks>
 }
 
 /** Loại lần nhập: 1 Nhập thành phẩm, 2 Nhập mẫu, 3 Nhập dư, 4 Nhận về kho, 5 Trả hàng. */

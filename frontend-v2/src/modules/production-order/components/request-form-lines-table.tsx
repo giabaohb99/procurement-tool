@@ -28,7 +28,13 @@ const COLUMNS: LinesTableColumn[] = [
   { key: 'unit_name', header: 'ĐVT', width: 60, compactHidden: true },
   { key: 'qty_carton', header: 'SL (thùng) *', width: 105, minWidth: 100, hideable: false },
   { key: 'qty', header: 'SL (chai, gói)', width: 110, align: 'right' },
-  { key: 'need_date', header: 'Ngày yêu cầu sẵn kho *', width: 185, control: 'date', hideable: false },
+  {
+    key: 'need_date',
+    header: 'Ngày yêu cầu sẵn kho *',
+    width: 185,
+    control: 'date',
+    hideable: false,
+  },
   { key: 'wish_processor', header: 'NCC đề xuất', width: 170 },
   { key: 'actions', header: 'Thao tác', width: 120, align: 'center', hideable: false },
 ].map((column) => ({ ...column, sortable: false }) as LinesTableColumn)
@@ -126,7 +132,9 @@ export function RequestFormLinesTable({
           />,
           //  Dòng đã lưu mà trống ngày (yêu cầu nhân bản, plan điều 58): nhắc ngay, không đợi bấm Gửi duyệt.
           line.id != null && !line.need_date && !lineErrors.need_date && (
-            <p className="text-xs whitespace-normal text-amber-700 dark:text-amber-400">Chưa nhập ngày</p>
+            <p className="text-xs whitespace-normal text-amber-700 dark:text-amber-400">
+              Chưa nhập ngày
+            </p>
           ),
         )
       case 'wish_processor':
@@ -143,7 +151,8 @@ export function RequestFormLinesTable({
               onChangeLine(index, {
                 ...line,
                 wish_processor_id: value ? Number(value) : null,
-                wish_processor_name: processors.find((processor) => String(processor.id) === value)?.name ?? '',
+                wish_processor_name:
+                  processors.find((processor) => String(processor.id) === value)?.name ?? '',
               })
             }
           />
@@ -205,9 +214,9 @@ export function RequestFormLinesTable({
         emptyMessage="Chưa có sản phẩm nào."
       />
       <p className="text-xs text-muted-foreground">
-        Bảng chỉ hiện các ô chính. Nút cây viết ở cột Thao tác mở đủ mọi ô của dòng: loại yêu cầu, mã BDM BTP, dự trù
-        nhãn, dự trù BTP, vật tư khác, NVL khách mang qua, NCC duyệt nhãn, khảo sát VTBB, giá bán (chỉ ghi nhận, máy
-        không kiểm), yêu cầu khác.
+        Bảng chỉ hiện các ô chính. Nút cây viết ở cột Thao tác mở đủ mọi ô của dòng: loại yêu cầu,
+        mã BDM BTP, vật tư khác, NVL khách mang qua, giá bán (chỉ ghi nhận, máy không kiểm), yêu cầu
+        khác. Duyệt nhãn, khảo sát VTBB, dự trù nhãn, dự trù BTP ghi ở dòng đơn hàng.
       </p>
     </div>
   )

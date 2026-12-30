@@ -127,6 +127,8 @@ export interface OrderSaveLineInput {
   product_id: number
   qty_ordered: string
   qty_sample: string
+  /** Quy cách đã lưu; không gửi thì máy chủ điền theo dòng yêu cầu hoặc quy cách gợi ý. */
+  pack_size?: number
 }
 
 export interface OrderSaveInput {
@@ -167,6 +169,8 @@ export interface OrderActions {
   can_edit_dates?: boolean
   can_edit_texts?: boolean
   can_edit_price?: boolean
+  /** Máy chủ cho xem đơn giá, công nợ, thuế suất (quyền production_price.read và phạm vi công ty). */
+  can_view_price?: boolean
   can_upload?: boolean
   can_create_order?: boolean
 }
@@ -307,7 +311,8 @@ export interface OrderStatusOption {
 
 /* ---------- Khối chặng / nhánh của luồng duyệt nhiều nhánh (G1, thiết kế luồng nhiều nhánh mục 8) ---------- */
 
-export type ApprovalBranchState = 'todo' | 'current' | 'done' | 'kept' | 'rejected' | 'returned' | 'cancelled' | 'blocked'
+export type ApprovalBranchState =
+  'todo' | 'current' | 'done' | 'kept' | 'rejected' | 'returned' | 'cancelled' | 'blocked'
 
 export interface ApprovalStageBranch {
   node_id: number
@@ -383,13 +388,25 @@ export interface DeptActionResult {
 /* ---------- Popup dòng đơn M8 (mục 7.1, phần của dòng) ---------- */
 
 /** Gói popup dòng: mọi ô của dòng ở gói chính, thêm phần yêu cầu và quyền. Phần lần nhập do bảng Nhập kho tự đọc. */
-export interface OrderLinePackage extends OrderDetailLine {
+/** Bốn ô nhãn, khảo sát, dự trù của một dòng đơn (hợp đồng 0.9 mục 6.11): 0 chưa, 1 đã ở hai ô chọn. */
+export interface OrderLineChecks {
+  label_approval: number
+  packaging_survey: number
+  label_plan_ref: string
+  semi_plan_ref: string
+}
+
+export type OrderLineCheckKey = keyof OrderLineChecks
+
+export interface OrderLinePackage extends OrderDetailLine, Partial<OrderLineChecks> {
   need_date: string | null
   request_note: string
   shelf_life_months: number | null
   can_edit_receipts: boolean
   can_edit_qty: boolean
   can_edit_sample: boolean
+  /** Ô trong bốn ô trên người xem đổi được; máy chủ cũ chưa trả là không đổi được ô nào. */
+  can_set_checks?: OrderLineCheckKey[]
 }
 
 /* ---------- In đơn, Danh sách hàng cần nhận (thiết kế mẫu in mục 9, máy chủ Agent 3) ---------- */
