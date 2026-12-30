@@ -61,7 +61,9 @@ def _validate(db: Session, data: RequestIn, for_submit: bool) -> tuple[list[dict
                            "message": f"Dòng {i}: nơi gia công đề xuất không có trong danh mục"})
         if for_submit:
             if _qty_of(ln) <= 0:
-                errors.append({"field": f"{prefix}.qty", "message": f"Dòng {i}: {NO_QTY}"})
+                #  Màn cũ không gửi `qty` và gắn lỗi vào ô số thùng; màn mới gửi `qty` thì báo ở ô số chai.
+                field = "qty" if ln.qty is not None else "qty_carton"
+                errors.append({"field": f"{prefix}.{field}", "message": f"Dòng {i}: {NO_QTY}"})
             if ln.pack_size < 1:
                 errors.append({"field": f"{prefix}.pack_size", "message": f"Dòng {i}: chưa có quy cách thùng"})
             if ln.need_date is None:

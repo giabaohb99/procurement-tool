@@ -19,9 +19,9 @@ import { Textarea } from '@/shared/ui/textarea'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatQuantity, formatUnitPrice } from '@/shared/utils/format-money'
-import { LABEL_APPROVAL_OPTIONS, PACKAGING_SURVEY_OPTIONS, REQUEST_TEXT_FIELDS } from '../config/request-line-fields'
+import { REQUEST_KIND_OPTIONS, REQUEST_TEXT_FIELDS } from '../config/request-line-fields'
 import type { ProductionRequestLine } from '../types/production-request'
-import { leadDays, requestLineQty, type RequestLineDraft } from '../utils/request-line-draft'
+import { leadDays, requestLineQty, toRequestKind, type RequestLineDraft } from '../utils/request-line-draft'
 
 interface RequestLineDialogProps {
   /** `null` là hộp đang đóng. */
@@ -129,22 +129,20 @@ export function RequestLineDialog({
             </LockedField>
             <LockedField label="NCC đề xuất, mong muốn">{draft.wish_processor_name}</LockedField>
 
-            {REQUEST_TEXT_FIELDS.slice(0, 2).map(renderTextField)}
             <ChoiceField
-              id="request-line-label-approval"
-              label="Trạng thái NCC duyệt nhãn"
-              options={LABEL_APPROVAL_OPTIONS}
-              value={draft.label_approval}
-              onChange={editable ? (value) => patch({ label_approval: value }) : undefined}
+              id="request-line-request_kind"
+              label="Loại yêu cầu"
+              options={REQUEST_KIND_OPTIONS}
+              value={toRequestKind(draft.request_kind) - 1}
+              onChange={editable ? (value) => patch({ request_kind: value + 1 }) : undefined}
             />
-            <ChoiceField
-              id="request-line-packaging-survey"
-              label="Khảo sát VTBB"
-              options={PACKAGING_SURVEY_OPTIONS}
-              value={draft.packaging_survey}
-              onChange={editable ? (value) => patch({ packaging_survey: value }) : undefined}
-            />
-            {REQUEST_TEXT_FIELDS.slice(2).map(renderTextField)}
+            {REQUEST_TEXT_FIELDS.slice(0, 1).map(renderTextField)}
+            {/*  Bốn ô này ghi ở đơn hàng rồi máy chủ gom về, yêu cầu chỉ xem. */}
+            <LockedField label="Trạng thái NCC duyệt nhãn">{draft.label_approval_text ?? 'Chưa lên đơn'}</LockedField>
+            <LockedField label="Khảo sát VTBB">{draft.packaging_survey_text ?? 'Chưa lên đơn'}</LockedField>
+            <LockedField label="Đã dự trù nhãn, mã yêu cầu">{draft.label_plan_text ?? 'Chưa lên đơn'}</LockedField>
+            <LockedField label="Đã dự trù BTP, mã yêu cầu">{draft.semi_plan_text ?? 'Chưa lên đơn'}</LockedField>
+            {REQUEST_TEXT_FIELDS.slice(1).map(renderTextField)}
             {editable ? (
               <div className="space-y-1.5">
                 <Label htmlFor="request-line-price">{PRICE_LABEL}</Label>

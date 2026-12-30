@@ -6,7 +6,7 @@ service để trả lỗi theo ô (`lines[1].need_date`).
 from datetime import date
 from decimal import Decimal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.core.production_codes import ProductionRequestKind
 
@@ -22,6 +22,17 @@ class RequestLineIn(BaseModel):
     wish_processor_id: int | None = None
     #  1 Mới, 2 Xử lý (`ProductionRequestKind`); chữ hay số khác trả 422.
     request_kind: ProductionRequestKind = ProductionRequestKind.NEW
+
+    @field_validator("request_kind", mode="before")
+    @classmethod
+    def _kind_from_text(cls, value):
+        """Màn cũ (0f0b42186, chủ dự án chốt 30/12 erp-v2 dùng lại) gửi ô chữ: *Xử lý* là 2, chữ khác hoặc trống là 1. Màn mới gửi
+        số 1, 2; số khác vẫn 422."""
+        if value is None:
+            return ProductionRequestKind.NEW
+        if isinstance(value, str) and not value.strip().isdigit():
+            return ProductionRequestKind.REWORK if value.strip().lower() == "xử lý" else ProductionRequestKind.NEW
+        return value
     bdm_btp_code: str = Field("", max_length=50)
     other_material_note: str = Field("", max_length=500)
     customer_material_note: str = Field("", max_length=500)

@@ -17,6 +17,8 @@ export interface RequestLineDraft extends RequestLineExtras {
   unit_name: string
   pack_size: number
   qty_carton: number
+  /** Số chai, gói đang lưu cùng số thùng và quy cách lúc tải: không đổi hai ô đó thì gửi lại đúng số này, không nhân lại. */
+  saved?: { qty: string; qty_carton: number; pack_size: number }
   need_date: string
   wish_processor_id: number | null
   wish_processor_name: string
@@ -49,12 +51,8 @@ export function emptyRequestLine(): RequestLineDraft {
     need_date: '',
     wish_processor_id: null,
     wish_processor_name: '',
-    request_kind: 'Mới',
+    request_kind: 1,
     bdm_btp_code: '',
-    label_approval: 0,
-    packaging_survey: 0,
-    label_plan_ref: '',
-    semi_plan_ref: '',
     other_material_note: '',
     customer_material_note: '',
     min_sale_price: 0,
@@ -64,7 +62,15 @@ export function emptyRequestLine(): RequestLineDraft {
 
 /** Nhân bản một dòng ở trang tạo, sửa (plan điều 58): chép mọi ô, thành dòng mới chưa lưu. */
 export function duplicateRequestLine(line: RequestLineDraft): RequestLineDraft {
-  return { ...line, key: nextKey(), id: null }
+  return {
+    ...line,
+    key: nextKey(),
+    id: null,
+    label_approval_text: undefined,
+    packaging_survey_text: undefined,
+    label_plan_text: undefined,
+    semi_plan_text: undefined,
+  }
 }
 
 export function toRequestLineDraft(line: ProductionRequestLine): RequestLineDraft {
@@ -79,15 +85,16 @@ export function toRequestLineDraft(line: ProductionRequestLine): RequestLineDraf
     unit_name: line.unit_name,
     pack_size: line.pack_size,
     qty_carton: Number(line.qty_carton) || 0,
+    saved: { qty: line.qty, qty_carton: Number(line.qty_carton) || 0, pack_size: line.pack_size },
     need_date: line.need_date ?? '',
     wish_processor_id: line.wish_processor_id,
     wish_processor_name: line.wish_processor_name,
-    request_kind: line.request_kind,
+    request_kind: toRequestKind(line.request_kind),
     bdm_btp_code: line.bdm_btp_code,
-    label_approval: line.label_approval,
-    packaging_survey: line.packaging_survey,
-    label_plan_ref: line.label_plan_ref,
-    semi_plan_ref: line.semi_plan_ref,
+    label_approval_text: line.label_approval_text,
+    packaging_survey_text: line.packaging_survey_text,
+    label_plan_text: line.label_plan_text,
+    semi_plan_text: line.semi_plan_text,
     other_material_note: line.other_material_note,
     customer_material_note: line.customer_material_note,
     min_sale_price: Number(line.min_sale_price) || 0,
@@ -110,8 +117,18 @@ export function applyProduct(line: RequestLineDraft, product: RequestProductOpti
 }
 
 /** Số chai, gói: số thùng nhân quy cách. Ví dụ 50 thùng, 100 gói một thùng là 5.000. */
-export function requestLineQty(line: Pick<RequestLineDraft, 'qty_carton' | 'pack_size'>): number {
-  return line.qty_carton * line.pack_size
+export function requestLineQty(line: Pick<RequestLineDraft, 'qty_carton' | 'pack_size' | 'saved'>): number {
+  return keepsSavedQty(line) ? Number(line.saved?.qty) : line.qty_carton * line.pack_size
+}
+
+/** 1.000 chai quy cách 12 lưu thành 83,333 thùng; nhân ngược ra 999,996. Chưa đổi thùng, quy cách thì giữ số chai đang lưu. */
+function keepsSavedQty({ saved, qty_carton, pack_size }: Pick<RequestLineDraft, 'qty_carton' | 'pack_size' | 'saved'>): boolean {
+  return Boolean(saved?.qty) && saved?.qty_carton === qty_carton && saved?.pack_size === pack_size
+}
+
+/** Máy chủ trả số 1, 2; dữ liệu mẫu cũ còn ghi chữ. */
+export function toRequestKind(value: number | string | null | undefined): number {
+  return value === 2 || value === '2' || value === 'Xử lý' ? 2 : 1
 }
 
 /** Số ngày sản xuất: ngày yêu cầu sẵn kho trừ ngày lập. Thiếu một trong hai ngày thì `null`. */
@@ -137,15 +154,12 @@ export function toRequestLineInput(line: RequestLineDraft): ProductionRequestLin
     id: line.id,
     product_id: line.product_id ?? 0,
     qty_carton: String(line.qty_carton),
+    ...(keepsSavedQty(line) ? { qty: line.saved?.qty } : {}),
     pack_size: line.pack_size,
     need_date: line.need_date || null,
     wish_processor_id: line.wish_processor_id,
-    request_kind: line.request_kind.trim(),
+    request_kind: toRequestKind(line.request_kind),
     bdm_btp_code: line.bdm_btp_code.trim(),
-    label_approval: line.label_approval,
-    packaging_survey: line.packaging_survey,
-    label_plan_ref: line.label_plan_ref.trim(),
-    semi_plan_ref: line.semi_plan_ref.trim(),
     other_material_note: line.other_material_note.trim(),
     customer_material_note: line.customer_material_note.trim(),
     min_sale_price: line.min_sale_price > 0 ? String(line.min_sale_price) : null,
