@@ -96,3 +96,25 @@ def test_cau_gia_kieu_cu_gop_nhieu_thay_doi_chi_che_doan_gia(sx):
     assert any(r["message"] == OLD_COMBINED for r in shown)
     assert pol.audit_message_for_viewer("update", "Đơn giá gia công: 5 → 6", frozenset()) == \
         "Đơn giá gia công: (không đủ quyền xem số tiền)"
+
+
+def test_khoan_cong_no_tra_id_phieu_nhap(sx):
+    """Agent 6, A1 30/12: mỗi khoản trả `stock_doc_id`, `receipt_id`, `order_line_id` để màn bấm mở phiếu nhập."""
+    from decimal import Decimal
+
+    from app.modules.production import payable_service
+    from app.modules.production.model import ProductionOrder, ProductionOrderLine, ProductionReceipt
+
+    _rid, (lid,) = _approved_request(sx)
+    oid = _create_order(sx, [lid])["id"]
+    line = sx.db.query(ProductionOrderLine).filter_by(order_id=oid).one()
+    line.unit_price = Decimal("1000")
+    receipt = ProductionReceipt(order_id=oid, order_line_id=line.id, receipt_no=1, kind=1, doc_date=line.created_at.date(),
+                                qty=Decimal("10"), posted_qty=Decimal("10"), state=2)
+    sx.db.add(receipt)
+    sx.db.flush()
+    payable_service.sync_payables(sx.db, [line.id])
+    sx.db.commit()
+    card = payable_service.card(sx.db, sx.db.get(ProductionOrder, oid))
+    entry = card["entries"][0]
+    assert (entry["receipt_id"], entry["order_line_id"]) == (receipt.id, line.id) and "stock_doc_id" in entry

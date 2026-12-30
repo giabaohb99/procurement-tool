@@ -733,6 +733,7 @@ Thẻ bày lại (plan điều 64, bản 0.6). Không đổi cách tính tiền;
 |---|---|
 | `split` | `{"paid", "pending", "unrequested"}`: ba phần không chồng nhau, cộng lại đúng bằng `payable` (tổng phải trả gồm thuế). `paid` đã trả; `pending` đang đề nghị (nằm trong yêu cầu thanh toán còn sống chưa chi: nháp, chờ duyệt, đã duyệt); `unrequested` phần còn lại |
 | `entries[]` thêm | `invoice_no` (rỗng thì màn ghi *Chưa có số hóa đơn*); `receipt_creator_name` người lập lần nhập trên đơn (họ tên, không có hồ sơ nhân sự thì email); `paid`, `pending`, `unrequested` ba phần của khoản (cộng lại bằng `total` của khoản); `payment_requests[]` các yêu cầu thanh toán chạm khoản: `id`, `code`, `status`, `status_label`, `creator_name` (**người lập phiếu** ở plan điều 64 là người lập yêu cầu thanh toán, A1 chốt), `amount` (phần của khoản này) |
+| `entries[]` thêm (30/12, Agent 6) | `stock_doc_id` (id phiếu kho của lần nhập, `null` khi chưa ghi sổ; màn bấm dòng mở phiếu nhập ở phân hệ Kho), `receipt_id` (id lần nhập), `order_line_id` (mở popup dòng đơn) |
 | `unpriced_lines[]` | Dòng đã nhập hàng (số đã sản xuất lớn hơn 0) mà chưa có đơn giá: `order_line_id`, `product_code`, `qty`, `unit_name`. Màn nhắc *SXDEMO03 đã nhập 200 chai nhưng chưa có đơn giá nên chưa tính nợ* |
 | `has_content` | `true` khi có khoản phải trả, hoặc có yêu cầu thanh toán, hoặc `unpriced_lines` không rỗng; `false` thì màn ẩn cả thẻ |
 
