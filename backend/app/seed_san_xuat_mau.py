@@ -1341,7 +1341,6 @@ def align_times(self: Seeder) -> None:
         if day is None:
             continue
         base = _utc_at(day, clock)
-        doc.created_at = base
         #  Ô giờ của các việc thuộc chứng từ: (giờ đang ghi, khóa phụ để giữ thứ tự, đối tượng, tên cột).
         slots: list[tuple] = []
         approval_times = []
@@ -1366,6 +1365,13 @@ def align_times(self: Seeder) -> None:
         if entity == "production_order":
             slots += [(log.created_at, 5, log, "created_at")
                       for log in db.query(ProductionStatusLog).filter(ProductionStatusLog.order_id == doc.id)]
+        times = [slot[0] for slot in slots if slot[0] is not None]
+        if times and min(times) < base:
+            #  Chứng từ lập HÔM NAY mà seed chạy trước giờ lập dự định (sáng sớm, rà Agent 5): đã có việc trước 09:15. Giờ chạy
+            #  vốn cùng ngày lập và đúng thứ tự, nên chỉ giữ giờ lập không sau việc đầu tiên, không dời gì.
+            doc.created_at = min(doc.created_at or min(times), min(times))
+            continue
+        doc.created_at = base
         known = [t for t in approval_times if t is not None]
         creates = [a.created_at for a in audits if a.action == "create" and a.created_at is not None]
         cutoff = max(known) if known else (min(creates) if creates else None)
