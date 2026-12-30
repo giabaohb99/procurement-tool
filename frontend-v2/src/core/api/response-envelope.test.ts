@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { describeAxiosStatusMessage, extractErrorMessage } from './response-envelope'
+import {
+  describeAxiosStatusMessage,
+  extractErrorMessage,
+  OFFLINE_LOAD_MESSAGE,
+  OFFLINE_SAVE_MESSAGE,
+} from './response-envelope'
 
 const FALLBACK = 'Có lỗi xảy ra, vui lòng thử lại'
 
@@ -100,5 +105,23 @@ describe('extractErrorMessage', () => {
     expect(describeAxiosStatusMessage('Network Error')).toBe('')
     expect(describeAxiosStatusMessage('Request failed with status code 50')).toBe('')
     expect(describeAxiosStatusMessage(undefined)).toBe('')
+  })
+})
+
+describe('lỗi mất kết nối', () => {
+  const offline = (method: string) => ({ isAxiosError: true, message: 'Network Error', config: { method } })
+
+  it('lỗi axios không có phản hồi: lệnh ghi và lệnh đọc mỗi loại một câu tiếng Việt', () => {
+    expect(extractErrorMessage(offline('post'))).toBe(OFFLINE_SAVE_MESSAGE)
+    expect(extractErrorMessage(offline('PATCH'))).toBe(OFFLINE_SAVE_MESSAGE)
+    expect(extractErrorMessage(offline('get'))).toBe(OFFLINE_LOAD_MESSAGE)
+  })
+
+  it('có phản hồi, hết giờ chờ hay không phải lỗi axios thì giữ câu cũ', () => {
+    expect(extractErrorMessage({ ...offline('post'), response: { data: { error: { message: 'Đơn đã đóng' } } } })).toBe('Đơn đã đóng')
+    expect(extractErrorMessage({ isAxiosError: true, message: 'timeout of 1000ms exceeded', config: { method: 'post' } })).toBe(
+      'timeout of 1000ms exceeded',
+    )
+    expect(extractErrorMessage({ message: 'Network Error' })).toBe('Network Error')
   })
 })
