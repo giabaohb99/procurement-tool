@@ -65,6 +65,13 @@ READ_GATED_MESSAGE_PREFIXES: dict[str, tuple[Gate, str]] = {
     "Đơn giá gia công dòng ": (_PRODUCTION_PRICE_READ, "Sửa đơn giá gia công (không đủ quyền xem số tiền)"),
 }
 
+#  Đoạn giữa câu -> (cổng, chữ thay): câu gộp nhiều thay đổi, chỉ che ĐOẠN mang số tiền, phần còn lại vẫn đọc được. Đoạn kéo tới
+#  dấu `;` kế tiếp hoặc hết câu. Bản lưu đơn hàng sản xuất trước eca5d17bf ghi đơn giá kiểu
+#  *Dòng 1 (SXA01): Đơn giá gia công: (trống) → 1.234; Dự trù nhãn: ...* (rà Agent 3, A1 29/12), câu đó còn trong nhật ký dev.
+READ_GATED_MESSAGE_PARTS: dict[str, tuple[Gate, str]] = {
+    "Đơn giá gia công: ": (_PRODUCTION_PRICE_READ, "Đơn giá gia công: (không đủ quyền xem số tiền)"),
+}
+
 
 def _all_pairs() -> frozenset[Pair]:
     pairs: set[Pair] = set()
@@ -75,6 +82,8 @@ def _all_pairs() -> frozenset[Pair]:
     for gate, _msg in READ_GATED_ACTIONS.values():
         pairs.update(gate)
     for gate, _msg in READ_GATED_MESSAGE_PREFIXES.values():
+        pairs.update(gate)
+    for gate, _msg in READ_GATED_MESSAGE_PARTS.values():
         pairs.update(gate)
     return frozenset(pairs)
 
@@ -128,12 +137,43 @@ def audit_message_for_viewer(action: str | None, message: str | None, gates: fro
     for prefix, (gate, generic) in READ_GATED_MESSAGE_PREFIXES.items():
         if (message or "").startswith(prefix) and not _passes(gate, gates):
             return generic
-    return message or ""
+    text = message or ""
+    for part, (gate, replacement) in READ_GATED_MESSAGE_PARTS.items():
+        if part in text and not _passes(gate, gates):
+            text = _mask_parts(text, part, replacement)
+    return text
+
+
+def _mask_parts(text: str, part: str, replacement: str) -> str:
+    """Thay mọi đoạn bắt đầu bằng `part`, kéo tới dấu `;` kế tiếp (hoặc hết câu), bằng `replacement`."""
+    out, start = [], 0
+    while True:
+        i = text.find(part, start)
+        if i < 0:
+            out.append(text[start:])
+            return "".join(out)
+        end = text.find(";", i)
+        out.append(text[start:i])
+        out.append(replacement)
+        if end < 0:
+            return "".join(out)
+        start = end
 
 
 def blocked_message_prefixes(gates: frozenset[Pair]) -> list[str]:
     """Đầu câu mà người này KHÔNG được đọc (loại khỏi ô tìm theo nội dung câu, như `blocked_actions`)."""
     return [p for p, (gate, _m) in READ_GATED_MESSAGE_PREFIXES.items() if not _passes(gate, gates)]
+
+
+def price_message_patterns() -> list[str]:
+    """Mẫu LIKE của mọi câu mang đơn giá gia công (đầu câu, đoạn giữa câu): Sản xuất loại khỏi ô tìm theo phạm vi công ty."""
+    return ([f"{p}%" for p, (gate, _m) in READ_GATED_MESSAGE_PREFIXES.items() if gate == _PRODUCTION_PRICE_READ]
+            + [f"%{p}%" for p, (gate, _m) in READ_GATED_MESSAGE_PARTS.items() if gate == _PRODUCTION_PRICE_READ])
+
+
+def blocked_message_parts(gates: frozenset[Pair]) -> list[str]:
+    """Đoạn giữa câu mà người này KHÔNG được đọc: câu chứa đoạn đó loại khỏi ô tìm theo nội dung (tìm số tiền ra dòng = lộ)."""
+    return [p for p, (gate, _m) in READ_GATED_MESSAGE_PARTS.items() if not _passes(gate, gates)]
 
 
 def blocked_actions(gates: frozenset[Pair]) -> set[str]:

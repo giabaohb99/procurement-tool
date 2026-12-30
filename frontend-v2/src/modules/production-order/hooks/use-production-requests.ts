@@ -3,17 +3,9 @@ import { toast } from 'sonner'
 
 import { extractErrorMessage } from '@/core/api'
 import { queryKeys } from '@/shared/constants/query-keys'
-import {
-  productionRequestApi,
-  type RequestDecision,
-  type RequestOptionKind,
-} from '../api/production-request-api'
+import { productionRequestApi, type RequestDecision, type RequestOptionKind } from '../api/production-request-api'
 import { MockApiError } from '../mock/mock-util'
-import type {
-  ProductionRequestDetail,
-  ProductionRequestInput,
-  ProductionRequestListParams,
-} from '../types/production-request'
+import type { ProductionRequestDetail, ProductionRequestInput, ProductionRequestListParams } from '../types/production-request'
 
 const keys = queryKeys.productionRequest
 /** Gập thẻ rồi mở lại trong 30 giây không gọi lại máy chủ. */
@@ -53,13 +45,11 @@ export function useRequestReceipts(id: number) {
   })
 }
 
-/** `enabled` false: trang chi tiết đang chỉ xem, không gọi danh mục của ô nhập (đường công ty cần quyền sửa). */
-export function useRequestOptions(kind: RequestOptionKind, requestId?: number, enabled = true) {
+export function useRequestOptions(kind: RequestOptionKind, requestId?: number) {
   return useQuery({
     queryKey: [...keys.all, 'options', kind, requestId ?? null],
     queryFn: () => productionRequestApi.options(kind, requestId),
     staleTime: CATALOG_STALE_TIME,
-    enabled,
   })
 }
 
@@ -67,16 +57,6 @@ export function useRequestProducts(keyword: string) {
   return useQuery({
     queryKey: [...keys.all, 'products', keyword],
     queryFn: () => productionRequestApi.products(keyword),
-    placeholderData: keepPreviousData,
-    staleTime: CATALOG_STALE_TIME,
-  })
-}
-
-/** Gợi ý mã định mức cho ô Mã BDM BTP (L07); `data` null là máy chủ chưa có đường gợi ý. */
-export function useRequestBomLookup(q: string, productId: number | null) {
-  return useQuery({
-    queryKey: [...keys.all, 'bom-lookup', q, productId ?? 0],
-    queryFn: () => productionRequestApi.bomLookup(q, productId),
     placeholderData: keepPreviousData,
     staleTime: CATALOG_STALE_TIME,
   })
@@ -117,35 +97,12 @@ export function useProductionRequestMutations() {
 
   return {
     save: useMutation({
-      /** `approverName`: người sẽ duyệt, ghi vào câu báo gửi duyệt (thay ô Người duyệt đã bỏ, plan điều 63). */
-      mutationFn: ({
-        id,
-        input,
-      }: {
-        id: number | null
-        input: ProductionRequestInput
-        approverName?: string
-      }) => productionRequestApi.save(id, input),
-      onSuccess: (request, { input, approverName }) => {
-        //  Thay ngay bản chi tiết bằng bản vừa lưu: trang chi tiết bỏ bản đang gõ là thấy số mới, không nháy về số cũ.
-        queryClient.setQueryData(keys.detail(request.id), request)
+      mutationFn: ({ id, input }: { id: number | null; input: ProductionRequestInput }) =>
+        productionRequestApi.save(id, input),
+      onSuccess: (request, { input }) => {
         const submitted = input.submit && !hasNoFlow(request)
-        toast.success(
-          submitted
-            ? `Đã lưu và gửi duyệt ${request.code}${approverName ? `, chờ ${approverName} duyệt` : ''}`
-            : `Đã lưu ${request.code}`,
-        )
+        toast.success(submitted ? `Đã lưu và gửi duyệt ${request.code}` : `Đã lưu ${request.code}`)
         showWarnings(request)
-        return refresh()
-      },
-      onError,
-    }),
-    returnApproved: useMutation({
-      mutationFn: ({ id, reason }: { id: number; reason: string }) =>
-        productionRequestApi.returnApproved(id, reason),
-      onSuccess: (request) => {
-        queryClient.setQueryData(keys.detail(request.id), request)
-        toast.success(`Đã trả lại ${request.code} để Kinh doanh sửa`)
         return refresh()
       },
       onError,
@@ -160,15 +117,13 @@ export function useProductionRequestMutations() {
       onError,
     }),
     cancel: useMutation({
-      mutationFn: ({ id, reason }: { id: number; reason: string }) =>
-        productionRequestApi.cancel(id, reason),
+      mutationFn: ({ id, reason }: { id: number; reason: string }) => productionRequestApi.cancel(id, reason),
       onSuccess: done('Đã hủy yêu cầu'),
       onError,
     }),
     decide: useMutation({
       mutationFn: (decision: RequestDecision) => productionRequestApi.decide(decision),
-      onSuccess: (_result, { kind }) =>
-        done(kind === 'approve' ? 'Đã duyệt yêu cầu' : 'Đã trả lại yêu cầu')(),
+      onSuccess: (_result, { kind }) => done(kind === 'approve' ? 'Đã duyệt yêu cầu' : 'Đã trả lại yêu cầu')(),
       onError,
     }),
   }

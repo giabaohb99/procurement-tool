@@ -5,29 +5,20 @@ import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Label } from '@/shared/ui/label'
 import { NumberInput } from '@/shared/ui/number-input'
+import { ReadOnlyValue } from '@/shared/ui/read-only-value'
 import { Skeleton } from '@/shared/ui/skeleton'
-import { Textarea } from '@/shared/ui/textarea'
-import { cn } from '@/shared/utils/cn'
-import { canEditOrderDate, type OrderDateKey } from '../config/order-dates'
+import { formatDate } from '@/shared/utils/format-date'
 import { useOrderLine } from '../hooks/use-production-orders'
-import { useLineReceipts, useReceiptMutations } from '../hooks/use-production-receipts'
-import type { OrderDatesPatch, OrderLinePackage, ProductionOrderDetail } from '../types/production-order'
+import type { OrderLinePackage } from '../types/production-order'
 import { formatQty } from '../utils/format-qty'
-import { hasLineChecks } from '../utils/order-line-checks'
-import { packText } from '../utils/order-line-draft'
-import { AutoSaveMark, FieldGroup, PlainField } from './detail-fields'
-import { MilestoneTimeline, type Milestone } from './milestone-timeline'
-import { OrderDateInput } from './order-date-input'
-import { OrderLineCheckFields } from './order-line-checks'
-import { CatalogSection, RequestInfoSection } from './order-line-sections'
-import { ProgressBar } from './progress-bars'
 import { ProductionReceiptEditor, type ProductionReceiptEditorHandle } from './production-receipt-editor'
+import { LockedInfoField } from './request-info-card'
 
 interface OrderLineDialogProps {
-  order: ProductionOrderDetail
+  orderId: number
+  orderCode: string
   /** Dòng đang mở; null là đóng. */
   lineId: number | null
-  onPatchDates: (patch: OrderDatesPatch) => Promise<unknown>
   onClose: () => void
 }
 
@@ -38,16 +29,14 @@ const PRODUCE_LABEL: Record<OrderLinePackage['produce_label'], string> = {
 }
 
 /**
- * M8 *Popup dòng đơn* của dòng đã lưu (hợp đồng 7.1; bày theo plan điều 62, 66, 68). Thứ tự đọc: Thời gian, Tiến độ, Số
- * lượng, Nhãn và vật tư bao bì, Nhập kho nhiều lần, Ghi chú của Sản xuất, rồi hai nhóm chỉ xem.
- *
- * Bảng *Nhập kho nhiều lần* (`ProductionReceiptEditor`) là cửa đóng duy nhất: Đóng, Lưu, nút x, Esc, bấm ra ngoài đều gọi
- * `requestClose()`; có thay đổi (lần nhập, số đặt, số mẫu) thì bảng hỏi một lần rồi lưu cả lượt. Ngày mốc, bốn ô nhãn và
- * ghi chú tự lưu, không đi qua câu hỏi đó.
+ * M8 *Popup dòng đơn* (thiết kế màn hình M8, hợp đồng 7.1). Nửa trên: ô khóa của dòng, ô số đặt và số mẫu Lab gõ được
+ * theo `can_edit_qty`, `can_edit_sample`. Nửa dưới: bảng *Nhập kho nhiều lần* của Agent 6 (`ProductionReceiptEditor`),
+ * cũng là cửa đóng duy nhất: Đóng, Lưu, nút x, Esc, bấm ra ngoài đều gọi `requestClose()`; có thay đổi (lần nhập, số
+ * đặt, số mẫu) thì bảng hỏi một lần rồi lưu cả lượt.
  */
-export function OrderLineDialog({ order, lineId, onPatchDates, onClose }: OrderLineDialogProps) {
+export function OrderLineDialog({ orderId, orderCode, lineId, onClose }: OrderLineDialogProps) {
   const editorRef = useRef<ProductionReceiptEditorHandle>(null)
-  const { data: loaded, isLoading } = useOrderLine(order.id, lineId)
+  const { data: loaded, isLoading } = useOrderLine(orderId, lineId)
   //  Lúc hộp đang đóng (lineId vừa về null) vẫn vẽ dòng cũ cho hết hiệu ứng, không nháy chữ Đang tải.
   const lastRef = useRef<OrderLinePackage | undefined>(undefined)
   if (loaded) lastRef.current = loaded
@@ -56,14 +45,7 @@ export function OrderLineDialog({ order, lineId, onPatchDates, onClose }: OrderL
 
   return (
     <Dialog open={lineId !== null} onOpenChange={(open) => !open && requestClose()}>
-      <DialogContent
-        className="sm:max-w-6xl"
-        //  Ô gõ được đầu tiên là ô ngày: để hộp tự đặt con trỏ vào đó thì vừa mở popup đã sổ lịch.
-        onOpenAutoFocus={(event) => {
-          event.preventDefault()
-          ;(event.currentTarget as HTMLElement).focus()
-        }}
-      >
+      <DialogContent className="sm:max-w-6xl">
         {(lineId !== null && isLoading) || !line ? (
           <>
             <DialogHeader>
@@ -73,14 +55,7 @@ export function OrderLineDialog({ order, lineId, onPatchDates, onClose }: OrderL
             <Skeleton className="h-64 w-full" />
           </>
         ) : (
-          <LineBody
-            key={line.id}
-            line={line}
-            order={order}
-            editorRef={editorRef}
-            onPatchDates={onPatchDates}
-            onClose={onClose}
-          />
+          <LineBody key={line.id} line={line} orderId={orderId} orderCode={orderCode} editorRef={editorRef} onClose={onClose} />
         )}
       </DialogContent>
     </Dialog>
@@ -89,120 +64,106 @@ export function OrderLineDialog({ order, lineId, onPatchDates, onClose }: OrderL
 
 function LineBody({
   line,
-  order,
+  orderId,
+  orderCode,
   editorRef,
-  onPatchDates,
   onClose,
 }: {
   line: OrderLinePackage
-  order: ProductionOrderDetail
+  orderId: number
+  orderCode: string
   editorRef: React.RefObject<ProductionReceiptEditorHandle | null>
-  onPatchDates: (patch: OrderDatesPatch) => Promise<unknown>
   onClose: () => void
 }) {
   const ordered = Number(line.qty_ordered)
   const sample = Number(line.qty_sample)
   const [qtyOrdered, setQtyOrdered] = useState(ordered)
   const [qtySample, setQtySample] = useState(sample)
-  //  Đơn còn nháp thì số lượng, ghi chú là của bản đang gõ ở bảng sản phẩm: ở đây chỉ xem số đã lưu, kẻo hai nơi giữ hai số.
-  const onPageDraft = Boolean(order.actions.can_edit)
-  const canQty = line.can_edit_qty && !onPageDraft
-  const canSample = line.can_edit_sample && !onPageDraft
-  const unit = line.unit_name.toLowerCase()
+  const editable = line.can_edit_qty || line.can_edit_sample || line.can_edit_receipts
+  const cartons = line.pack_size > 0 ? Math.ceil(qtyOrdered / line.pack_size) : null
+  const invoicedNotReceived = Math.max(0, Number(line.qty_invoiced) - Number(line.qty_received))
   const requestClose = () => (editorRef.current ? editorRef.current.requestClose() : onClose())
 
   return (
     <>
       <DialogHeader>
         <DialogTitle>
-          Dòng {line.line_no}: {line.product_code}, {formatQty(line.qty_ordered)} {unit}
+          Dòng {line.line_no}: {line.product_name}
         </DialogTitle>
         <DialogDescription>
-          {line.product_name} · {order.code} · {order.processor_name}
+          SL đặt {formatQty(line.qty_ordered)} · Đã SX {formatQty(line.qty_produced)} · Đã nhận về{' '}
+          {formatQty(line.qty_received)} · Còn lại chưa SX {formatQty(line.qty_remaining)} · {orderCode}
         </DialogDescription>
       </DialogHeader>
 
-      <LineTimeline line={line} order={order} onPatchDates={onPatchDates} />
-
-      <FieldGroup
-        title="Tiến độ"
-        aside={Number(line.qty_produced) > 0 && <Badge variant="outline">{PRODUCE_LABEL[line.produce_label]}</Badge>}
-        className="sm:grid-cols-1"
-      >
-        <ProgressBar label="Đã sản xuất" value={line.qty_produced} max={line.qty_sent} />
-        <ProgressBar label="Có hóa đơn" value={line.qty_invoiced} max={line.qty_sent} />
-        <ProgressBar label="Đã nhận về" value={line.qty_received} max={line.qty_ordered} />
-      </FieldGroup>
-
-      <FieldGroup title="Số lượng" className="lg:grid-cols-3">
-        {canQty ? (
-          <div className="min-w-0">
-            <Label className="mb-1.5" htmlFor="line-qty-ordered">
-              SL đặt ({unit})
-            </Label>
-            <NumberInput
-              id="line-qty-ordered"
-              aria-label="SL đặt"
-              value={qtyOrdered}
-              className={qtyOrdered <= 0 ? 'border-destructive' : undefined}
-              onChange={setQtyOrdered}
-            />
-            {qtyOrdered <= 0 && <p className="mt-1 text-xs text-destructive">Số đặt phải lớn hơn 0</p>}
-            {/*  Hạ số đặt dưới số đã nhận về thì nhắc, không chặn (điều 61, L13). */}
-            {qtyOrdered > 0 && qtyOrdered < Number(line.qty_received) && (
-              <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
-                Thấp hơn số đã nhận về ({formatQty(line.qty_received)}), vẫn lưu được
+      {/*  Hai cột, thứ tự ô như bản mẫu 1.1 (M8). */}
+      <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+        <LockedInfoField label="Mã hàng">{line.product_code}</LockedInfoField>
+        <LockedInfoField label="Phân loại">{line.category_name}</LockedInfoField>
+        <LockedInfoField label="Tên hàng" className="min-w-0 sm:col-span-2">
+          {line.product_name}
+        </LockedInfoField>
+        <LockedInfoField label="Tên pháp lý">{line.legal_name}</LockedInfoField>
+        <LockedInfoField label="ĐVT">{line.unit_name}</LockedInfoField>
+        <LockedInfoField label="Quy cách thùng">
+          {line.pack_size ? `${formatQty(line.pack_size)} ${line.unit_name.toLowerCase()} một thùng` : ''}
+        </LockedInfoField>
+        <LockedInfoField label="SL thành phẩm (thùng)">{cartons === null ? '' : formatQty(cartons)}</LockedInfoField>
+        <LockedInfoField label="Từ yêu cầu">{line.request_code || 'không'}</LockedInfoField>
+        <LockedInfoField label="Ngày yêu cầu sẵn kho NCC">{formatDate(line.need_date)}</LockedInfoField>
+        <LockedInfoField label="Yêu cầu khác" multiline>
+          {line.request_note || <span className="text-muted-foreground">(chưa có)</span>}
+        </LockedInfoField>
+        <div className="min-w-0">
+          <Label className="mb-1.5" htmlFor="line-qty-ordered">
+            SL đặt (chai, gói)
+          </Label>
+          {line.can_edit_qty ? (
+            <>
+              <NumberInput
+                id="line-qty-ordered"
+                aria-label="SL đặt"
+                value={qtyOrdered}
+                className={qtyOrdered <= 0 ? 'border-destructive' : undefined}
+                onChange={setQtyOrdered}
+              />
+              {qtyOrdered <= 0 && <p className="mt-1 text-xs text-destructive">Số đặt phải lớn hơn 0</p>}
+              <p className="mt-1 text-xs text-muted-foreground">
+                Sửa được kể cả sau khi đã gửi nơi gia công, không phải duyệt lại; máy ghi nhật ký.
               </p>
-            )}
-            <p className="mt-1 text-xs text-muted-foreground">
-              {packText(qtyOrdered, line.pack_size)}. Sửa được kể cả sau khi đã gửi nơi gia công, không phải duyệt lại; máy ghi
-              nhật ký.
-            </p>
-          </div>
-        ) : (
-          <PlainField label={`SL đặt (${unit})`}>
-            {formatQty(line.qty_ordered)}
-            <span className="ml-2 text-xs font-normal text-muted-foreground">{packText(ordered, line.pack_size)}</span>
-          </PlainField>
-        )}
-        {canSample ? (
-          <div className="min-w-0">
-            <Label className="mb-1.5" htmlFor="line-qty-sample">
-              SL mẫu Lab ({unit})
-            </Label>
+            </>
+          ) : (
+            <ReadOnlyValue>{formatQty(line.qty_ordered)}</ReadOnlyValue>
+          )}
+        </div>
+        <div className="min-w-0">
+          <Label className="mb-1.5" htmlFor="line-qty-sample">
+            SL mẫu Lab (chai, gói)
+          </Label>
+          {line.can_edit_sample ? (
             <NumberInput id="line-qty-sample" aria-label="SL mẫu Lab" value={qtySample} onChange={setQtySample} />
-          </div>
-        ) : (
-          <PlainField label={`SL mẫu Lab (${unit})`}>{formatQty(line.qty_sample)}</PlainField>
-        )}
-        <PlainField label="Gửi NCC">
-          {formatQty(qtyOrdered + qtySample)} {unit}
-          <span className="ml-2 text-xs font-normal text-muted-foreground">đặt cộng mẫu</span>
-        </PlainField>
-        <PlainField label="Còn lại chưa SX">
-          {formatQty(Math.max(0, Number(line.qty_remaining)))}
-        </PlainField>
-        <PlainField label="Đã trả hàng">{formatQty(line.qty_returned)}</PlainField>
-        <PlainField label="Hóa đơn chưa nhận về">{formatQty(Math.max(0, Number(line.qty_invoiced) - Number(line.qty_received)))}</PlainField>
-      </FieldGroup>
-
-      {hasLineChecks(line) && (
-        <FieldGroup title="Nhãn và vật tư bao bì" aside="Tự đồng bộ sang yêu cầu" className="lg:grid-cols-4">
-          <OrderLineCheckFields
-            orderId={order.id}
-            lineId={line.id}
-            values={line}
-            editable={line.can_set_checks ?? []}
-            idPrefix="line-check"
-          />
-        </FieldGroup>
-      )}
+          ) : (
+            <ReadOnlyValue>{formatQty(line.qty_sample)}</ReadOnlyValue>
+          )}
+        </div>
+        <LockedInfoField label="SL gửi NCC">{formatQty(line.qty_sent)}</LockedInfoField>
+        <LockedInfoField label="SL NCC thực sản xuất">{formatQty(line.qty_produced)}</LockedInfoField>
+        <LockedInfoField label="SL xuất HĐ NCC">{formatQty(line.qty_invoiced)}</LockedInfoField>
+        <LockedInfoField label="SL đã nhận về">{formatQty(line.qty_received)}</LockedInfoField>
+        <LockedInfoField label="SL còn lại chưa sản xuất">
+          {formatQty(line.qty_remaining)}
+          <Badge variant="outline" className="ml-2 border-transparent bg-muted font-normal">
+            {PRODUCE_LABEL[line.produce_label]}
+          </Badge>
+        </LockedInfoField>
+        <LockedInfoField label="SL đã nhận HĐ, chưa nhận về">{formatQty(invoicedNotReceived)}</LockedInfoField>
+      </div>
 
       <ProductionReceiptEditor
         ref={editorRef}
-        orderId={order.id}
+        orderId={orderId}
         lineId={line.id}
-        lineLabel={`dòng ${line.line_no} của ${order.code}`}
+        lineLabel={`dòng ${line.line_no} của ${orderCode}`}
         packSize={line.pack_size}
         canEdit={line.can_edit_receipts}
         qtyOrdered={{ from: ordered, to: qtyOrdered }}
@@ -210,104 +171,16 @@ function LineBody({
         onClose={onClose}
       />
 
-      <LineNote orderId={order.id} line={line} editable={canQty} />
-      <RequestInfoSection line={line} />
-      <CatalogSection line={line} />
-
       <DialogFooter>
         <Button type="button" variant="outline" onClick={requestClose}>
           Đóng
         </Button>
-        {(line.can_edit_receipts || canQty || canSample) && (
+        {editable && (
           <Button type="button" onClick={requestClose}>
-            {onPageDraft ? 'Lưu lần nhập' : 'Lưu'}
+            Lưu
           </Button>
         )}
       </DialogFooter>
     </>
-  )
-}
-
-/** Timeline của dòng; ba mốc của đơn sửa ngay trên mốc khi người xem có quyền (plan điều 68). */
-function LineTimeline({
-  line,
-  order,
-  onPatchDates,
-}: {
-  line: OrderLinePackage
-  order: ProductionOrderDetail
-  onPatchDates: (patch: OrderDatesPatch) => Promise<unknown>
-}) {
-  const { data: receipts } = useLineReceipts(order.id, line.id)
-  const lastReturn = (receipts?.receipts ?? [])
-    .filter((receipt) => receipt.kind === 4 && !receipt.is_cancelled)
-    .map((receipt) => receipt.doc_date)
-    .sort()
-    .at(-1)
-  const control = (field: OrderDateKey) =>
-    canEditOrderDate(order, field) ? <OrderDateInput size="sm" order={order} field={field} onPatchDates={onPatchDates} /> : undefined
-  const items: Milestone[] = [
-    { key: 'sent', label: 'Gửi NCC', date: order.sent_date, kind: 'done', control: control('sent_date') },
-    { key: 'material', label: 'NCC đủ NVL', date: order.material_ready_date, kind: 'done', control: control('material_ready_date') },
-    //  Ngày nhận về lấy từ các lần nhập *Nhận về kho* của chính dòng này.
-    { key: 'received', label: 'Nhận gần nhất', date: lastReturn, kind: 'done', note: receivedNote(line) },
-    { key: 'expected', label: 'Dự kiến có hàng', date: order.expected_date, kind: 'plan', control: control('expected_date') },
-    ...(line.need_date ? [{ key: 'need', label: 'Yêu cầu sẵn kho', date: line.need_date, kind: 'target' as const }] : []),
-  ]
-  const editable = (['sent_date', 'material_ready_date', 'expected_date'] as const).some((field) => canEditOrderDate(order, field))
-  return (
-    <div className="space-y-2">
-      <MilestoneTimeline items={items} />
-      {editable && (
-        <p className="text-xs text-muted-foreground">
-          Bấm vào ngày để sửa, máy tự lưu. Ba ngày này dùng chung cho cả đơn và tự đồng bộ sang yêu cầu.
-        </p>
-      )}
-    </div>
-  )
-}
-
-function receivedNote(line: OrderLinePackage): string | undefined {
-  return Number(line.qty_received) > 0
-    ? `${formatQty(line.qty_received)}/${formatQty(line.qty_ordered)} ${line.unit_name.toLowerCase()}`
-    : undefined
-}
-
-/** *Ghi chú của Sản xuất* cho riêng dòng này (điều 61, L23): tự lưu khi rời ô. */
-function LineNote({ orderId, line, editable }: { orderId: number; line: OrderLinePackage; editable: boolean }) {
-  const saved = line.note ?? ''
-  const { saveQty } = useReceiptMutations(orderId, line.id)
-  const [text, setText] = useState(saved)
-  const [error, setError] = useState('')
-  return (
-    <FieldGroup title="Ghi chú của Sản xuất" aside={editable && <AutoSaveMark />} className="sm:grid-cols-1">
-      {editable ? (
-        <div>
-          <Textarea
-            aria-label="Ghi chú của Sản xuất"
-            rows={2}
-            maxLength={500}
-            placeholder="Ghi riêng cho sản phẩm này trong đơn"
-            value={text}
-            aria-invalid={Boolean(error)}
-            className={cn(error && 'border-destructive')}
-            onChange={(event) => {
-              setText(event.target.value)
-              setError('')
-            }}
-            onBlur={() => {
-              const next = text.trim()
-              if (next === saved.trim()) return
-              void saveQty.mutateAsync({ note: next }).catch(() => setError('Chưa lưu được. Chữ vẫn giữ trong ô, rời ô lần nữa để lưu lại.'))
-            }}
-          />
-          {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
-        </div>
-      ) : (
-        <PlainField label="Ghi riêng cho sản phẩm này" multiline>
-          {saved}
-        </PlainField>
-      )}
-    </FieldGroup>
   )
 }

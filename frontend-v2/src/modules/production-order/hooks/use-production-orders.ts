@@ -19,13 +19,8 @@ import {
   getReceivingList,
   listOrderBranches,
   saveDeptInfo,
-  getOrderStatusOptions,
-  listOwnerOptions,
+  listOrderStatuses,
   listSplitTargets,
-  patchLineChecks,
-  patchReadyDates,
-  searchDeptLookup,
-  type DeptReadyDates,
   patchOrderDates,
   reopenProductionOrder,
   resetOrderStatusAuto,
@@ -51,7 +46,6 @@ import type {
   OrderApprovalBranch,
   OrderDatesPatch,
   OrderHeaderPatch,
-  OrderLineChecks,
   OrderMutationResult,
   OrderSaveInput,
   ProductionOrderListParams,
@@ -145,37 +139,19 @@ export function useProductionOrder(id: number | null) {
   })
 }
 
-interface SaveOrderVariables {
-  id: number | null
-  input: OrderSaveInput
-  /** Dòng vừa bị xóa trắng đơn giá: lưu cả đơn không gửi giá là giữ giá cũ, nên xóa phải đi đường đơn giá. */
-  clearedPriceLineIds?: number[]
-}
-
 /**
- * Lưu cả đơn. Báo thành công, cảnh báo vàng của máy chủ, và câu duyệt lại từ đầu ở đây để trang chỉ lo phần màn.
- * Lỗi máy chủ đã có thông báo tự động ở `httpClient`; lỗi dữ liệu mẫu phải tự báo.
+ * Lưu cả đơn. Báo thành công, cảnh báo vàng của máy chủ, và câu duyệt lại từ đầu ở đây để trang chỉ lo
+ * chuyển sang chi tiết. Lỗi máy chủ đã có thông báo tự động ở `httpClient`; lỗi dữ liệu mẫu phải tự báo.
  */
 export function useSaveProductionOrder() {
-  const queryClient = useQueryClient()
   const invalidate = useInvalidateWaiting()
   return useMutation({
-    mutationFn: async ({ id, input, clearedPriceLineIds = [] }: SaveOrderVariables) => {
-      const result = await saveProductionOrder(id, input)
-      if (id !== null) for (const lineId of clearedPriceLineIds) await patchLinePrice(id, lineId, { unit_price: null })
-      return result
-    },
+    mutationFn: ({ id, input }: { id: number | null; input: OrderSaveInput }) => saveProductionOrder(id, input),
     onSuccess: (result, { id }) => {
       toast.success(id === null ? `Đã tạo đơn ${result.code}` : `Đã lưu đơn ${result.code}`)
       showWarnings(result.warnings)
       if (result.approval_reset) toast.info('Đã đổi nơi gia công hoặc công ty: lần gửi duyệt sau bảy bộ phận duyệt lại từ đầu')
-      //  Máy chủ trả gói chính đầy đủ: đặt thẳng vào bộ đệm, tải lại có hỏng thì trang cũng không quay về số cũ.
-      if (id !== null && 'lines' in result) queryClient.setQueryData(queryKeys.productionOrder.detail(id), result)
-      return Promise.all([
-        invalidate(),
-        queryClient.invalidateQueries({ queryKey: queryKeys.approval.all }),
-        queryClient.invalidateQueries({ queryKey: ['audit-logs', 'production_order'] }),
-      ])
+      return invalidate()
     },
     onError: (error) => {
       if (error instanceof MockApiError) toast.error(extractErrorMessage(error))
@@ -237,7 +213,7 @@ export function useOrderMutations(id: number) {
       onError,
     }),
     submit: useMutation({
-      mutationFn: (version: number | undefined) => submitProductionOrder(id, version),
+      mutationFn: () => submitProductionOrder(id),
       onSuccess: (result) => settle(result, `Đã gửi duyệt ${result.code}`),
       onError,
     }),
@@ -273,20 +249,13 @@ export function useOrderMutations(id: number) {
   }
 }
 
-/** Lựa chọn của hộp Đổi trạng thái: đọc lại mỗi lần mở vì trạng thái hợp hay không đổi theo tiến độ. */
-export function useOrderStatusOptions(id: number) {
+/** Bảng 18 trạng thái của máy chủ: đọc một lần, giữ suốt phiên. */
+export function useOrderStatuses(enabled = true) {
   return useQuery({
-    queryKey: queryKeys.productionOrder.card(id, 'status-options'),
-    queryFn: () => getOrderStatusOptions(id),
-  })
-}
-
-/** Người chọn được làm phụ trách đơn này. */
-export function useOwnerCandidates(id: number) {
-  return useQuery({
-    queryKey: queryKeys.productionOrder.card(id, 'owner-options'),
-    queryFn: () => listOwnerOptions(id),
-    staleTime: LOOKUP_STALE,
+    queryKey: queryKeys.productionOrder.statuses(),
+    queryFn: listOrderStatuses,
+    staleTime: Infinity,
+    enabled,
   })
 }
 
@@ -340,57 +309,12 @@ export function useDeptMutations(id: number) {
   }
 }
 
-/** Sửa hai ngày đủ của khối đã duyệt: lưu ngay, ngày đủ của đơn tính lại theo. */
-export function useReadyDates(id: number, deptCode: string) {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (row: DeptReadyDates) => patchReadyDates(id, deptCode, [row]),
-    onSuccess: () => {
-      toast.success('Đã lưu ngày đủ')
-      return Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.productionOrder.all }),
-        queryClient.invalidateQueries({ queryKey: ['audit-logs', 'production_order'] }),
-      ])
-    },
-    onError: (error) => {
-      if (error instanceof MockApiError) toast.error(extractErrorMessage(error))
-    },
-  })
-}
-
-/** Gợi ý của ô có danh mục trong khung bộ phận. */
-export function useDeptLookup(source: string, q: string, productId?: number) {
-  return useQuery({
-    queryKey: ['production-order', 'lookup', 'dept', source, q, productId ?? 0],
-    queryFn: () => searchDeptLookup(source, q, productId),
-    staleTime: LOOKUP_STALE,
-    placeholderData: keepPreviousData,
-  })
-}
-
 /** Phần của dòng trong popup dòng đơn; chỉ gọi khi popup mở. */
 export function useOrderLine(id: number, lineId: number | null) {
   return useQuery({
     queryKey: queryKeys.productionOrder.line(id, lineId ?? 0),
     queryFn: () => getOrderLine(id, lineId as number),
     enabled: lineId !== null,
-  })
-}
-
-/** Đổi một trong bốn ô nhãn, vật tư bao bì: lưu ngay, yêu cầu đổi theo nên làm mới cả hai nhánh. */
-export function useLineChecks(orderId: number, lineId: number) {
-  const queryClient = useQueryClient()
-  const invalidate = useInvalidateWaiting()
-  return useMutation({
-    mutationFn: (patch: Partial<OrderLineChecks>) => patchLineChecks(orderId, lineId, patch),
-    onSuccess: (result) => {
-      toast.success('Đã lưu')
-      showWarnings(result?.warnings)
-      return Promise.all([invalidate(), queryClient.invalidateQueries({ queryKey: ['audit-logs', 'production_order'] })])
-    },
-    onError: (error) => {
-      if (error instanceof MockApiError) toast.error(extractErrorMessage(error))
-    },
   })
 }
 
@@ -427,11 +351,7 @@ export function usePatchLinePrice(id: number) {
     onSuccess: (result) => {
       toast.success('Đã lưu đơn giá')
       showWarnings(result.warnings)
-      //  Đơn giá nằm ở dòng của gói chính, công nợ tính theo: làm mới cả hai.
-      return Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.productionOrder.detail(id) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.productionOrder.card(id, 'payables') }),
-      ])
+      return queryClient.invalidateQueries({ queryKey: queryKeys.productionOrder.card(id, 'payables') })
     },
     onError: (error) => {
       if (error instanceof MockApiError) toast.error(extractErrorMessage(error))

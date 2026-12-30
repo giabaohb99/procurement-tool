@@ -19,15 +19,13 @@ interface CopyDocumentButtonProps {
   toDetail: (id: number) => string
   /** Khóa truy vấn của danh sách chứng từ, làm mới để bản nháp mới hiện ngay. */
   invalidateKey: readonly unknown[]
-  /** Có câu này thì nút khóa, rê chuột thấy lý do (ví dụ trang còn thay đổi chưa lưu). */
-  disabledReason?: string
 }
 
 /**
  * Nút *Nhân bản* ở trang chi tiết (plan điều 58): hỏi lại như hộp *Nhân bản phiếu* của Thu mua, máy chủ lập bản nháp
  * mới rồi mở luôn bản đó. Lỗi máy chủ (thiếu quyền, dòng không hợp lệ) do bộ chặn lỗi chung hiện câu.
  */
-export function CopyDocumentButton({ kind, id, code, copy, toDetail, invalidateKey, disabledReason }: CopyDocumentButtonProps) {
+export function CopyDocumentButton({ kind, id, code, copy, toDetail, invalidateKey }: CopyDocumentButtonProps) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   //  Chặn bấm đúp ngay trong tick; `busy` chỉ để khóa nút ở lượt vẽ sau.
@@ -61,11 +59,9 @@ export function CopyDocumentButton({ kind, id, code, copy, toDetail, invalidateK
   }
 
   return (
-    <span title={disabledReason || 'Nhân bản thành bản nháp mới'}>
-      <Button variant="outline" disabled={busy || Boolean(disabledReason)} onClick={() => void run()}>
-        <Copy className="size-4" />
-        Nhân bản
-      </Button>
-    </span>
+    <Button variant="outline" disabled={busy} title="Nhân bản thành bản nháp mới" onClick={() => void run()}>
+      <Copy className="size-4" />
+      Nhân bản
+    </Button>
   )
 }

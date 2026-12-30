@@ -5,8 +5,9 @@ from sqlalchemy.orm import Session
 
 from app.core.action_catalog import ACTION_LABELS, label_of_action
 from app.core.audit import resolve_actors
-from app.core.change_log_read_policy import (audit_message_for_viewer, blocked_actions, blocked_message_prefixes,
-                                             viewer_gates)
+from app.core.change_log_read_policy import (audit_message_for_viewer, blocked_actions, blocked_message_parts,
+                                             blocked_message_prefixes, price_message_patterns, viewer_gates)
+from app.modules.production import price_log_scope
 from app.core.auth import get_current_user, get_perm_profile, user_has_permission
 from app.core.database import get_db
 from app.core.entity_models import model_of
@@ -261,6 +262,12 @@ def list_logs(
             msg_cond = and_(msg_cond, AuditLog.action.notin_(blocked))
         for prefix in blocked_message_prefixes(gates):   # câu mang số tiền của đơn sản xuất (che lúc đọc)
             msg_cond = and_(msg_cond, AuditLog.message.notlike(f"{prefix}%"))
+        for part in blocked_message_parts(gates):        # đoạn mang số tiền nằm giữa câu gộp (bản lưu đơn cũ)
+            msg_cond = and_(msg_cond, AuditLog.message.notlike(f"%{part}%"))
+        #  Sản xuất (A1 30/12): có quyền giá nhưng phạm vi không phủ đơn thì câu giá của đơn đó cũng không dò được.
+        price_excl = price_log_scope.search_exclusion(db, user, AuditLog, price_message_patterns())
+        if price_excl is not None:
+            msg_cond = and_(msg_cond, price_excl)
         q = q.filter(or_(msg_cond, AuditLog.entity.like(k)))
 
     if from_date:
@@ -280,6 +287,7 @@ def list_logs(
     q = q.order_by(AuditLog.id.desc())
 
     labels: dict = {}      # chỉ nạp khi hỏi nhiều đối tượng: thẻ lịch sử của MỘT bản ghi đã biết mình là ai
+    price_hidden: set = set()   # đơn sản xuất ngoài phạm vi giá của người xem trong trang (che câu giá theo công ty)
     actors: dict = {}      # tên người thao tác của cả trang, một câu (đo H12: trước đây ba câu mỗi dòng)
 
     def _format(l: AuditLog):
@@ -298,7 +306,8 @@ def list_logs(
             #  tố (`tool:list_pr` → "Trợ lý AI gọi công cụ ‹list_pr›"), thứ mà
             #  tra bảng phẳng luôn trượt.
             "action_label": label_of_action(l.action),
-            "message": audit_message_for_viewer(l.action, l.message, gates),
+            "message": audit_message_for_viewer(
+                l.action, l.message, price_log_scope.gates_for(gates, price_hidden, l.entity, l.entity_id)),
             "by": by,
             "by_id": l.created_by,
             "at": l.created_at,
@@ -316,6 +325,7 @@ def list_logs(
         total = q.count()
         items = q.offset((page - 1) * page_size).limit(page_size).all()
         actors.update(resolve_actors(db, [l.created_by for l in items]))
+        price_hidden.update(price_log_scope.audit_hidden(db, user, items))
         if is_multi:
             labels.update(load_entity_labels(db, user, items))
         return success({"total": total, "items": [_format(l) for l in items], "page": page, "page_size": page_size})
@@ -323,6 +333,7 @@ def list_logs(
     # Nếu không truyền `page`: trả về mảng đơn cho các widget lịch sử chi tiết
     logs = q.limit(limit).all()
     actors.update(resolve_actors(db, [l.created_by for l in logs]))
+    price_hidden.update(price_log_scope.audit_hidden(db, user, logs))
     if is_multi:
         labels.update(load_entity_labels(db, user, logs))
     return success([_format(l) for l in logs])

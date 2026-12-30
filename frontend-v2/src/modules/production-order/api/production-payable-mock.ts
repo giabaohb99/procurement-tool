@@ -21,10 +21,10 @@ const PAYABLE_KINDS = new Set([1, 2, 3])
 export const MOCK_PROCESSOR_VAT: Record<number, number | null> = { 1: null, 2: 8, 3: null }
 
 /**
- * Trường máy chủ mới (plan điều 50, 51): bài kiểm đặt để thử. `canCreate` là cờ quyền máy chủ tính;
+ * Trường máy chủ mới (plan điều 50, 51): bài kiểm đặt để thử. `canCreate` trống là máy chủ cũ (không trả cờ);
  * `keptFirst` đánh dấu khoản đầu là khoản giữ số và thêm câu nhắc `payable_kept`.
  */
-export const MOCK_PAYABLE_EXTRA = { canCreate: true, keptFirst: false }
+export const MOCK_PAYABLE_EXTRA: { canCreate?: boolean; keptFirst: boolean } = { keptFirst: false }
 
 function findOrder(id: number): MockOrder {
   const order = getMockDb().orders.find((item) => item.id === id)
@@ -39,8 +39,7 @@ export async function mockGetPayables(orderId: number): Promise<OrderPayables> {
   const order = findOrder(orderId)
   const vatRate = MOCK_PROCESSOR_VAT[order.processor_id] ?? null
   const requests = (order.payment_requests ?? []).filter((request) => request.status !== 5)
-  //  Tiền của từng yêu cầu chia lần lượt cho các khoản, mỗi khoản tối đa bằng số của nó (như máy chủ).
-  const left = requests.map((request) => ({ ...request, left: request.amount }))
+  let requestedLeft = requests.reduce((acc, request) => acc + request.amount, 0)
   const entries: PayableEntry[] = []
   for (const receipt of order.receipts) {
     if (receipt.is_cancelled || !PAYABLE_KINDS.has(receipt.kind)) continue
@@ -49,24 +48,8 @@ export async function mockGetPayables(orderId: number): Promise<OrderPayables> {
     const amount = receipt.qty * line.unit_price
     const vat = vatRate ? (amount * vatRate) / 100 : 0
     const total = amount + vat
-    const touching: PayableEntry['payment_requests'] = []
-    let covered = 0
-    let paidPart = 0
-    for (const request of left) {
-      const part = Math.min(request.left, total - covered)
-      if (part <= 0) continue
-      request.left -= part
-      covered += part
-      if (request.status === 4) paidPart += part
-      touching.push({
-        id: request.id,
-        code: request.code,
-        status: STATUS[request.status]?.code ?? '',
-        status_label: STATUS[request.status]?.label ?? '',
-        creator_name: request.creator_name,
-        amount: money(part),
-      })
-    }
+    const covered = Math.min(total, requestedLeft)
+    requestedLeft -= covered
     entries.push({
       payable_id: receipt.id,
       date: receipt.receipt_date,
@@ -78,28 +61,9 @@ export async function mockGetPayables(orderId: number): Promise<OrderPayables> {
       vat: money(vat),
       total: money(total),
       not_requested: total - covered > 0,
-      invoice_no: receipt.invoice_no ?? '',
-      receipt_creator_name: '',
-      paid: money(paidPart),
-      pending: money(covered - paidPart),
-      unrequested: money(total - covered),
-      payment_requests: touching,
     })
   }
   if (MOCK_PAYABLE_EXTRA.keptFirst && entries[0]) entries[0] = { ...entries[0], kept: true, expected_amount: '0.00' }
-  const sumOf = (key: 'paid' | 'pending' | 'unrequested') => money(entries.reduce((acc, entry) => acc + Number(entry[key]), 0))
-  const unpriced = order.lines
-    .filter((line) => !line.unit_price)
-    .map((line) => ({
-      order_line_id: line.id,
-      product_code: mockProduct(line.product_id).code,
-      unit_name: mockProduct(line.product_id).unit_name,
-      qty: order.receipts
-        .filter((r) => r.order_line_id === line.id && !r.is_cancelled && PAYABLE_KINDS.has(r.kind))
-        .reduce((acc, r) => acc + r.qty, 0)
-        .toFixed(3),
-    }))
-    .filter((line) => Number(line.qty) > 0)
   const payable = entries.reduce((acc, entry) => acc + Number(entry.total), 0)
   const requested = requests.reduce((acc, request) => acc + request.amount, 0)
   const paid = requests.filter((request) => request.status === 4).reduce((acc, request) => acc + request.amount, 0)
@@ -116,13 +80,20 @@ export async function mockGetPayables(orderId: number): Promise<OrderPayables> {
     })),
     entries,
     entries_total: money(payable),
-    can_create_payment_request: MOCK_PAYABLE_EXTRA.canCreate,
+    ...(MOCK_PAYABLE_EXTRA.canCreate === undefined ? {} : { can_create_payment_request: MOCK_PAYABLE_EXTRA.canCreate }),
     ...(MOCK_PAYABLE_EXTRA.keptFirst
       ? { warnings: [{ code: 'payable_kept', message: 'Có khoản đã đề nghị hoặc đã trả vượt số phải trả theo lần nhập; xử lý với Tài chính' }] }
       : {}),
-    split: { paid: sumOf('paid'), pending: sumOf('pending'), unrequested: sumOf('unrequested') },
-    unpriced_lines: unpriced,
-    has_content: entries.length > 0 || unpriced.length > 0,
+    payment_requests: (order.payment_requests ?? []).map((request) => ({
+      id: request.id,
+      code: request.code,
+      date: request.date,
+      amount: money(request.amount),
+      status: STATUS[request.status]?.code ?? '',
+      status_label: STATUS[request.status]?.label ?? '',
+      creator_name: request.creator_name,
+      note: request.note,
+    })),
   }
 }
 

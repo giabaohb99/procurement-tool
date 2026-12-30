@@ -40,8 +40,6 @@ interface SharedApprovalCardProps extends SharedCardTarget {
   badge?: ReactNode
   /** Hiện cả chặng chưa tới lượt khi phiên đang chạy (tốn thêm một lượt gọi). Yêu cầu bật; đơn bảy bộ phận đã có lưới nên để tắt. */
   showUpcoming?: boolean
-  /** Nút *Rút lại* đã nằm ở đầu trang (Yêu cầu sản xuất, plan điều 71): thẻ không vẽ dải Rút lại nữa, vẫn báo phiên kẹt. */
-  withdrawInHeader?: boolean
 }
 
 /**
@@ -57,19 +55,9 @@ export function SharedApprovalCard({
   extra,
   badge,
   showUpcoming = false,
-  withdrawInHeader = false,
 }: SharedApprovalCardProps) {
   if (!isMock(area)) {
-    return (
-      <RealApproval
-        entity={entity}
-        entityId={entityId}
-        extra={extra}
-        badge={badge}
-        showUpcoming={showUpcoming}
-        withdrawInHeader={withdrawInHeader}
-      />
-    )
+    return <RealApproval entity={entity} entityId={entityId} extra={extra} badge={badge} showUpcoming={showUpcoming} />
   }
   return (
     <LazyCard title="Lịch sử phê duyệt" icon={ShieldCheck} actions={badge}>
@@ -89,35 +77,25 @@ function RealApproval({
   extra,
   badge,
   showUpcoming,
-  withdrawInHeader,
 }: {
   entity: string
   entityId: number
   extra?: ReactNode
   badge?: ReactNode
   showUpcoming: boolean
-  withdrawInHeader: boolean
 }) {
   const { data, isLoading } = useEntityApproval(entity, entityId)
   //  Cùng khóa query với `ApprovalTrailCard` bên dưới nên không thêm lượt gọi.
   const { data: trail } = useApprovalTrail(data?.id ?? undefined)
   const employeeId = useAuthStore((state) => state.user?.employee_id)
   const blocked = isApprovalBlocked(trail)
-  const canWithdraw = !withdrawInHeader && canWithdrawApproval(trail, employeeId)
+  const canWithdraw = canWithdrawApproval(trail, employeeId)
   if (data?.id) {
     const notice =
       blocked || canWithdraw ? (
         <WithdrawStrip instanceId={data.id} entity={entity} blocked={blocked} canWithdraw={canWithdraw} />
       ) : null
     if (!extra && !notice) return <ApprovalTrailCard instanceId={data.id} showUpcoming={showUpcoming} />
-    const timeline = (
-      <ApprovalTrailCard
-        instanceId={data.id}
-        showUpcoming={showUpcoming}
-        hidePrint
-        className="border-0 shadow-none [&>[data-slot=card-header]]:hidden"
-      />
-    )
     //  Có phần vẽ thêm (lưới bảy bộ phận plan 6.4, dải Rút lại plan 54): đặt cả hai trong MỘT thẻ, dòng thời gian bỏ khung
     //  và đầu thẻ riêng.
     return (
@@ -126,15 +104,12 @@ function RealApproval({
           <div className="space-y-3">
             {notice}
             {extra}
-            {extra ? (
-              //  Người và ngày duyệt đã có ở bảy ô nên diễn biến gập lại, bấm mới mở (plan điều 66).
-              <details className="group">
-                <summary className="cursor-pointer text-sm font-medium text-primary">Diễn biến duyệt</summary>
-                {timeline}
-              </details>
-            ) : (
-              timeline
-            )}
+            <ApprovalTrailCard
+              instanceId={data.id}
+              showUpcoming={showUpcoming}
+              hidePrint
+              className="border-0 shadow-none [&>[data-slot=card-header]]:hidden"
+            />
           </div>
         )}
       </LazyCard>

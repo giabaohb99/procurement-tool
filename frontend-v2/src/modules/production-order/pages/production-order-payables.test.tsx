@@ -47,67 +47,49 @@ beforeEach(() => {
   ])
 })
 
-const PRICE = 'Đơn giá gia công HH-A'
-
-describe('Thẻ Công nợ nơi gia công (plan điều 64; dữ liệu mẫu)', () => {
-  it('một số lớn, ba phần cộng lại đúng tổng phải trả, một bảng khoản', async () => {
+describe('Thẻ Công nợ nơi gia công (plan điều 25, 49; dữ liệu mẫu)', () => {
+  it('bốn số, khoản theo phiếu nhập, yêu cầu thanh toán như bản mẫu 1.1', async () => {
     openPage(31)
     const body = await card()
-    expect(within(body).getByText('Còn nợ nơi gia công').nextSibling).toHaveTextContent('1.000.000 đ')
-    expect(body).toHaveTextContent('trên tổng phải trả 3.000.000 đ, không tính thuế')
-    const part = (label: string) => within(body).getByText(label, { selector: 'li > span' }).parentElement!
-    expect(part('Đã trả')).toHaveTextContent('2.000.000 đ')
-    expect(part('Đang đề nghị')).toHaveTextContent('500.000 đ')
-    expect(part('Chưa đề nghị')).toHaveTextContent('500.000 đ')
-    expect(within(body).getAllByRole('table')).toHaveLength(1)
-    expect(within(body).getAllByRole('link', { name: 'YCTT00021' })[0]).toHaveAttribute('href', appRoutes.finance.paymentRequestDetail(21))
-    //  Không còn ô đơn giá rời trong thẻ: đơn giá ở bảng sản phẩm.
-    expect(within(body).queryByRole('textbox')).toBeNull()
+    expect(await within(body).findByText('Còn nợ 1.000.000 đ')).toBeInTheDocument()
+    expect(within(body).getByText('Phải trả nơi gia công').nextSibling).toHaveTextContent('3.000.000 đ')
+    expect(within(body).getByText('Đã đề nghị thanh toán').nextSibling).toHaveTextContent('2.500.000 đ')
+    expect(within(body).getByText('Đã trả').nextSibling).toHaveTextContent('2.000.000 đ')
+    expect(within(body).getByText('PN00120')).toBeInTheDocument()
+    expect(within(body).getByText('Yêu cầu thanh toán (2 phiếu)')).toBeInTheDocument()
+    expect(within(body).getByRole('link', { name: 'YCTT00021' })).toHaveAttribute('href', appRoutes.finance.paymentRequestDetail(21))
+    expect(within(body).getByText('Đã chi')).toBeInTheDocument()
   })
 
-  it('bấm dòng xem phiếu nhập, trước thuế, thuế', async () => {
+  it('sửa đơn giá rồi rời ô thì khoản phải trả tính lại', async () => {
     openPage(31)
     const body = await card()
-    expect(within(body).queryByText('Trước thuế')).toBeNull()
-    fireEvent.click(within(body).getAllByRole('button', { name: /^Chi tiết khoản/ })[0])
-    expect(within(body).getByText('Phiếu nhập').nextSibling).toHaveTextContent('PN00120')
-    expect(within(body).getByText('Trước thuế')).toBeInTheDocument()
-  })
-
-  it('sửa đơn giá ở bảng sản phẩm thì công nợ tính lại; Enter cũng lưu', async () => {
-    openPage(31)
-    const body = await card()
-    const input = await screen.findByLabelText(PRICE)
-    input.focus()
+    const input = await within(body).findByLabelText('Đơn giá gia công HH-A (đ, không bắt buộc)')
     fireEvent.change(input, { target: { value: '1.200' } })
-    fireEvent.keyDown(input, { key: 'Enter' })
-    await waitFor(() => expect(getMockDb().orders.find((o) => o.id === 31)!.lines[0].unit_price).toBe(1200))
-    await waitFor(() => expect(within(body).getByText('Còn nợ nơi gia công').nextSibling).toHaveTextContent('1.600.000 đ'))
-  })
-
-  it('đơn giá gõ sai: báo tại ô, không lưu', async () => {
-    openPage(31)
-    const input = await screen.findByLabelText(PRICE)
-    fireEvent.change(input, { target: { value: '12a' } })
     fireEvent.blur(input)
-    expect(await screen.findByText('Gõ số, ví dụ 1.250')).toBeInTheDocument()
-    expect(getMockDb().orders.find((o) => o.id === 31)!.lines[0].unit_price).not.toBe(12)
+    await waitFor(() => expect(getMockDb().orders.find((o) => o.id === 31)!.lines[0].unit_price).toBe(1200))
+    expect(await within(body).findByText('Còn nợ 1.600.000 đ')).toBeInTheDocument()
   })
 
-  it('đã nhập hàng mà chưa có đơn giá: thẻ chỉ có một câu nhắc', async () => {
-    getMockDb().orders.find((o) => o.id === 31)!.lines[0].unit_price = null
+  it('gõ đơn giá rồi bấm Enter cũng lưu, như rời ô', async () => {
     openPage(31)
     const body = await card()
-    expect(within(body).getByRole('status')).toHaveTextContent(/HH-A đã nhập [\d.]+ \S+ nhưng chưa có đơn giá nên chưa tính nợ/)
-    expect(within(body).queryByRole('table')).toBeNull()
-    expect(within(body).queryByRole('button', { name: /Tạo yêu cầu thanh toán/ })).toBeNull()
+    const input = await within(body).findByLabelText('Đơn giá gia công HH-A (đ, không bắt buộc)')
+    input.focus()
+    fireEvent.change(input, { target: { value: '1.300' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    await waitFor(() => expect(getMockDb().orders.find((o) => o.id === 31)!.lines[0].unit_price).toBe(1300))
   })
 
-  it('chưa có khoản nào, chưa nhập gì: không có thẻ', async () => {
-    openPage(43)
-    await screen.findByRole('heading', { name: 'DHSX00043' })
-    await screen.findByText('Danh sách sản phẩm (1 dòng)')
-    expect(screen.queryByText('Công nợ nơi gia công')).toBeNull()
+  it('thuế suất theo nơi gia công (chỉ xem) cộng vào khoản phải trả', async () => {
+    const { MOCK_PROCESSOR_VAT } = await import('../api/production-payable-mock')
+    MOCK_PROCESSOR_VAT[1] = 8
+    openPage(31)
+    const body = await card()
+    expect(await within(body).findByText('Còn nợ 1.240.000 đ')).toBeInTheDocument()
+    expect(within(body).getByText('8%')).toBeInTheDocument()
+    expect(within(body).queryByLabelText(/Thuế suất/)).toBeNull()
+    MOCK_PROCESSOR_VAT[1] = null
   })
 
   it('chỉ có quyền lập yêu cầu thanh toán, không có quyền xem tiền (plan 57): thẻ chỉ chỉ sang Tài chính, không gọi công nợ', async () => {
@@ -117,36 +99,39 @@ describe('Thẻ Công nợ nơi gia công (plan điều 64; dữ liệu mẫu)',
     openPage(31)
     const body = await card()
     expect(within(body).getByText(/ở màn Yêu cầu thanh toán của phân hệ Tài chính/)).toBeInTheDocument()
-    expect(screen.queryByText('Tạm tính')).toBeNull()
+    expect(within(body).queryByText('PN00120')).toBeNull()
+    expect(within(body).queryByRole('button', { name: /Tạo yêu cầu thanh toán/ })).toBeNull()
     expect(spy).not.toHaveBeenCalled()
     spy.mockRestore()
   })
 
-  it('không có quyền đơn giá: không có thẻ, không có cột đơn giá', async () => {
+  it('không có quyền đơn giá: không có thẻ Công nợ', async () => {
     state.perms = new Set(['production_order.read'])
     openPage(31)
     await screen.findByRole('heading', { name: 'DHSX00031' })
     expect(screen.queryByText('Công nợ nơi gia công')).toBeNull()
-    expect(screen.queryByText('Đơn giá gia công')).toBeNull()
   })
 
-  it('chỉ có quyền xem đơn giá: cột đơn giá là chữ', async () => {
+  it('chỉ có quyền xem đơn giá (không write): đơn giá là ô khóa', async () => {
     state.perms = new Set(['production_order.read', 'production_price.read'])
     const { MOCK_VIEWER } = await import('../mock/mock-catalog')
     MOCK_VIEWER.canPrice = false
     openPage(31)
-    await card()
-    expect(screen.getByText('Tạm tính')).toBeInTheDocument()
-    expect(screen.queryByLabelText(PRICE)).toBeNull()
+    const body = await card()
+    await within(body).findByText('PN00120')
+    expect(within(body).queryByLabelText('Đơn giá gia công HH-A (đ, không bắt buộc)')).toBeNull()
+    expect(within(body).queryByRole('button', { name: /Tạo yêu cầu thanh toán/ })).toBeNull()
     MOCK_VIEWER.canPrice = true
   })
 
-  it('máy chủ trả can_create_payment_request false: không có nút Tạo yêu cầu thanh toán', async () => {
+  it('máy chủ trả can_create_payment_request false: không có nút Tạo yêu cầu thanh toán dù có quyền', async () => {
     const { MOCK_PAYABLE_EXTRA } = await import('../api/production-payable-mock')
     MOCK_PAYABLE_EXTRA.canCreate = false
     openPage(31)
-    expect(within(await card()).queryByRole('button', { name: /Tạo yêu cầu thanh toán/ })).toBeNull()
-    MOCK_PAYABLE_EXTRA.canCreate = true
+    const body = await card()
+    await within(body).findByText('PN00120')
+    expect(within(body).queryByRole('button', { name: /Tạo yêu cầu thanh toán/ })).toBeNull()
+    MOCK_PAYABLE_EXTRA.canCreate = undefined
   })
 
   it('khoản giữ số (plan điều 50): dòng ghi giữ số, đầu thẻ có câu nhắc', async () => {
@@ -154,7 +139,7 @@ describe('Thẻ Công nợ nơi gia công (plan điều 64; dữ liệu mẫu)',
     MOCK_PAYABLE_EXTRA.keptFirst = true
     openPage(31)
     const body = await card()
-    expect(within(body).getByText('(giữ số)')).toBeInTheDocument()
+    expect(await within(body).findByText('(giữ số)')).toBeInTheDocument()
     expect(within(body).getByRole('status')).toHaveTextContent('xử lý với Tài chính')
     MOCK_PAYABLE_EXTRA.keptFirst = false
   })

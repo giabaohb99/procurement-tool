@@ -226,6 +226,8 @@ def card(db: Session, order: ProductionOrder) -> dict:
             split[key] += value
         entries.append({
             "payable_id": p.id, "date": receipt.doc_date, "stock_doc_code": doc_code or "",
+            #  Agent 6, A1 30/12: bấm dòng mở được phiếu nhập (phiếu kho ở phân hệ Kho) và lần nhập (popup dòng đơn).
+            "stock_doc_id": receipt.stock_doc_id, "receipt_id": receipt.id, "order_line_id": receipt.order_line_id,
             "product_code": line.product_code if line else "", "qty": dec(receipt.posted_qty),
             "unit_price": dec(line.unit_price) if line and line.unit_price is not None else None,
             "amount": dec(Decimal(str(p.amount or 0))), "vat": dec(Decimal(str(p.vat or 0))),

@@ -110,9 +110,6 @@ export interface OrderPrefillLine {
   wish_processor_name: string
   /** Số chưa lên đơn của dòng yêu cầu, đã trừ mọi đơn (kể cả đơn đang sửa). */
   qty_remaining: string
-  category_name?: string
-  need_date?: string | null
-  request_info?: OrderRequestInfo | null
 }
 
 export interface OrderPrefill {
@@ -123,18 +120,13 @@ export interface OrderPrefill {
   lines: OrderPrefillLine[]
 }
 
-export interface OrderSaveLineInput extends Partial<OrderLineChecks> {
-  /** Không gửi là giữ giá đang lưu. */
-  unit_price?: string
+export interface OrderSaveLineInput {
   /** Có khi sửa dòng đã có; dòng không gửi lên là bỏ. */
   id?: number
   request_line_id: number | null
   product_id: number
   qty_ordered: string
   qty_sample: string
-  /** Máy chủ ghi đè cả hai theo gói gửi lên, thiếu là mất ghi chú dòng: màn luôn gửi. */
-  pack_size?: number
-  note?: string
 }
 
 export interface OrderSaveInput {
@@ -142,12 +134,7 @@ export interface OrderSaveInput {
   processor_id: number
   order_date: string
   note: string
-  /** Không gửi là máy chủ giữ nguyên. */
-  processor_note?: string
-  plan_change_note?: string
   lines: OrderSaveLineInput[]
-  /** Số phiên bản nội dung lúc bắt đầu sửa (A1 chốt L25); lệch số máy chủ đang giữ thì bị trả 409. */
-  content_version?: number
 }
 
 export interface OrderSaveResult {
@@ -156,7 +143,6 @@ export interface OrderSaveResult {
   warnings?: { code: string; message: string }[]
   /** Chỉ khi sửa: đổi nơi gia công hoặc công ty làm bảy bộ phận duyệt lại từ đầu. */
   approval_reset?: boolean
-  content_version?: number
 }
 
 /* ---------- Gói chính của trang chi tiết (mục 6.4) ---------- */
@@ -180,43 +166,12 @@ export interface OrderActions {
   can_edit_sent_date?: boolean
   can_edit_dates?: boolean
   can_edit_texts?: boolean
-  /** Đổi người phụ trách (điều 61, L14): Quản lý sản xuất. */
-  can_edit_owner?: boolean
   can_edit_price?: boolean
   can_upload?: boolean
   can_create_order?: boolean
 }
 
-/** Phần Kinh doanh đã ghi ở dòng yêu cầu, bên Sản xuất chỉ xem (plan điều 66, 67). Máy chủ cũ chưa trả. */
-export interface OrderRequestInfo {
-  request_id: number
-  request_code: string
-  request_kind: number
-  request_kind_label: string
-  bdm_btp_code: string
-  other_material_note: string
-  customer_material_note: string
-  note: string
-  need_date: string | null
-  brand_name: string
-  requester_name: string
-}
-
-/** Bốn ô nhãn và vật tư bao bì ghi trên dòng đơn, tự đồng bộ sang yêu cầu (plan điều 59, 61). Máy chủ cũ chưa trả. */
-export interface OrderLineChecks {
-  label_approval: number
-  packaging_survey: number
-  label_plan_ref: string
-  semi_plan_ref: string
-}
-export type OrderLineCheckKey = keyof OrderLineChecks
-
-export interface OrderDetailLine extends Partial<OrderLineChecks> {
-  request_info?: OrderRequestInfo | null
-  /** Chỉ có khi người xem có quyền đơn giá; null là chưa có giá. */
-  unit_price?: string | null
-  /** Ô người xem sửa được trong bốn ô trên; rỗng là chỉ xem. */
-  can_set_checks?: OrderLineCheckKey[]
+export interface OrderDetailLine {
   id: number
   line_no: number
   product_id: number
@@ -241,8 +196,6 @@ export interface OrderDetailLine extends Partial<OrderLineChecks> {
   request_line_id: number | null
   request_code: string
   wish_processor_name: string
-  /** Ngày Kinh doanh yêu cầu sẵn kho; dòng không từ yêu cầu thì trống. */
-  need_date?: string | null
 }
 
 export interface ProductionOrderDetail {
@@ -272,8 +225,6 @@ export interface ProductionOrderDetail {
   manual_by_name: string
   manual_at: string | null
   manual_reason: string
-  /** Đang đặt tay mà tiến độ đã sang bước khác lúc đặt (plan điều 70): chỉ nhắc, máy không tự đè. */
-  auto_moved?: boolean
   closed: boolean
   close_reason: string
   fully_received: boolean
@@ -287,12 +238,6 @@ export interface ProductionOrderDetail {
   processor_check: 'match' | 'mismatch' | null
   last_receipt_date: string | null
   qty_invoiced_not_received_total: string
-  /** Ngày giờ lập tới giây (điều 63). Máy chủ cũ chưa trả. */
-  created_at?: string
-  /** Ngày nhận về kho công ty gần nhất; khác `last_receipt_date` (nhập kho cuối ở nơi gia công). */
-  last_return_date?: string | null
-  /** Tăng mỗi lần nội dung sửa được đổi; gửi lại khi lưu, gửi duyệt. Máy chủ cũ chưa trả. */
-  content_version?: number
   lines: OrderDetailLine[]
   actions: OrderActions
 }
@@ -349,19 +294,15 @@ export interface SplitResult {
   target_order_code: string
 }
 
-/** Hộp Đổi trạng thái (hợp đồng 6.7, plan điều 70): trạng thái chọn tay chia nhóm theo việc. */
-export interface OrderStatusOptions {
-  auto_status: number
-  auto_status_label: string
-  groups: {
-    code: string
-    name: string
-    items: { code: number; label: string; hint: string; reason_required: boolean; suitable: boolean }[]
-  }[]
-  /** Số trạng thái chưa hợp với đơn lúc này, ẩn sau nút *Xem thêm*. */
-  hidden_count: number
-  can_cancel: boolean
-  cancel: { code: number; label: string; reason_required: boolean } | null
+/** Một mục của `meta/statuses`. */
+export interface OrderStatusOption {
+  code: number
+  label: string
+  /** `manual` nhóm đổi tay (đứng trước), `auto` nhóm máy thường tự đặt. */
+  group: 'manual' | 'auto'
+  manager_only: boolean
+  /** Hoàn thành không chọn tay (đi qua Đóng đơn). */
+  selectable: boolean
 }
 
 /* ---------- Khối chặng / nhánh của luồng duyệt nhiều nhánh (G1, thiết kế luồng nhiều nhánh mục 8) ---------- */
@@ -395,24 +336,6 @@ export interface DeptField {
   label: string
   data_type: 1 | 2 | 3 | 4
   options: { value: string; label: string }[] | null
-  /** Danh mục để gõ tìm (điều 61, L15); null là ô thường. Máy chủ cũ chưa trả. */
-  lookup?: 'company_or_processor' | 'processor' | 'company' | 'bom' | null
-  group_code?: string
-  group_name?: string
-  /** Nhãn ngắn trong nhóm; rỗng thì chỉ hiện tên nhóm. */
-  short_label?: string
-  grid_row?: string
-  grid_col?: string
-}
-
-/** Nhóm hiển thị của khung bộ phận (plan điều 66), theo đúng thứ tự hiện. */
-export interface DeptGroup {
-  code: string
-  name: string
-  layout: 'fields' | 'grid' | 'ready_dates'
-  rows?: { code: string; label: string }[]
-  cols?: { code: string; label: string }[]
-  items?: { key: 'ready_date_internal' | 'ready_date_tax'; label: string }[]
 }
 
 export interface DeptRow {
@@ -438,9 +361,6 @@ export interface DeptInfo {
   state_options: { value: number; label: string }[]
   /** Khối Nguyên liệu và Vật tư bao bì có hai cột ngày đủ (nội bộ; thuế). */
   has_ready_dates: boolean
-  groups?: DeptGroup[]
-  /** Khối đã duyệt vẫn sửa được hai ngày đủ (điều 61, L16). */
-  can_edit_dates?: boolean
   locked: boolean
   can_edit: boolean
   approved_by_name: string
@@ -532,15 +452,18 @@ export interface PayableEntry {
   kept?: boolean
   /** Số trước thuế tính theo lần nhập và đơn giá hiện tại (so với `amount` khi `kept`). */
   expected_amount?: string
-  /** Rỗng là lần nhập chưa có số hóa đơn. */
-  invoice_no: string
-  receipt_creator_name: string
-  /** Ba phần của khoản, cộng lại bằng `total` (plan điều 64). */
-  paid: string
-  pending: string
-  unrequested: string
-  /** Mọi yêu cầu thanh toán chạm khoản này, kể cả bị từ chối; `amount` là phần của riêng khoản. */
-  payment_requests: { id: number; code: string; status: string; status_label: string; creator_name: string; amount: string }[]
+}
+
+export interface PayableRequest {
+  id: number
+  code: string
+  date: string
+  amount: string
+  /** Mã trạng thái của phiếu Tài chính: draft, submitted, approved, paid... */
+  status: string
+  status_label: string
+  creator_name: string
+  note: string
 }
 
 export interface OrderPayables {
@@ -553,12 +476,7 @@ export interface OrderPayables {
   lines: PayableLine[]
   entries: PayableEntry[]
   entries_total: string
-  /** Ba phần không chồng nhau của tổng phải trả (plan điều 64). */
-  split: { paid: string; pending: string; unrequested: string }
-  /** Dòng đã nhập hàng mà chưa có đơn giá nên chưa tính nợ. */
-  unpriced_lines: { order_line_id: number; product_code: string; qty: string; unit_name: string }[]
-  /** false thì cả thẻ không có gì để xem: ẩn. */
-  has_content: boolean
+  payment_requests: PayableRequest[]
   /** Câu nhắc đầu thẻ, ví dụ `payable_kept` (plan điều 50). */
   warnings?: { code: string; message: string }[]
   /** Nút *Tạo yêu cầu thanh toán* chỉ hiện khi true (quyền payment_request.create và phạm vi công nợ phủ đơn, plan 51, 52). */

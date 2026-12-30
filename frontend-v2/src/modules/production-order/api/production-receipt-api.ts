@@ -13,7 +13,7 @@ import * as mock from './production-receipt-mock'
 const BASE = '/api/production-orders'
 
 /** Số đặt, số mẫu của dòng; ô không gửi là giữ nguyên. */
-export type LineQtyInput = { qty_ordered?: string; qty_sample?: string; note?: string }
+export type LineQtyInput = { qty_ordered?: string; qty_sample?: string }
 
 /** Đơn đã đọc máy chủ thật mà phần nhập kho chưa có đường: các màn báo chưa nối thay vì gọi kho mẫu bằng id thật. */
 export function isReceiptOffline(): boolean {

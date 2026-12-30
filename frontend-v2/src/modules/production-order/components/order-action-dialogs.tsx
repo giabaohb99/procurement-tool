@@ -5,8 +5,9 @@ import { Button } from '@/shared/ui/button'
 import { Checkbox } from '@/shared/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Label } from '@/shared/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
-import { useSplitTargets } from '../hooks/use-production-orders'
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/shared/ui/select'
+import { byMenuOrder, ORDER_STATUS } from '../config/order-status'
+import { useOrderStatuses, useSplitTargets } from '../hooks/use-production-orders'
 import type { ProductionOrderDetail } from '../types/production-order'
 import { formatQty } from '../utils/format-qty'
 import { readFieldErrors } from '../utils/order-line-draft'
@@ -142,6 +143,118 @@ function SplitBody({
         </Button>
       </DialogFooter>
     </>
+  )
+}
+
+interface StatusDialogProps {
+  order: ProductionOrderDetail
+  open: boolean
+  pending: boolean
+  onOpenChange: (open: boolean) => void
+  onSave: (status: number, reason: string) => Promise<unknown>
+  onAuto: () => Promise<unknown>
+}
+
+/**
+ * M12 *Đổi trạng thái*: dải luật tự động, ô chọn 18 trạng thái (nhóm đổi tay trước), *Hủy đơn* chỉ Quản lý sản xuất
+ * (theo `actions.can_set_cancelled`), *Hoàn thành* không chọn tay; lý do bắt buộc. Đang đặt tay thì có *Trả về tự động*.
+ */
+export function ChangeStatusDialog({ order, open, pending, onOpenChange, onSave, onAuto }: StatusDialogProps) {
+  const { data: statuses = [] } = useOrderStatuses(open)
+  const [status, setStatus] = useState('')
+  const [errors, setErrors] = useState<{ status?: string; reason?: string }>({})
+  const received = order.lines.some((line) => Number(line.qty_received) > 0)
+  const cancelling = Number(status) === ORDER_STATUS.CANCELLED
+
+  const close = (next: boolean) => {
+    if (!next) {
+      setStatus('')
+      setErrors({})
+    }
+    onOpenChange(next)
+  }
+
+  const save = async (reason: string) => {
+    if (!status) return setErrors({ status: 'Chọn trạng thái' })
+    setErrors({})
+    try {
+      await onSave(Number(status), reason)
+      close(false)
+    } catch (failure) {
+      setErrors({ status: fieldError(failure, 'status'), reason: fieldError(failure, 'reason') })
+    }
+  }
+
+  //  Thứ tự như bản mẫu 1.1 (đổi tay trước, máy tự đặt sau); nhãn nhóm giúp biết trạng thái nào máy tự đặt.
+  const sorted = byMenuOrder(statuses)
+  const groups = [
+    { key: 'manual', label: 'Đổi tay', rows: sorted.filter((row) => row.group === 'manual') },
+    { key: 'auto', label: 'Máy thường tự đặt, chỉ chọn khi máy đặt sai', rows: sorted.filter((row) => row.group === 'auto') },
+  ]
+
+  return (
+    <ReasonDialog
+      open={open}
+      onOpenChange={close}
+      title={`Đổi trạng thái ${order.code}`}
+      description={
+        <>
+          Luật tự động lúc này cho ra: <span className="font-medium">{order.auto_status_label}</span>. Đổi tay thì máy không
+          tự đè cho tới khi bấm Trả về tự động.
+        </>
+      }
+      confirmText="Ghi"
+      cancelText="Bỏ qua"
+      pending={pending}
+      error={errors.reason}
+      extraAction={
+        order.status_mode === 2 ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={pending}
+            onClick={() => void onAuto().then(() => close(false), () => undefined)}
+          >
+            Trả về tự động
+          </Button>
+        ) : undefined
+      }
+      onConfirm={(reason) => void save(reason)}
+    >
+      <div className="space-y-1.5">
+        <Label>
+          Trạng thái <span className="text-destructive">*</span>
+        </Label>
+        <Select value={status} onValueChange={(value) => (setStatus(value), setErrors({}))}>
+          <SelectTrigger className="w-full" aria-label="Trạng thái mới" aria-invalid={Boolean(errors.status)}>
+            <SelectValue placeholder="Chọn trạng thái" />
+          </SelectTrigger>
+          <SelectContent>
+            {groups.map((group) => (
+              <SelectGroup key={group.key}>
+                <SelectLabel>{group.label}</SelectLabel>
+                {group.rows.map((row) => {
+                  const managerLocked = row.manager_only && !order.actions.can_set_cancelled
+                  return (
+                    <SelectItem key={row.code} value={String(row.code)} disabled={!row.selectable || managerLocked}>
+                      {row.label}
+                      {managerLocked && ' (chỉ Quản lý sản xuất)'}
+                      {!row.selectable && ' (đi qua Đóng đơn)'}
+                    </SelectItem>
+                  )
+                })}
+              </SelectGroup>
+            ))}
+          </SelectContent>
+        </Select>
+        {errors.status && <p className="text-xs text-destructive">{errors.status}</p>}
+        {cancelling && received && (
+          <p className="text-xs text-amber-700 dark:text-amber-400">
+            Đơn đã có hàng nhận về: số đã nhận vẫn tính cho yêu cầu sau khi hủy.
+          </p>
+        )}
+      </div>
+    </ReasonDialog>
   )
 }
 

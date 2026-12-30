@@ -45,7 +45,7 @@ def test_gui_duyet_kiem_du_va_tra_het_loi_theo_o(sx):
         {"product_id": 999999, "qty_carton": "5", "pack_size": 10, "need_date": None},
     ])
     fields = field_errors(c.post(REQ_URL, json=body))
-    assert set(fields) == {"lines[1].qty", "lines[1].need_date", "lines[2].product_id", "lines[2].need_date"}
+    assert set(fields) == {"lines[1].qty_carton", "lines[1].need_date", "lines[2].product_id", "lines[2].need_date"}
     assert sx.db.query(bridge.ProductionRequest).count() == 0, "lỗi thì không lưu gì"
 
 

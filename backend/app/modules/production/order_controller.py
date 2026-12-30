@@ -277,7 +277,8 @@ def meta_statuses(user=Depends(require(ENTITY, "read"))):
 
 @router.get("/meta/processors")
 def meta_processors(q: str = Query(""), db: Session = Depends(get_db), user=Depends(require(ENTITY, "read"))):
-    return success(order_query.meta_processors(db, q))
+    #  Thuế suất là thông tin của nơi gia công, không theo công ty của đơn: chỉ cần có khóa đọc đơn giá (đơn chưa lập).
+    return success(order_query.meta_processors(db, q, with_vat=user_has_permission(db, user, "production_price", "read")))
 
 
 @router.get("/meta/companies")
@@ -348,8 +349,9 @@ def get_order(oid: int, db: Session = Depends(get_db), user=Depends(require(ENTI
 def update_order(oid: int, data: OrderIn, db: Session = Depends(get_db), user=Depends(require(ENTITY, "write"))):
     order = _scoped(db, oid, user, "write")
     try:
-        order, warnings, reset = order_service.save_order(db, order, data, user,
-                                                          can_write_price=_price_writable(db, order, user))
+        #  Đơn giá xét công ty SAU khi lưu (PUT đổi công ty thì theo công ty mới, rà Agent 3) và công ty hiện tại của đơn.
+        can_price = _price_writable(db, order, user) and price_in_company(db, user, data.company_id, "write")
+        order, warnings, reset = order_service.save_order(db, order, data, user, can_write_price=can_price)
     except FieldErrors as exc:
         db.rollback()
         return exc.response()

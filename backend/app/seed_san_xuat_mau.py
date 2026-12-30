@@ -255,6 +255,12 @@ class Seeder:
                          request_date=self.today - timedelta(days=days_ago), note=self.note(key, text), submit=False,
                          lines=req_lines)
         req, _ = request_service.save_request(self.db, None, data, self.user(who))
+        #  L08: máy đặt ngày lập là hôm nay. CHỈ CHO DỮ LIỆU THỬ: đặt thẳng ngày lập lùi như trước để có ca lọc theo ngày,
+        #  ngày lập khớp ngày đơn lập từ yêu cầu.
+        want = self.today - timedelta(days=days_ago)
+        if req.request_date != want:
+            req.request_date = want
+            self.db.commit()
         if submit:
             request_service.submit_request(self.db, req, self.user(who))
         self.db.refresh(req)
@@ -436,6 +442,7 @@ class Seeder:
         self.round2_cases()
         self.round3_cases()
         self.round4_cases()
+        self.align_times()
 
 
 def _skip(seeder: Seeder, key: str, kind: str = "order"):
@@ -1302,6 +1309,81 @@ def _checks(self: Seeder, key: str, values: dict) -> None:
         self.problems.append(f"Bốn ô nhãn của {order.code}: {exc}")
 
 
+#  Giờ lập của chứng từ mẫu theo giờ làm việc Việt Nam (UTC+7), lưu UTC như cột `created_at`.
+REQUEST_CLOCK = (8, 15)
+ORDER_CLOCK = (9, 15)
+
+
+def _utc_at(day, clock: tuple[int, int]):
+    from datetime import datetime, time
+
+    return datetime.combine(day, time(*clock)) - timedelta(hours=7)
+
+
+def align_times(self: Seeder) -> None:
+    """A1 29/12: giờ lập (`created_at`) của chứng từ mẫu khớp ngày lập (`request_date`, `order_date`), không phải giờ chạy seed;
+    việc làm ngay lúc lập (gửi duyệt, duyệt từng bước, lịch sử, nhật ký trạng thái) dời về cùng ngày, nối tiếp nhau mỗi bước
+    một phút, đúng thứ tự cũ. Việc làm sau (ghi ngày gửi, lần nhập, đơn giá...) giữ giờ chạy, vốn đã sau ngày lập.
+
+    CHỈ đụng chứng từ mang thẻ `[SXMAU:...]`; chạy lại ra đúng kết quả cũ (thứ tự giữ nguyên nên số phút không đổi), và sửa luôn
+    chứng từ mẫu nạp ở bản trước."""
+    from app.modules.approval.instance_model import ApprovalAction, ApprovalInstance, ApprovalTask
+    from app.modules.audit.model import AuditLog
+    from app.modules.production.model import ProductionOrder, ProductionRequest, ProductionStatusLog
+
+    db = self.db
+    like = "%[SXMAU:%"
+    docs = [("production_request", r, r.request_date, REQUEST_CLOCK)
+            for r in db.query(ProductionRequest).filter(ProductionRequest.note.like(like))]
+    docs += [("production_order", o, o.order_date, ORDER_CLOCK)
+             for o in db.query(ProductionOrder).filter(ProductionOrder.note.like(like))]
+    for entity, doc, day, clock in docs:
+        if day is None:
+            continue
+        base = _utc_at(day, clock)
+        #  Ô giờ của các việc thuộc chứng từ: (giờ đang ghi, khóa phụ để giữ thứ tự, đối tượng, tên cột).
+        slots: list[tuple] = []
+        approval_times = []
+        instances = db.query(ApprovalInstance).filter(ApprovalInstance.entity == entity,
+                                                      ApprovalInstance.entity_id == doc.id).all()
+        inst_ids = [i.id for i in instances]
+        for inst in instances:
+            for col in ("created_at", "started_at", "finished_at"):
+                slots.append((getattr(inst, col), 0, inst, col))
+                approval_times.append(getattr(inst, col))
+        for task in db.query(ApprovalTask).filter(ApprovalTask.instance_id.in_(inst_ids or [0])):
+            for col in ("created_at", "decided_at"):
+                slots.append((getattr(task, col), 1, task, col))
+                approval_times.append(getattr(task, col))
+        for action in db.query(ApprovalAction).filter(ApprovalAction.instance_id.in_(inst_ids or [0])):
+            slots.append((action.created_at, 2, action, "created_at"))
+            approval_times.append(action.created_at)
+        slots.append((doc.approved_at, 3, doc, "approved_at"))
+        approval_times.append(doc.approved_at)
+        audits = db.query(AuditLog).filter(AuditLog.entity == entity, AuditLog.entity_id == doc.id).all()
+        slots += [(a.created_at, 4, a, "created_at") for a in audits]
+        if entity == "production_order":
+            slots += [(log.created_at, 5, log, "created_at")
+                      for log in db.query(ProductionStatusLog).filter(ProductionStatusLog.order_id == doc.id)]
+        times = [slot[0] for slot in slots if slot[0] is not None]
+        if times and min(times) < base:
+            #  Chứng từ lập HÔM NAY mà seed chạy trước giờ lập dự định (sáng sớm, rà Agent 5): đã có việc trước 09:15. Giờ chạy
+            #  vốn cùng ngày lập và đúng thứ tự, nên chỉ giữ giờ lập không sau việc đầu tiên, không dời gì.
+            doc.created_at = min(doc.created_at or min(times), min(times))
+            continue
+        doc.created_at = base
+        known = [t for t in approval_times if t is not None]
+        creates = [a.created_at for a in audits if a.action == "create" and a.created_at is not None]
+        cutoff = max(known) if known else (min(creates) if creates else None)
+        if cutoff is None:
+            continue
+        early = sorted((s for s in slots if s[0] is not None and s[0] <= cutoff),
+                       key=lambda s: (s[0], s[1], getattr(s[2], "id", 0) or 0, s[3]))
+        for i, (_value, _rank, obj, col) in enumerate(early, start=1):
+            setattr(obj, col, base + timedelta(minutes=i))
+    db.commit()
+
+
 def _pay_one(self: Seeder, order, invoice_no: str, tag: str, steps: tuple[str, ...]) -> None:
     """Một yêu cầu thanh toán cho đúng khoản của một số hóa đơn, rồi đi qua các bước `steps` (gửi, duyệt, chi)."""
     from app.modules.payable.model import Payable
@@ -1385,6 +1467,7 @@ Seeder.round3_cases = round3_cases
 Seeder.round4_cases = round4_cases
 Seeder._pay_one = _pay_one
 Seeder._checks = _checks
+Seeder.align_times = align_times
 Seeder._receipt_ids = _receipt_ids
 
 

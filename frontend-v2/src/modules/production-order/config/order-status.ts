@@ -114,32 +114,3 @@ export function approvalSubLabel(input: {
       return `đang duyệt ${input.approval_done}/${input.approval_total}`
   }
 }
-
-/**
- * Nhãn DUY NHẤT của đơn ở đầu trang chi tiết (plan điều 63), gộp trạng thái với tình trạng duyệt: đơn nháp là *Nháp*,
- * không kèm *Chưa gửi đơn*. Đặt tay hay đã đóng, đã hủy thì theo trạng thái.
- */
-export function orderHeadStatus(order: {
-  status: number
-  status_label: string
-  status_mode: number
-  closed: boolean
-  approval_state: number
-  approval_done: number
-  approval_total: number
-}): { label: string; tone: StatusTone } {
-  const own = { label: order.status_label || orderStatusDef(order.status).label, tone: orderStatusDef(order.status).tone }
-  if (order.status_mode === 2 || order.closed || order.status === ORDER_STATUS.CANCELLED) return own
-  switch (order.approval_state) {
-    case APPROVAL_STATE.NOT_SUBMITTED:
-      return { label: 'Nháp', tone: 'neutral' }
-    case APPROVAL_STATE.RETURNED:
-      return { label: 'Bị trả lại', tone: 'pending' }
-    case APPROVAL_STATE.REJECTED:
-      return { label: 'Bị từ chối', tone: 'danger' }
-  }
-  if (order.status !== ORDER_STATUS.NOT_SENT) return own
-  return order.approval_state === APPROVAL_STATE.APPROVED
-    ? { label: 'Đủ duyệt, chưa gửi đơn', tone: 'progress' }
-    : { label: `Đang duyệt ${order.approval_done}/${order.approval_total}`, tone: 'pending' }
-}
