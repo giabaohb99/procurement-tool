@@ -420,7 +420,7 @@ TREE["children"].extend([
 <li>Khoản chỉ thuộc về định mức đang mở. Mỗi định mức không có hai khoản trùng tên.</li>
 <li><strong>Chép từ định mức khác</strong> thêm những khoản ở đây chưa có. Lập bản sửa thì các khoản đi theo sang bản mới.</li>
 <li>Dòng báo <em>Chưa khai quy cách nên chưa tính</em> thì khai quy cách thùng, hộp ở định mức hoặc đổi cách tính.</li>
-<li>Khoản khai ở định mức của ruột không cộng sang. Chỉ sửa được khoản hao hụt ở bản <strong>Nháp</strong>.</li>
+<li>Khoản khai ở định mức của ruột không cộng sang. Khoản hao hụt chỉ dùng để tính vật tư nên bản <strong>Nháp</strong> và bản đang <strong>Hiệu lực</strong> đều thêm, sửa, xóa được; bản <strong>Hết hiệu lực</strong> thì chỉ xem.</li>
 </ul>
 
 <h2>Trang Bộ hao hụt</h2>

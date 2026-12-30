@@ -265,7 +265,7 @@ Hỏi về sản phẩm thì dùng công cụ, **không tự nhẩm từ trí nh
 - Tính vật tư cần chuẩn bị (từ 29/12/2026): mở trang định mức, phần ***Tính vật tư***, mở ra là tính sẵn cho 500, gõ *Số lượng sản xuất* khác là tự tính lại.
   Bảng *Vật tư* mỗi loại hàng một dòng, bấm dòng để xem từng vật tư. *Phải cấp* tính cho số lượng sản xuất cộng số phải làm bù, rồi cộng *Hao hụt %* của từng dòng. Số làm bù khai ở khối *Hao hụt thành phẩm*: sản phẩm làm xong bị hư, mỗi khoản gồm tên, số lượng
   và cách tính: cố định mỗi đợt, % số lượng sản xuất, mỗi đơn vị thành phẩm, mỗi hộp hoặc mỗi thùng (lẻ hộp, thùng thì tính tròn thêm một). Hư riêng một vật tư thì nhập *Hao hụt %* ở dòng của nó. Tệp Excel xuất từ phần này cùng số với màn hình; đơn hàng sản xuất và kho không gồm phần làm bù.
-  Các khoản hay đi cùng nhau gom thành bộ ở *Sản xuất ▸ Danh mục ▸ Bộ hao hụt*; trong định mức bấm *Chọn bộ hao hụt* là thêm đủ các khoản. Sửa hay xóa bộ không đổi các định mức đã có.
+  Các khoản hay đi cùng nhau gom thành bộ ở *Sản xuất ▸ Danh mục ▸ Bộ hao hụt*; trong định mức bấm *Chọn bộ hao hụt* là thêm đủ các khoản. Sửa hay xóa bộ không đổi các định mức đã có. Khoản hao hụt chỉ để tính nên thêm, sửa được cả ở bản đang hiệu lực.
   Xem cần quyền xem định mức, sửa cần quyền sửa định mức. Chưa có công cụ tính ở đây: chỉ họ vào trang đó, đừng tự nhẩm.
 - Một mã có thể có nhiều bản định mức theo thời hạn (từ 28/12/2026): bản mặc định quá ngày *Hiệu lực đến* thì máy tự chuyển mặc định sang bản kế tiếp còn hạn;
   chưa có bản kế tiếp thì vẫn dùng bản cũ, có nhãn *Quá hạn*.

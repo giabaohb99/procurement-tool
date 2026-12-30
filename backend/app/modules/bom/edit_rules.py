@@ -2,6 +2,7 @@
 
 Chỉ bản NHÁP sửa được. Đang hiệu lực khóa hẳn, kể cả ghi chú và ngày hết hạn: muốn đổi thì lập bản sửa, rồi người có `bom.approve` đổi bản
 sửa sang hiệu lực. Hết hiệu lực chỉ còn sửa `note`.
+Riêng khoản hao hụt thành phẩm chỉ dùng để tính vật tư, không thuộc công thức: bản đang hiệu lực vẫn thêm, sửa, xóa được (duoc-CR-942).
 Gọi trong `bom_write_guard`, sau `lock_row` của bản.
 """
 from fastapi import HTTPException
@@ -26,6 +27,12 @@ def check_draft(bom: Bom) -> None:
     """400 kèm việc cần làm khi bản không còn là nháp."""
     if bom.status != bc.BomStatus.DRAFT:
         raise HTTPException(400, LOCKED_REASONS.get(bom.status, "Bản này không sửa được"))
+
+
+def check_waste_edit(bom: Bom) -> None:
+    """Khoản hao hụt sửa được ở bản nháp và bản đang hiệu lực; trạng thái khác là 400."""
+    if bom.status != bc.BomStatus.ACTIVE:
+        check_draft(bom)
 
 
 def check_header_edit(bom: Bom, changed: set[str]) -> None:

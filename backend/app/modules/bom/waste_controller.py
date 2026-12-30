@@ -49,7 +49,7 @@ def get_waste_items(bom_id: int, db: Session = Depends(get_db), user=Depends(req
 def create_waste_item(bom_id: int, data: BomWasteItemAdd, db: Session = Depends(get_db), user=Depends(require("bom", "write"))):
     """Thêm một khoản vào riêng bản này, không lưu vào bộ hao hụt nào.
 
-    Quyền `bom.write`. Bản không còn là nháp hay trùng tên trong cùng bản là 400.
+    Quyền `bom.write`. Bản nháp và bản đang hiệu lực đều thêm được; bản hết hiệu lực hay trùng tên trong cùng bản là 400.
     """
     _ensure_visible(db, bom_id, user, "write")
     return success(add_item(db, bom_id, data, user.id), "Đã thêm khoản hao hụt")

@@ -8,7 +8,7 @@ import { cn } from '@/shared/utils/cn'
 import { useBomWasteItems, useMaterialNeed } from '../hooks/use-bom-waste'
 import type { BomExportScope } from '../hooks/use-bom-lifecycle-handlers'
 import type { BomDetail } from '../types/bom'
-import { isBomEditable } from '../utils/bom-actions'
+import { isBomWasteEditable } from '../utils/bom-actions'
 import { isValidCalcQty } from '../utils/bom-calc-scope'
 import { describePackSizes } from '../utils/bom-packing'
 import { BomWarningList } from './bom-warning-list'
@@ -26,7 +26,7 @@ interface MaterialNeedPanelProps {
 
 /** Phần *Tính vật tư* trong trang định mức (duoc-CR-920, 924): mở ra là có kết quả cho số lượng tính sẵn, gõ số khác thì tự tính lại. */
 export function MaterialNeedPanel({ bom, onScopeChange }: MaterialNeedPanelProps) {
-  const canEdit = usePermission().can('bom', 'write') && isBomEditable(bom)
+  const canEdit = usePermission().can('bom', 'write') && isBomWasteEditable(bom)
   const [qty, setQty] = useState(DEFAULT_NEED_QTY)
   const [showInner, setShowInner] = useState(false)
   const items = useBomWasteItems(bom.id)

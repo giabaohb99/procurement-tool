@@ -235,7 +235,14 @@ describe('MaterialNeedPanel', () => {
     expect(link).toHaveAttribute('target', '_blank')
   })
 
-  it.each([['a reader', ['bom.read'], 1], ['a pending version', ['bom.read', 'bom.write'], 2], ['an active version', ['bom.read', 'bom.write', 'bom.approve'], 3], ['a retired version', ['bom.read', 'bom.write'], 4]])('has no edit field for %s', async (_name, perms, status) => {
+  it('lets the editor add loss items to an active version', async () => {
+    state.status = 3
+    await opened()
+    expect(screen.getByRole('button', { name: 'Thêm khoản' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Chọn bộ hao hụt' })).toBeInTheDocument()
+  })
+
+  it.each([['a reader', ['bom.read'], 1], ['a pending version', ['bom.read', 'bom.write'], 2], ['a reader of an active version', ['bom.read'], 3], ['a retired version', ['bom.read', 'bom.write'], 4]])('has no edit field for %s', async (_name, perms, status) => {
     state.perms = new Set(perms)
     state.status = status
     await opened()

@@ -2055,6 +2055,17 @@ Lịch sử mua hàng ở trang sản phẩm và trang nhà cung cấp nay lọc
 
 Mã nguồn: `purchase_history/controller.py`, `purchase_history/list_filter_service.py`, `purchase-history-qty-range.tsx`, `purchase-history-columns.tsx`, `use-purchase-history-filters.ts`
 
+## duoc-CR-942-hao-hut-ban-hieu-luc | Khai hao hụt thành phẩm ngay trên định mức đang hiệu lực
+
+- status: xong
+- date: 2026-12-30
+- pic: NSU231
+- tag: Được
+
+Trước đây định mức đã hiệu lực thì không thêm được khoản hao hụt thành phẩm, phải lập bản sửa. Khoản này chỉ dùng để tính vật tư nên nay thêm, sửa, xóa được ngay; định mức hết hiệu lực vẫn chỉ xem. Bảng dòng thành phần cũng luôn có cột Hao hụt % như kiểu xem công thức.
+
+Mã nguồn: `bom/edit_rules.py`, `bom/waste_item_service.py`, `material-need-panel.tsx`, `bom-lines-table.tsx`
+
 ## duoc-CR-941-hdsd-quyen-san-pham | Hướng dẫn sử dụng và cẩm nang Trợ lý cho phân quyền sản phẩm
 
 - status: xong

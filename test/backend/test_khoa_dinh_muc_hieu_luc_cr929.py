@@ -30,13 +30,12 @@ def _status(e, bom_id):
 
 
 def _writes(client, bom):
-    """Mọi đường sửa nội dung của một bản."""
+    """Mọi đường sửa nội dung của một bản; khoản hao hụt nằm ngoài khóa này (duoc-CR-942)."""
     detail = data(client.get(f"/api/boms/{bom}"))
     items = [{k: ln[k] for k in KEYS} for ln in detail["lines"]]
     items[0]["qty"] = "7"
     return [client.patch(f"/api/boms/{bom}", json={"carton_qty": 99}), client.patch(f"/api/boms/{bom}", json={"note": "Ghi chú khác"}),
-            client.patch(f"/api/boms/{bom}", json={"valid_to": "2099-01-01"}), client.put(f"/api/boms/{bom}/lines", json={"items": items}),
-            client.post(f"/api/boms/{bom}/waste-items", json={"name": "Bể vỡ", "qty": 1})]
+            client.patch(f"/api/boms/{bom}", json={"valid_to": "2099-01-01"}), client.put(f"/api/boms/{bom}/lines", json={"items": items})]
 
 
 def _bells(e, user_id):

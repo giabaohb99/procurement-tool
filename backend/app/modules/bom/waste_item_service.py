@@ -1,6 +1,6 @@
 """Các khoản hao hụt của một bản định mức: thêm, sửa, xóa, chép (duoc-CR-920, 924).
 
-Chỉ sửa được ở bản nháp, như dòng định mức (`edit_rules.py`, duoc-CR-929).
+Sửa được ở bản nháp và bản đang hiệu lực, vì khoản chỉ dùng để tính vật tư (`edit_rules.check_waste_edit`, duoc-CR-942).
 """
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.row_locking import lock_row
 
 from .common import NOT_FOUND
-from .edit_rules import check_draft
+from .edit_rules import check_waste_edit
 from .model import Bom
 from .schema_waste import BomWasteItemAdd, BomWasteItemUpdate
 from .waste_line_rules import (
@@ -44,7 +44,7 @@ def list_items(db: Session, bom_id: int) -> list[dict]:
 def _edit_items(db: Session, bom_id: int) -> Iterator[list[BomWasteItem]]:
     """Khóa bản, trả các khoản hiện có, xong thì commit."""
     with bom_write_guard(db):
-        check_draft(lock_row(db, Bom, bom_id, NOT_FOUND))
+        check_waste_edit(lock_row(db, Bom, bom_id, NOT_FOUND))
         yield _load_items(db, bom_id)
         db.commit()
 

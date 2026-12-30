@@ -42,6 +42,11 @@ export function isBomEditable(bom: Pick<BomSummary, 'status'>): boolean {
   return bom.status === BOM_STATUS_CODE.DRAFT
 }
 
+/** Khoản *Hao hụt thành phẩm* chỉ dùng để tính vật tư nên bản đang hiệu lực vẫn sửa được (duoc-CR-942). */
+export function isBomWasteEditable(bom: Pick<BomSummary, 'status'>): boolean {
+  return isBomEditable(bom) || bom.status === BOM_STATUS_CODE.ACTIVE
+}
+
 /**
  * Nút sửa của một bản, tách khỏi `getBomActions` để vòng đời không đổi. Backend vẫn chặn thật.
  *

@@ -101,7 +101,7 @@ def test_status_cannot_be_smuggled_through_create_or_edit(env, name):
     assert (row.status, row.is_default) == (DRAFT, False)
 
 
-def test_every_waste_item_route_is_locked_outside_draft(env):
+def test_every_waste_item_route_works_on_active_and_is_locked_on_retired(env):
     bom = _create(env, env.boss)
     items = data(env.boss.post(f"/api/boms/{bom}/waste-items", json={"name": "Bể vỡ", "qty": 1}))
     item = (items["items"] if isinstance(items, dict) and "items" in items else [items])[0]["id"]
@@ -113,8 +113,12 @@ def test_every_waste_item_route_is_locked_outside_draft(env):
 
     def writes():
         base = f"/api/boms/{bom}/waste-items"
-        return [env.boss.post(base, json={"name": "Khác", "qty": 1}), env.boss.put(f"{base}/{item}", json={"name": "Khác", "qty": 2}),
+        return [env.boss.post(base, json={"name": "Khác", "qty": 1}), env.boss.put(f"{base}/{item}", json={"name": "Đổi tên", "qty": 2}),
                 env.boss.post(f"{base}/remove", json={"item_ids": [item]}), env.boss.delete(f"{base}/{item}"),
                 env.boss.post(f"{base}/copy", json={"source_bom_id": source}), env.boss.post(f"{base}/from-set", json={"set_id": waste_set})]
     data(env.boss.post(f"/api/boms/{bom}/activate"))
+    # duoc-CR-942: khoản hao hụt chỉ để tính nên bản hiệu lực vẫn sửa được; khoản đã gỡ ở lệnh thứ ba nên lệnh xóa sau đó là 404.
+    assert [r.status_code for r in writes()] == [200, 200, 200, 404, 200, 200]
+    assert _status(env, bom) == ACTIVE
+    data(env.boss.post(f"/api/boms/{bom}/retire", json={"note": "Hết dùng"}))
     assert [r.status_code for r in writes()] == [400] * 6
