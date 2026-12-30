@@ -47,6 +47,18 @@ def test_dung_du_ca_va_chay_lai_khong_nhan_doi(db, world):
 
     stale = db.query(ProductionOrder).filter(ProductionOrder.note.like("%[SXMAU:DH95]%")).one()
     stale.created_at = datetime.utcnow() + timedelta(hours=3)
+    #  Rà Agent 5: seed chạy lúc 08:35 giờ VN, đơn lập hôm nay có việc trước giờ lập dự định 09:15. Giả bằng một đơn ngày hôm
+    #  nay mà mọi việc của nó lùi về 08:35.
+    from app.core.vn_time import vn_today
+    from app.modules.audit.model import AuditLog
+
+    early = mau._utc_at(vn_today(), (8, 35))
+    today_order = (db.query(ProductionOrder).filter(ProductionOrder.note.like("%[SXMAU:%"),
+                                                    ProductionOrder.order_date == vn_today()).first())
+    if today_order is not None:
+        today_order.created_at = early
+        for log in db.query(AuditLog).filter(AuditLog.entity == "production_order", AuditLog.entity_id == today_order.id):
+            log.created_at = early + timedelta(seconds=30)
     db.commit()
     again = mau.Seeder(db)
     again.run()
