@@ -21,7 +21,7 @@ export interface ErrorEnvelope {
 export type ApiEnvelope<T> = SuccessEnvelope<T> | ErrorEnvelope
 
 /** Không tới được máy chủ (mất mạng): axios chỉ có câu *Network Error*, không có phản hồi. */
-export const OFFLINE_SAVE_MESSAGE = 'Chưa lưu được vì mất kết nối. Kiểm tra mạng rồi lưu lại.'
+export const OFFLINE_SAVE_MESSAGE = 'Có thể chưa lưu được vì mất kết nối. Kiểm tra lại rồi hãy lưu tiếp.'
 export const OFFLINE_LOAD_MESSAGE = 'Không tải được vì mất kết nối. Kiểm tra mạng.'
 /** Id chung của thông báo mất kết nối khi ghi: http-client và phân hệ cùng báo thì chỉ hiện một. */
 export const OFFLINE_SAVE_TOAST_ID = 'offline-save'
