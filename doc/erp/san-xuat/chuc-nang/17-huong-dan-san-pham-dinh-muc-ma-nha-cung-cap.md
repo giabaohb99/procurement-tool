@@ -97,6 +97,8 @@ Nói đúng như lời thông báo trên màn (`formula-view-notice.tsx`), chưa
 
 Vai mẫu `mfg_manager` (xem, lập, sửa, duyệt, in, xuất; duyệt mã), `mfg_bom_editor` (không duyệt), `mfg_legal` và `mfg_bom_viewer` (xem, in; không xuất; chỉ phần vật tư bao bì, không có `bom_material`, `bom_formula`): tạo sẵn, chưa gán ai (`backend/app/seed.py`). Admin thu mua có `product.write` nên khai được cặp mã, không có `bom.*`; Quản lý thu mua có `product.approve` nên duyệt được, không có `bom.*`.
 
+Ba vai trò dùng chung để cấp lẻ (duoc-CR-938, 939), quyền cộng dồn: `product_info_viewer` *Sản phẩm — Xem thông tin chung*, `product_purchase_viewer` *Sản phẩm — Xem lịch sử mua hàng*, `allowed_processor_viewer` *Sản phẩm — Xem nơi gia công được phép*. Vai trò *Nhân sự* không có `product_purchase_history`, `product_history`. Trang *Nhật ký sản phẩm* cần `product_history.read` (duoc-CR-940). Bài HDSD: *Ai thấy gì ở định mức và mã nhà cung cấp theo quyền*.
+
 ## 9. Chưa có (không hứa trong bài)
 
 Đường cho người thường tự xem số đo thời gian xem công thức của mình (lời thông báo hứa *liên hệ phòng Nhân sự*, Nhân sự cần quy trình xuất thật trước khi lên prod).

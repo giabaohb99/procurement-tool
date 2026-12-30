@@ -114,7 +114,7 @@ TREE = {
 <tbody>
 <tr><td><strong>Định mức</strong></td><td>Sản xuất ▸ Sản phẩm ▸ Định mức</td><td>Có quyền xem định mức</td></tr>
 <tr><td><strong>Tên pháp lý</strong></td><td>Sản xuất ▸ Pháp lý ▸ Tên pháp lý</td><td>Có quyền xem tên pháp lý</td></tr>
-<tr><td><strong>Nơi gia công được phép</strong></td><td>Sản xuất ▸ Pháp lý ▸ Nơi gia công được phép</td><td>Có quyền xem định mức hoặc xem tên pháp lý</td></tr>
+<tr><td><strong>Nơi gia công được phép</strong></td><td>Sản xuất ▸ Pháp lý ▸ Nơi gia công được phép</td><td>Có quyền xem nơi gia công được phép</td></tr>
 <tr><td><strong>Thuộc tính sản phẩm</strong></td><td>Sản xuất ▸ Danh mục ▸ Thuộc tính sản phẩm</td><td>Có quyền xem sản phẩm</td></tr>
 <tr><td><strong>Sản phẩm &amp; Vật tư</strong></td><td>Sản xuất ▸ Sản phẩm ▸ Sản phẩm &amp; Vật tư, bấm một mã để mở các tab <strong>Định mức</strong>, <strong>Dùng trong sản phẩm</strong>, <strong>Pháp lý</strong>, <strong>Tệp đính kèm</strong></td><td>Mỗi tab theo quyền riêng, xem {ref(CR820_QUYEN, "bài quyền")}</td></tr>
 <tr><td><strong>Tra theo thuộc tính</strong></td><td>Sản xuất ▸ Sản phẩm ▸ Tra theo thuộc tính</td><td>Có quyền xem sản phẩm và xem phân loại hàng</td></tr>
@@ -122,7 +122,7 @@ TREE = {
 <tr><td><strong>Thương hiệu hàng hóa</strong></td><td>Sản xuất ▸ Danh mục ▸ Thương hiệu hàng hóa</td><td>Có quyền xem sản phẩm</td></tr>
 <tr><td><strong>Bộ hao hụt</strong></td><td>Sản xuất ▸ Danh mục ▸ Bộ hao hụt</td><td>Có quyền xem định mức</td></tr>
 <tr><td><strong>Báo cáo sản phẩm</strong></td><td>Sản xuất ▸ Báo cáo sản phẩm</td><td>Có quyền xem sản phẩm (hai tab đầu) hoặc xem định mức bán thành phẩm (tab <strong>Các mã cùng ruột</strong>)</td></tr>
-<tr><td><strong>Nhật ký sản phẩm</strong></td><td>Sản xuất ▸ Sản phẩm ▸ Nhật ký sản phẩm</td><td>Có quyền xem sản phẩm, lịch sử thay đổi, định mức hoặc tên pháp lý</td></tr>
+<tr><td><strong>Nhật ký sản phẩm</strong></td><td>Sản xuất ▸ Sản phẩm ▸ Nhật ký sản phẩm</td><td>Có quyền xem lịch sử thay đổi của sản phẩm</td></tr>
 </tbody>
 </table>
 
@@ -492,7 +492,7 @@ TREE["children"].extend([
 <li>Thẻ hồ sơ có nút <strong>Sửa hồ sơ</strong> (trên điện thoại nằm ở phần <strong>Nguồn hàng, hóa đơn</strong>) và ba phần, mỗi phần một nội dung:
 <ul>
 <li><strong>Quyền dùng tên pháp lý</strong>: hình thức sở hữu, bên được dùng tên, bên cho dùng tên, bên đứng tên đăng ký (cho dùng tên và đứng tên là một công ty thì gộp một dòng). Bấm <strong>Sửa</strong> để ghi. Mỗi bên chọn vai rồi điền một ô <strong>Công ty, đơn vị</strong>: chọn công ty của mình, chọn nơi gia công, hoặc gõ tên rồi bấm <strong>Ghi tên</strong> khi không có trong danh sách. Bỏ một dòng là xóa bên đó.</li>
-<li><strong>Phạm vi sử dụng</strong>: chưa ghi gì thì hiện <em>Mọi mã mang tên này</em>. Bấm <strong>Sửa</strong> để chỉ cho dùng với những thương hiệu, công ty, nơi gia công hoặc mã được ghi.</li>
+<li><strong>Phạm vi sử dụng</strong>: chưa ghi gì thì hiện <em>Mọi mã mang tên này</em>. Bấm <strong>Sửa</strong> để chỉ cho dùng với những thương hiệu, công ty, nơi gia công hoặc mã được ghi. Người chưa có quyền xem nơi gia công được phép thì thấy câu <em>Có giới hạn nơi gia công, bạn không có quyền xem</em> thay cho tên các nơi.</li>
 <li><strong>Nguồn hàng, hóa đơn</strong>: nguồn hàng, công ty nhận hóa đơn, thư mục hồ sơ gốc. Mục còn trống gom ở dòng <em>Chưa ghi</em>.</li>
 </ul>
 Bên dưới là bảng <strong>Giấy tờ</strong>. Nhãn <em>Giấy tờ: hết hạn</em> ở đầu thẻ nói về giấy, nhãn <em>Đang kinh doanh</em> nói về việc còn bán tên này hay không.</li>
@@ -570,7 +570,7 @@ Bên dưới là bảng <strong>Giấy tờ</strong>. Nhãn <em>Giấy tờ: h�
             "icon": "factory",
             "summary": "Tra nơi gia công nào được làm tên pháp lý nào, xem theo nơi hoặc theo tên",
             "content": f"""<h2>Nơi gia công được phép: nơi nào làm tên pháp lý nào</h2>
-<p>Màn <strong>Sản xuất ▸ Pháp lý ▸ Nơi gia công được phép</strong> trả lời hai câu: <em>nơi gia công này được làm những tên pháp lý nào</em> và <em>tên pháp lý này giao cho những nơi gia công nào</em>, theo các hồ sơ đang dùng. <strong>Màn này để nhắc, không chặn việc nào.</strong> Vào được khi có quyền xem định mức hoặc xem tên pháp lý.</p>
+<p>Màn <strong>Sản xuất ▸ Pháp lý ▸ Nơi gia công được phép</strong> trả lời hai câu: <em>nơi gia công này được làm những tên pháp lý nào</em> và <em>tên pháp lý này giao cho những nơi gia công nào</em>, theo các hồ sơ đang dùng. <strong>Màn này để nhắc, không chặn việc nào.</strong> Vào được khi có quyền riêng <strong>Nơi gia công được phép</strong>; xem được định mức hay tên pháp lý thôi thì chưa đủ. Chưa có thì nhờ quản trị gán vai trò <strong>Sản phẩm — Xem nơi gia công được phép</strong>.</p>
 
 <h2>Cách dùng</h2>
 <ol>
@@ -964,7 +964,8 @@ Bên dưới là bảng <strong>Giấy tờ</strong>. Nhãn <em>Giấy tờ: h�
 
 <h2>Điều cần biết</h2>
 <ul>
-<li>Bạn chỉ thấy dòng của những đối tượng mình có quyền xem. Ví dụ không có quyền xem định mức thì không có dòng định mức nào.</li>
+<li>Trang này cần quyền <strong>Lịch sử thay đổi</strong> của sản phẩm, xem được sản phẩm thôi thì chưa đủ.</li>
+<li>Vào được rồi, bạn chỉ thấy dòng của những đối tượng mình có quyền xem. Ví dụ không có quyền xem định mức thì không có dòng định mức nào.</li>
 <li>Lượt <strong>Xem công thức</strong> không hiện sẵn; chọn đúng hành động đó mới thấy.</li>
 <li>Hồ sơ và giấy tờ pháp lý nằm ở đối tượng <strong>Tên pháp lý</strong>; cặp mã nhà cung cấp nằm ở <strong>Sản phẩm &amp; Vật tư</strong>.</li>
 <li>Trên điện thoại, mỗi lượt là một thẻ.</li>

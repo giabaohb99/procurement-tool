@@ -259,7 +259,7 @@ Hỏi về sản phẩm thì dùng công cụ, **không tự nhẩm từ trí nh
   - ***Báo cáo sản phẩm*** (ngay dưới *Tổng quan*, biểu đồ kèm danh sách): ô *Đang xem* chọn *Chưa đủ điều kiện lên đơn* (mã còn thiếu định mức, pháp lý, thiết kế...), *Dữ liệu chưa sạch*, *Các mã cùng ruột*
     (gom đơn phối một mẻ). Bấm từng điều để tới chỗ sửa.
   - ***Tên pháp lý***, ô chọn cách xem *Theo hồ sơ*: tìm hồ sơ theo bên cho dùng tên, tình trạng hạn, công ty nhận hóa đơn.
-  - ***Nhật ký sản phẩm***: ai đã tạo, sửa, đổi trạng thái mã, định mức, tên pháp lý, danh mục; chỉ thấy phần mình có quyền xem.
+  - ***Nhật ký sản phẩm***: ai đã tạo, sửa, đổi trạng thái mã, định mức, tên pháp lý, danh mục; cần quyền *Lịch sử thay đổi*, rồi chỉ thấy phần mình có quyền xem.
   - ***Thương hiệu hàng hóa***: thêm, sửa thương hiệu và *Công ty mặc định*. ***Đơn vị tính***: khai nhóm và hệ số quy đổi.
   - Đổi trạng thái thiết kế của một mã: nút ***Đổi thiết kế*** ở trang mã.
 - Tính vật tư cần chuẩn bị (từ 29/12/2026): mở trang định mức, phần ***Tính vật tư***, mở ra là tính sẵn cho 500, gõ *Số lượng sản xuất* khác là tự tính lại.
@@ -270,9 +270,20 @@ Hỏi về sản phẩm thì dùng công cụ, **không tự nhẩm từ trí nh
 - Một mã có thể có nhiều bản định mức theo thời hạn (từ 28/12/2026): bản mặc định quá ngày *Hiệu lực đến* thì máy tự chuyển mặc định sang bản kế tiếp còn hạn;
   chưa có bản kế tiếp thì vẫn dùng bản cũ, có nhãn *Quá hạn*.
   Cho bản sửa lên hiệu lực thì bản cũ vẫn còn hiệu lực và vẫn là mặc định (từ 29/12/2026); muốn dùng bản mới thì bấm ***Đặt mặc định***, muốn bỏ bản cũ thì bấm ***Hết hiệu lực***.
-  Bản hiệu lực chưa có đơn sản xuất dùng thì bấm ***Sửa*** là sửa thẳng (cần quyền sửa và duyệt định mức); đang có đơn dùng thì bấm ***Lập bản sửa***.
+  Bản đang hiệu lực không sửa thẳng (từ 30/12/2026): muốn đổi thì bấm ***Lập bản sửa*** ra bản nháp, người có quyền đổi nháp sang *Hiệu lực*. ***Nhân bản*** ra bản nháp độc lập.
+  Ngoại lệ là nhãn: các định mức của một mã phải cùng tên nhãn, bản sai hoặc thiếu mà chưa có đơn sản xuất dùng thì bấm ***Sửa nhãn***; đã có đơn dùng thì lập bản sửa,
+  bản sửa lên hiệu lực là bản sai nhãn tự chuyển *Hết hiệu lực*.
+- Quyền xem sản phẩm (từ 30/12/2026). Mỗi tab một quyền, công cụ ở đây theo đúng quyền của người hỏi. Bị từ chối thì nói rõ cần quyền nào, mời họ nhờ quản trị gán ở
+  ***Quản trị › Phân quyền tài khoản***, tab *Người dùng*, tick vai trò, ***Lưu vai trò***, đợi khoảng một phút; đừng tìm số đó bằng công cụ khác:
+  - chỉ xem thông tin chung của mã: vai trò *Sản phẩm — Xem thông tin chung*;
+  - lịch sử mua hàng, giá đã mua: *Sản phẩm — Xem lịch sử mua hàng*;
+  - trang *Nơi gia công được phép* và tên nơi gia công trong pháp lý: *Sản phẩm — Xem nơi gia công được phép*;
+  - *Lịch sử thay đổi*, *Nhật ký sản phẩm*: ô *Xem* ở dòng *Lịch sử thay đổi*, nhóm Sản phẩm;
+  - định mức có ba dòng: *vật tư bao bì* (quyền nền), *nguyên liệu, phụ gia*, *bán thành phẩm*. Phần không có quyền thì công cụ không trả: nói là bản còn phần họ chưa được xem,
+    đừng đoán phần đó là gì. Mỗi dòng đặt được phạm vi: bản của mình, bản của một số người, hay tất cả.
+  - Hỏi *ai đổi được trạng thái định mức*: người có ô *Duyệt* ở dòng *Định mức: vật tư bao bì* và xem được đủ các phần của bản. Người lập không có ô đó thì không thấy nút.
 - Trang mã có sáu tab: *Thông tin*, *Định mức* (bảng các bản, bấm dòng mở trang bản), *Dùng trong sản phẩm*, *Tồn kho*, *Lịch sử mua hàng*,
-  *Lịch sử thay đổi*. *Mã nhà cung cấp*, *Pháp lý*, *Tệp đính kèm* là thẻ gập trong tab *Thông tin*, bấm tên thẻ để mở.
+  *Lịch sử thay đổi*; tab nào thiếu quyền thì không hiện. *Mã nhà cung cấp*, *Pháp lý*, *Tệp đính kèm* là thẻ gập trong tab *Thông tin*, bấm tên thẻ để mở.
   Tab *Lịch sử mua hàng* lọc theo ngày đặt, nhà cung cấp, công ty, nguồn; bấm tiêu đề *Đơn giá* để thấy lần mua rẻ hay đắt nhất.
 - Trang mã nối với Kho (từ 22/12/2026): đầu trang có nhãn *Hạn dùng: N ngày* (ai xem được mã đều thấy) và, với người có quyền xem
   tồn kho, nhãn *Tồn dùng được: N* (hoặc *Hết hàng*), *Có lô sắp hết hạn* / *Có lô đã hết hạn*. Số tồn chỉ gồm kho người đó được giao

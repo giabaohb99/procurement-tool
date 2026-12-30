@@ -177,7 +177,7 @@ TREE = {
             "icon": "badge-check",
             "summary": "Đổi trạng thái, đặt mặc định, hết hiệu lực; bản thay thế và cách đổi bản mặc định",
             "content": f"""<h2>Cho bản định mức lên hiệu lực, đặt mặc định và hết hiệu lực</h2>
-<p>Các nút này nằm ở hàng thao tác trên trang của bản. <strong>Chỉ người có quyền duyệt định mức đổi được trạng thái</strong>, qua nút <strong>Đổi trạng thái</strong>. Người lập định mức không thấy nút này: bình thường, không phải lỗi.</p>
+<p>Các nút này nằm ở hàng thao tác trên trang của bản. <strong>Chỉ người có quyền duyệt định mức đổi được trạng thái</strong>, qua nút <strong>Đổi trạng thái</strong>. Quyền này là ô <strong>Duyệt</strong> ở dòng <strong>Sản phẩm › Định mức: vật tư bao bì</strong> trong màn Phân quyền tài khoản; người đó còn phải xem được đủ các phần của bản mới cho lên hiệu lực được. Người lập định mức không thấy nút này: bình thường, không phải lỗi.</p>
 
 <h2>Nút nào hiện khi nào</h2>
 <table>
@@ -199,6 +199,14 @@ TREE = {
 
 <h2>Bản thay thế</h2>
 <p>Bản thay thế là bản soạn để thay một bản đang hiệu lực (bản cũ chép sang rồi sửa). Bản thay lập bằng nút <strong>Lập bản sửa</strong> ở bản đang hiệu lực (bài <em>Lập bản sửa từ bản đang hiệu lực và xóa bản nháp</em>). Khi bản thay lên hiệu lực, <strong>bản cũ vẫn còn hiệu lực</strong> và vẫn là bản mặc định nếu đang là mặc định. Muốn dùng bản mới làm mặc định thì bấm <strong>Đặt mặc định</strong> ở bản mới. Không dùng bản cũ nữa thì đổi trạng thái bản cũ sang <strong>Hết hiệu lực</strong>.</p>
+<p>Có một trường hợp khác: bản cũ <strong>sai hoặc thiếu nhãn</strong> so với các bản khác của mã. Khi đó bản sửa lên hiệu lực thì bản cũ tự chuyển <strong>Hết hiệu lực</strong> và nhường luôn vai mặc định.</p>
+
+<h2>Bản đang hiệu lực mà sai nhãn</h2>
+<p>Các định mức của một mã phải có dòng <strong>Nhãn</strong> cùng tên. Bản nào thiếu hoặc khác tên thì dòng đó được tô màu kèm ghi chú. Cách sửa tùy bản đã dùng để sản xuất chưa:</p>
+<ul>
+<li><strong>Chưa có đơn hàng sản xuất nào dùng</strong>: mở nút ba chấm, bấm <strong>Sửa nhãn</strong>. Mã đúng đã điền sẵn, xem lại rồi bấm <strong>Lưu</strong>. Cần cả quyền sửa và quyền duyệt định mức.</li>
+<li><strong>Đã có đơn dùng</strong>: bấm <strong>Lập bản sửa</strong>, đổi nhãn trong bản nháp, rồi nhờ người có quyền duyệt đổi bản nháp sang <strong>Hiệu lực</strong>.</li>
+</ul>
 
 <h2>Đặt mặc định</h2>
 <p>Dùng khi bộ có nhiều bản hiệu lực và bạn muốn đổi bản mà hệ thống chọn khi cần công thức. Hộp xác nhận nhắc: <em>Bản mặc định cũ của cùng bộ sẽ thôi mặc định</em>. Báo <em>Đã đặt mặc định</em>.</p>
@@ -390,11 +398,11 @@ TREE = {
 <p>Giá trị trống hiện <em>(trống)</em>. Dòng đầu cảnh báo cho biết phạm vi: <em>chỉ có thay đổi làm trên màn hoặc qua API; nhập Excel danh mục, script nạp và việc nền không hiện ở đây</em>. Nếu có khung vàng <em>Còn thay đổi chưa hiện, xem ở Nhật ký hệ thống</em> thì lịch sử quá dài, người có quyền xem nhật ký bấm đường dẫn để xem tiếp.</p>
 
 <h2>Vì sao có ô &quot;đã che&quot; hoặc &quot;Không đủ quyền xem&quot;</h2>
-<p>Công thức và số lượng trong định mức là bí mật kinh doanh: <strong>chỉ người có quyền xem định mức bán thành phẩm thấy giá trị</strong>. Nhiều người mở được lịch sử nên hệ thống che theo quyền của <em>người đang xem</em>:</p>
+<p>Công thức và số lượng trong định mức là bí mật kinh doanh: <strong>chỉ người xem được mọi phần của định mức mới thấy giá trị</strong>. Nhiều người mở được lịch sử nên hệ thống che theo quyền của <em>người đang xem</em>:</p>
 <table>
 <thead><tr><th>Bạn thấy</th><th>Nghĩa là</th></tr></thead>
 <tbody>
-<tr><td><em>Không đủ quyền xem</em> (đầu ô đổi)</td><td>Ô này thuộc công thức, bạn chưa có quyền xem định mức bán thành phẩm nên giá trị cũ / mới bị giấu. Chỉ có tên ô và việc đã làm.</td></tr>
+<tr><td><em>Không đủ quyền xem</em> (đầu ô đổi)</td><td>Ô này thuộc công thức, bạn chưa xem được đủ các phần của định mức nên giá trị cũ / mới bị giấu. Chỉ có tên ô và việc đã làm.</td></tr>
 <tr><td><em>đã che</em> (thay giá trị trong dòng thêm / xóa)</td><td>Cũng vì thiếu quyền: ô đó trong bản chụp dòng bị che.</td></tr>
 <tr><td><em>Không lưu giá trị (ghi trước 12/2026)</em></td><td>Thay đổi này được ghi từ trước khi hệ thống lưu giá trị công thức nên <strong>không ai</strong> xem lại được, kể cả người có quyền.</td></tr>
 </tbody>
@@ -454,28 +462,67 @@ TREE = {
         {
             "title": QUYEN,
             "icon": "key-round",
-            "summary": "Bảng quyền bom.read, supplier.read, product.write, product.approve, bom.approve và các vai mẫu",
+            "summary": "Cách cấp quyền xem sản phẩm cho một người, bảng quyền từng tab, ai đổi được trạng thái định mức và các vai trò có sẵn",
             "content": f"""<h2>Ai thấy gì ở định mức và mã nhà cung cấp theo quyền</h2>
 <p>Mỗi tab của trang sản phẩm có một quyền riêng, tick ở <strong>Phân quyền tài khoản</strong>, nhóm <strong>Sản phẩm</strong>. Thiếu quyền của tab nào thì tab đó không hiện. Bài này dành cho người cần giải thích vì sao <em>tôi thấy tab này mà bạn không thấy</em>, và cho quản trị khi gán vai.</p>
+
+<h2>Cấp quyền cho một người: ba vai trò có sẵn</h2>
+<p>Quyền gán theo <strong>vai trò dùng chung</strong>, không phải tạo riêng cho từng người. Một người mang được nhiều vai trò, quyền của các vai trò <strong>cộng lại</strong>.</p>
+<table>
+<thead><tr><th>Vai trò</th><th>Người đó xem được</th></tr></thead>
+<tbody>
+<tr><td><strong>Sản phẩm — Xem thông tin chung</strong></td><td>Chỉ tab <strong>Thông tin</strong> của sản phẩm: thông tin chung, thuộc tính, mã nhà cung cấp, pháp lý, tệp đính kèm. Không thấy định mức, giá mua, lịch sử, tên nơi gia công.</td></tr>
+<tr><td><strong>Sản phẩm — Xem lịch sử mua hàng</strong></td><td>Thêm tab <strong>Lịch sử mua hàng</strong>, có đơn giá. Gán kèm một vai trò xem được sản phẩm.</td></tr>
+<tr><td><strong>Sản phẩm — Xem nơi gia công được phép</strong></td><td>Thêm trang <strong>Nơi gia công được phép</strong> và tên nơi gia công trong Pháp lý. Không mở định mức.</td></tr>
+</tbody>
+</table>
+<ol>
+<li>Vào <strong>Quản trị ▸ Phân quyền tài khoản</strong>, tab <strong>Người dùng</strong>, mở tài khoản cần cấp.</li>
+<li>Tick vai trò muốn cho, bấm <strong>Lưu vai trò</strong>.</li>
+<li>Người được cấp đợi khoảng một phút rồi tải lại trang.</li>
+</ol>
+<p>Ví dụ: nhân viên thiết kế chỉ cần xem mã thì gán <strong>Sản phẩm — Xem thông tin chung</strong>. Sau này cần xem giá đã mua thì tick thêm <strong>Sản phẩm — Xem lịch sử mua hàng</strong>.</p>
+<p>Lưu ý: vì quyền cộng lại, người đó vẫn thấy một tab dù bạn không định cho thì kiểm các vai trò khác họ đang mang. Muốn đổi quyền của cả một vai trò thì vào tab <strong>Vai trò &amp; quyền</strong>, nhóm <strong>Sản phẩm</strong>; đổi ở đây là đổi cho mọi người mang vai trò đó.</p>
 
 <h2>Bảng quyền</h2>
 <table>
 <thead><tr><th>Quyền</th><th>Mở được gì</th></tr></thead>
 <tbody>
-<tr><td>Xem định mức (<code>bom.read</code>)</td><td>Tab <strong>Định mức</strong> nhưng <strong>chỉ phần vật tư bao bì và chi phí</strong>; tính vật tư cần dùng; trang <strong>Bộ hao hụt</strong>.</td></tr>
-<tr><td>Xem định mức bán thành phẩm (<code>bom_formula.read</code>)</td><td>Thêm phần ruột, nguyên liệu, phụ gia, và định mức của chính mã nguyên liệu, bán thành phẩm. Phải đi kèm quyền xem định mức. Thiếu quyền này thì các dòng đó không hiện ở đâu cả: màn hình, tính vật tư, bản in, tệp Excel, lịch sử, Trợ lý; trang của bản ghi <em>Bản này còn phần bán thành phẩm, bạn chưa được cấp quyền xem</em>.</td></tr>
+<tr><td><strong>Định mức: vật tư bao bì</strong> (<code>bom</code>)</td><td>Quyền nền để vào phần định mức. <strong>Xem</strong>: tab <strong>Định mức</strong> với phần vật tư bao bì và chi phí, tính vật tư cần dùng, trang <strong>Bộ hao hụt</strong>. <strong>Sửa</strong>: đầu phiếu và các dòng đó. Tạo, xóa, duyệt, in, xuất định mức cũng tick ở dòng này.</td></tr>
+<tr><td><strong>Định mức: nguyên liệu, phụ gia</strong> (<code>bom_material</code>)</td><td>Thêm các dòng nguyên liệu, phụ gia và định mức của chính mã nguyên liệu. Chỉ hai cột <strong>Xem</strong>, <strong>Sửa</strong> có tác dụng; phải đi kèm quyền nền.</td></tr>
+<tr><td><strong>Định mức: bán thành phẩm</strong> (<code>bom_formula</code>)</td><td>Thêm các dòng bán thành phẩm, ô tỷ trọng và định mức của chính mã bán thành phẩm. Chỉ hai cột <strong>Xem</strong>, <strong>Sửa</strong> có tác dụng; phải đi kèm quyền nền.</td></tr>
 <tr><td>Dùng trong sản phẩm (<code>bom_where_used.read</code>)</td><td>Tab <strong>Dùng trong sản phẩm</strong>.</td></tr>
 <tr><td>Xuất định mức (<code>bom.export</code>)</td><td>Nút <strong>Xuất Excel</strong> (cần cả xem).</td></tr>
-<tr><td>Duyệt định mức (<code>bom.approve</code>)</td><td>Các nút <strong>Đổi trạng thái</strong>, <strong>Đặt mặc định</strong>; khối <strong>Ai đã xem bản này</strong> và thời lượng trong lịch sử; chỉ với bản trong phạm vi duyệt của bạn.</td></tr>
+<tr><td>Duyệt định mức (<code>bom.approve</code>), ô <strong>Duyệt</strong> ở dòng <strong>Định mức: vật tư bao bì</strong></td><td><strong>Quyền đổi trạng thái định mức</strong>: các nút <strong>Đổi trạng thái</strong>, <strong>Đặt mặc định</strong>; nút <strong>Sửa nhãn</strong> (cần thêm quyền sửa); khối <strong>Ai đã xem bản này</strong> và thời lượng trong lịch sử; chỉ với bản trong phạm vi duyệt của bạn.</td></tr>
 <tr><td>Mã nhà cung cấp (<code>product_supplier_code</code>)</td><td><strong>Xem</strong>: thẻ và màn <strong>Mã nhà cung cấp</strong>. <strong>Sửa</strong>: thêm, sửa, đặt mặc định, ngưng, mở lại, xóa cặp mã; nút <strong>Thêm cặp mã</strong> cần thêm quyền xem nhà cung cấp và xem đơn vị tính (để nạp ô chọn). <strong>Duyệt</strong>: ô tick và nút <strong>Duyệt</strong>. <strong>Xuất</strong>: nút Xuất Excel.</td></tr>
 <tr><td>Lịch sử mua hàng (<code>product_purchase_history.read</code>)</td><td>Tab <strong>Lịch sử mua hàng</strong> và nút xem giá đã mua ở phiếu mua hàng.</td></tr>
-<tr><td>Lịch sử thay đổi (<code>product_history.read</code>)</td><td>Tab <strong>Lịch sử thay đổi</strong>.</td></tr>
-<tr><td>Pháp lý (<code>legal_name</code>)</td><td>Thẻ <strong>Pháp lý</strong>.</td></tr>
+<tr><td>Lịch sử thay đổi (<code>product_history.read</code>)</td><td>Tab <strong>Lịch sử thay đổi</strong> và trang <strong>Nhật ký sản phẩm</strong>.</td></tr>
+<tr><td>Pháp lý (<code>legal_name</code>)</td><td>Thẻ <strong>Pháp lý</strong>. Chưa có quyền ở dòng dưới thì không thấy tên nơi gia công.</td></tr>
+<tr><td>Nơi gia công được phép (<code>allowed_processor.read</code>)</td><td>Trang <strong>Nơi gia công được phép</strong> và tên nơi gia công trong hồ sơ pháp lý, kể cả tệp Excel. Người sửa được pháp lý thì vẫn thấy tên trong hồ sơ.</td></tr>
 <tr><td>Tệp đính kèm (<code>product_file</code>)</td><td><strong>Xem</strong>: thẻ <strong>Tệp đính kèm</strong>. <strong>Tạo</strong> hoặc <strong>Sửa</strong>: tải lên, gỡ tệp.</td></tr>
 <tr><td>Tồn kho (<code>stock.read</code>)</td><td>Tab <strong>Tồn kho</strong>; quyền này nằm ở nhóm <strong>Kho sản xuất</strong>.</td></tr>
 <tr><td>Xem mã sản phẩm (<code>product.read</code>)</td><td>Mở được trang chi tiết mã với phần thông tin chung. Các tab còn lại cần quyền riêng của tab đó.</td></tr>
 </tbody>
 </table>
+
+<h2>Định mức: thấy của ai, thấy phần nào</h2>
+<p>Ba dòng <strong>Định mức</strong> ở trên có cột <strong>Phạm vi</strong> riêng, nên một người có thể xem vật tư bao bì của mọi bản nhưng chỉ xem bán thành phẩm ở bản mình lập.</p>
+<table>
+<thead><tr><th>Muốn cho xem</th><th>Đặt thế nào</th></tr></thead>
+<tbody>
+<tr><td>Chỉ bản do chính người đó lập</td><td>Cột <strong>Phạm vi</strong> chọn <em>Của mình</em></td></tr>
+<tr><td>Bản do một số người được chọn lập</td><td>Cột <strong>Phạm vi</strong> chọn <em>Tất cả</em>, rồi vào tab <strong>Người dùng</strong>, mở phạm vi của tài khoản, mục <strong>Ngoại lệ</strong>, ô <strong>Chỉ xem chứng từ do nhân sự tạo</strong> và chọn người. Muốn người đó thấy cả bản của mình thì chọn thêm chính người đó.</td></tr>
+<tr><td>Bản của mọi người</td><td>Cột <strong>Phạm vi</strong> chọn <em>Tất cả</em></td></tr>
+</tbody>
+</table>
+<p>Danh sách người ở mục Ngoại lệ áp cho mọi chứng từ của vai trò đó. Nếu chỉ muốn giới hạn định mức thì tạo một vai trò riêng cho định mức.</p>
+<ul>
+<li>Phần không được xem thì không hiện ở đâu cả: màn hình, tính vật tư, bản in, tệp Excel, lịch sử, Trợ lý. Trang của bản ghi rõ còn thiếu phần nào, ví dụ <em>Bản này còn phần bán thành phẩm, bạn chưa được cấp quyền xem</em>.</li>
+<li>Dòng được xem mà không được sửa thì khi sửa bản chỉ hiện chữ kèm hình ổ khóa.</li>
+<li>Ai chưa xem được đủ các phần của một bản thì không <strong>Nhân bản</strong>, <strong>Lập bản sửa</strong> hay đổi bản đó sang <strong>Hiệu lực</strong> được.</li>
+</ul>
+
+<p>Vai trò <strong>Nhân sự</strong> không kèm lịch sử mua hàng và lịch sử thay đổi của sản phẩm. Ai cần thì được cấp riêng.</p>
 
 <h2>Vai mẫu của phần Sản xuất</h2>
 <p>Có bốn vai mẫu, <strong>tạo sẵn nhưng chưa gán cho ai</strong>; quản trị gán ở <strong>Phân quyền tài khoản</strong>. Hệ thật có thể đã chỉnh khác mẫu: nghi ngờ thì hỏi quản trị.</p>
@@ -493,19 +540,21 @@ TREE = {
 <li><strong>Admin thu mua</strong>: có quyền sửa mã nhà cung cấp, nghĩa là thêm, sửa, ngưng, mở lại cặp mã; <strong>không duyệt</strong>. Không có quyền xem định mức nên không thấy tab <strong>Định mức</strong>, vẫn thấy thẻ <strong>Mã nhà cung cấp</strong>.</li>
 <li><strong>Quản lý thu mua</strong>: có quyền duyệt mã nhà cung cấp nên <strong>duyệt được cặp mã</strong> và thấy màn Duyệt; không có quyền xem định mức nên không thấy tab <strong>Định mức</strong>.</li>
 </ul>
-<p>Định mức là quyền <strong>cố ý tách riêng</strong>: không vai thu mua nào có sẵn, chỉ quản trị hệ thống và bốn vai mẫu trên. Phần bán thành phẩm (công thức) chỉ có sẵn ở <strong>Sản xuất — Quản lý sản xuất</strong> và <strong>Sản xuất — Lập định mức và khai mã</strong>; hai vai <strong>Pháp lý</strong> và <strong>Xem định mức</strong> chỉ thấy vật tư bao bì. Muốn đổi thì quản trị tick hoặc bỏ tick <strong>Định mức: bán thành phẩm</strong>.</p>
+<p>Định mức là quyền <strong>cố ý tách riêng</strong>: không vai thu mua nào có sẵn, chỉ quản trị hệ thống và bốn vai mẫu trên. Phần nguyên liệu, phụ gia và phần bán thành phẩm chỉ có sẵn ở <strong>Sản xuất — Quản lý sản xuất</strong> và <strong>Sản xuất — Lập định mức và khai mã</strong>; hai vai <strong>Pháp lý</strong> và <strong>Xem định mức</strong> chỉ thấy vật tư bao bì. Muốn đổi thì quản trị tick hoặc bỏ tick <strong>Định mức: nguyên liệu, phụ gia</strong> và <strong>Định mức: bán thành phẩm</strong>.</p>
 
 <h2>Ai thấy tab nào</h2>
 <table>
 <thead><tr><th>Tab / màn</th><th>Điều kiện hiện</th></tr></thead>
 <tbody>
-<tr><td><strong>Định mức</strong></td><td>Xem định mức; với mã nguyên liệu, bán thành phẩm cần thêm xem định mức bán thành phẩm</td></tr>
+<tr><td><strong>Định mức</strong></td><td>Xem định mức; mã nguyên liệu cần thêm quyền phần nguyên liệu, mã bán thành phẩm cần thêm quyền phần bán thành phẩm</td></tr>
 <tr><td><strong>Mã nhà cung cấp</strong> (thẻ ở tab Thông tin)</td><td>Xem mã nhà cung cấp</td></tr>
-<tr><td><strong>Lịch sử thay đổi</strong></td><td>Xem lịch sử thay đổi</td></tr>
+<tr><td><strong>Lịch sử mua hàng</strong></td><td>Xem lịch sử mua hàng</td></tr>
+<tr><td><strong>Lịch sử thay đổi</strong>, trang <strong>Nhật ký sản phẩm</strong></td><td>Xem lịch sử thay đổi</td></tr>
+<tr><td>Trang <strong>Nơi gia công được phép</strong></td><td>Xem nơi gia công được phép</td></tr>
 <tr><td>Màn <strong>Mã nhà cung cấp</strong> (mở bằng đường dẫn)</td><td>Xem mã nhà cung cấp; nút duyệt cần thêm quyền duyệt mã nhà cung cấp</td></tr>
 </tbody>
 </table>
-<p>Muốn xin quyền: nhờ quản trị gán vai ở <strong>Phân quyền tài khoản</strong>. Sau khi gán, đăng nhập lại để chắc chắn giao diện nhận quyền mới. Quyền ghi thời gian xem công thức: xem {ref(THOI_GIAN, "bài này")}.</p>""",
+<p>Muốn xin quyền: nhờ quản trị gán vai ở <strong>Phân quyền tài khoản</strong>. Sau khi gán, đợi khoảng một phút rồi tải lại trang. Trợ lý và ứng dụng AI nối vào ERP cũng theo đúng các quyền này. Quyền ghi thời gian xem công thức: xem {ref(THOI_GIAN, "bài này")}.</p>""",
         },
         {
             "title": LOI,
@@ -520,12 +569,16 @@ TREE = {
 <tbody>
 <tr><td>Không thấy tab <strong>Định mức</strong></td><td>Tài khoản chưa có quyền xem định mức (thu mua thường không có).</td><td>Nhờ quản trị gán vai, xem {ref(QUYEN, "bài quyền")}.</td></tr>
 <tr><td>Không thấy thẻ <strong>Mã nhà cung cấp</strong></td><td>Thiếu quyền xem mã nhà cung cấp.</td><td>Như trên.</td></tr>
+<tr><td>Không thấy tab <strong>Lịch sử mua hàng</strong></td><td>Chưa có quyền xem lịch sử mua hàng.</td><td>Nhờ quản trị gán vai trò <strong>Sản phẩm — Xem lịch sử mua hàng</strong>.</td></tr>
+<tr><td>Không thấy tab <strong>Lịch sử thay đổi</strong> hoặc trang <strong>Nhật ký sản phẩm</strong></td><td>Chưa có quyền xem lịch sử thay đổi.</td><td>Nhờ quản trị tick <strong>Xem</strong> ở dòng <strong>Lịch sử thay đổi</strong>, nhóm Sản phẩm.</td></tr>
+<tr><td>Không vào được <strong>Nơi gia công được phép</strong>, hoặc Pháp lý không ghi tên nơi gia công</td><td>Chưa có quyền xem nơi gia công được phép.</td><td>Nhờ quản trị gán vai trò <strong>Sản phẩm — Xem nơi gia công được phép</strong>.</td></tr>
+<tr><td>Quản trị vừa gán mà vẫn chưa thấy</td><td>Quyền mới cần khoảng một phút mới áp dụng.</td><td>Đợi rồi tải lại trang.</td></tr>
 <tr><td>Tab báo <em>Bạn chưa được cấp quyền xem …</em></td><td>Quyền vừa bị rút hoặc chưa tải xong.</td><td>Đăng nhập lại; vẫn báo thì nhờ quản trị.</td></tr>
-<tr><td>Không có nút <strong>Đổi trạng thái</strong> / <strong>Đặt mặc định</strong></td><td>Chưa có quyền duyệt định mức, hoặc bản ở trạng thái không hợp (ví dụ Hết hiệu lực không có nút nào).</td><td>Xem bảng ở {ref(VONG_DOI, "bài vòng đời bản")}.</td></tr>
+<tr><td>Không có nút <strong>Đổi trạng thái</strong> / <strong>Đặt mặc định</strong></td><td>Chưa có quyền duyệt định mức; bản còn phần bạn chưa được xem; hoặc bản ở trạng thái không hợp (ví dụ Hết hiệu lực không có nút nào).</td><td>Xem bảng ở {ref(VONG_DOI, "bài vòng đời bản")}.</td></tr>
 <tr><td>Không có nút <strong>Xuất Excel</strong></td><td>Thiếu quyền xuất định mức.</td><td>Xin quyền xuất.</td></tr>
 <tr><td>Không có nút <strong>Thêm cặp mã</strong></td><td>Thiếu quyền sửa mã sản phẩm, hoặc không xem được danh mục nhà cung cấp / đơn vị tính.</td><td>Xin quyền sửa mã sản phẩm; hỏi quản trị về hai danh mục kia.</td></tr>
 <tr><td>Không có ô tick, không có nút <strong>Duyệt</strong>; không có nút <strong>Duyệt N cặp đã chọn</strong> ở màn <strong>Mã nhà cung cấp</strong></td><td>Thiếu quyền duyệt mã sản phẩm; hoặc không có cặp nào Chờ duyệt (cặp mới có hiệu lực ngay nên không cần duyệt).</td><td>Xin quyền duyệt; kiểm cột Trạng thái.</td></tr>
-<tr><td>Ô số trong lịch sử là <em>Không đủ quyền xem</em> / <em>đã che</em></td><td>Bạn chưa có quyền xem định mức bán thành phẩm.</td><td>Xem {ref(LICH_SU, "bài lịch sử")}; không phải lỗi.</td></tr>
+<tr><td>Ô số trong lịch sử là <em>Không đủ quyền xem</em> / <em>đã che</em></td><td>Bạn chưa xem được đủ các phần của định mức.</td><td>Xem {ref(LICH_SU, "bài lịch sử")}; không phải lỗi.</td></tr>
 </tbody>
 </table>
 

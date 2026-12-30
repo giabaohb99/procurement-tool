@@ -32,7 +32,7 @@
 | **Bộ hao hụt** | Sản xuất ▸ Danh mục ▸ Bộ hao hụt, `/production/waste-sets` | `bom.read` |
 | **Thương hiệu hàng hóa** | Sản xuất ▸ Danh mục ▸ Thương hiệu hàng hóa, `/production/product-brands` | `product.read` |
 | **Báo cáo sản phẩm** | Sản xuất ▸ Báo cáo sản phẩm (ngay dưới Tổng quan; ô **Đang xem** chọn báo cáo), `/production/product-reports` (`?view=readiness`, `cleanup`, `same-core`) | hai báo cáo đầu `product.read`, báo cáo cùng ruột `bom.read` và `bom_formula.read` |
-| **Nhật ký sản phẩm** | Sản xuất ▸ Sản phẩm ▸ Nhật ký sản phẩm, `/production/product-logs` | một trong `product_history.read`, `product.read`, `bom.read`, `legal_name.read`; mỗi đối tượng lọc theo quyền riêng |
+| **Nhật ký sản phẩm** | Sản xuất ▸ Sản phẩm ▸ Nhật ký sản phẩm, `/production/product-logs` | `product_history.read` (duoc-CR-940); trong trang mỗi đối tượng lọc theo quyền riêng |
 | Tab **Định mức** | trang một mã | `bom.read`; phần nguyên liệu, phụ gia cần thêm `bom_material.read`, phần bán thành phẩm cần thêm `bom_formula.read`, mỗi khóa phạm vi riêng theo người lập (duoc-CR-933) |
 | Tab **Dùng trong sản phẩm** | trang một mã | `bom_where_used.read` |
 | Tab **Lịch sử mua hàng** | trang một mã | `product_purchase_history.read` |

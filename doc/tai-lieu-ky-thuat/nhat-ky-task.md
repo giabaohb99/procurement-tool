@@ -2055,6 +2055,17 @@ Lịch sử mua hàng ở trang sản phẩm và trang nhà cung cấp nay lọc
 
 Mã nguồn: `purchase_history/controller.py`, `purchase_history/list_filter_service.py`, `purchase-history-qty-range.tsx`, `purchase-history-columns.tsx`, `use-purchase-history-filters.ts`
 
+## duoc-CR-941-hdsd-quyen-san-pham | Hướng dẫn sử dụng và cẩm nang Trợ lý cho phân quyền sản phẩm
+
+- status: xong
+- date: 2026-12-30
+- pic: NSU231
+- tag: Được
+
+Bài hướng dẫn nay chỉ rõ cách cấp quyền xem sản phẩm cho một người bằng ba vai trò có sẵn, mỗi tab cần quyền gì và ai đổi được trạng thái định mức. Trợ lý và ứng dụng AI nối vào ERP cũng được dạy lại: khi người hỏi thiếu quyền thì nói đúng vai trò cần xin.
+
+Mã nguồn: `seed_help_san_pham_dinh_muc_ma_ncc_cr820.py`, `seed_help_san_pham_man_hinh_cr824.py`, `seed_help_ket_noi_ai_mcp.py`, `10-quy-trinh-thu-mua.md`
+
 ## duoc-CR-940-nhat-ky-san-pham-can-quyen-lich-su | Nhật ký sản phẩm phải có quyền lịch sử mới xem được
 
 - status: xong
