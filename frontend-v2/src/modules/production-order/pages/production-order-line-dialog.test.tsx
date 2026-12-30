@@ -77,6 +77,24 @@ describe('M8 popup dòng đơn, nửa trên (dữ liệu mẫu)', () => {
     expect(toasts.success).toHaveBeenCalledWith('Đã lưu')
   })
 
+  it('mã dự trù đổi từ nơi khác khi popup đang mở: ô chữ theo mã mới, rời ô không gõ thì không ghi đè', async () => {
+    openPage(31)
+    fireEvent.click(await screen.findByRole('button', { name: /Chi tiết & nhập kho .* dòng 1/ }))
+    const dialog = await screen.findByRole('dialog')
+    await within(dialog).findByText(/^Dòng 1: /)
+    const ref = within(dialog).getByLabelText<HTMLInputElement>('Đã dự trù BTP, mã yêu cầu')
+    expect(ref.value).toBe('')
+    //  Người khác vừa lưu mã mới; lượt lưu ô khác ở đây làm popup tải lại gói dòng.
+    order(31).lines[0].checks = { semi_plan_ref: 'BTP-NGUOI-KHAC' }
+    const plan = within(dialog).getByLabelText('Đã dự trù nhãn, mã yêu cầu')
+    fireEvent.change(plan, { target: { value: 'YC-1' } })
+    fireEvent.blur(plan)
+    await waitFor(() => expect(ref.value).toBe('BTP-NGUOI-KHAC'))
+    fireEvent.focus(ref)
+    fireEvent.blur(ref)
+    await waitFor(() => expect(order(31).lines[0].checks).toEqual({ semi_plan_ref: 'BTP-NGUOI-KHAC', label_plan_ref: 'YC-1' }))
+  })
+
   it('đơn đã đóng: bốn ô chỉ xem', async () => {
     order(31).closed = true
     openPage(31)
