@@ -9,7 +9,7 @@ import { Textarea } from '@/shared/ui/textarea'
 import { cn } from '@/shared/utils/cn'
 import { formatUnitPrice } from '@/shared/utils/format-money'
 import { canEditOrderDate, type OrderDateKey } from '../config/order-dates'
-import { useAutoSave } from '../hooks/use-auto-save'
+import { AutoSaveScopeContext, useAutoSave, useAutoSaveGuard } from '../hooks/use-auto-save'
 import { useOrderLine } from '../hooks/use-production-orders'
 import { useLineReceipts, useReceiptMutations } from '../hooks/use-production-receipts'
 import type { OrderDatesPatch, OrderLinePackage, ProductionOrderDetail } from '../types/production-order'
@@ -37,7 +37,7 @@ interface OrderLineDialogProps {
  *
  * Bảng *Nhập kho nhiều lần* (`ProductionReceiptEditor`) là cửa đóng duy nhất: Đóng, Lưu, nút x, Esc, bấm ra ngoài đều gọi
  * `requestClose()`; có thay đổi (lần nhập, số đặt, số mẫu) thì bảng hỏi một lần rồi lưu cả lượt. Ngày mốc, bốn ô nhãn và
- * ghi chú tự lưu, không đi qua câu hỏi đó.
+ * ghi chú tự lưu, không đi qua câu hỏi đó; ô nào chưa lưu được thì `useAutoSaveGuard` hỏi trước.
  */
 export function OrderLineDialog({ order, lineId, onPatchDates, onClose }: OrderLineDialogProps) {
   const editorRef = useRef<ProductionReceiptEditorHandle>(null)
@@ -46,7 +46,9 @@ export function OrderLineDialog({ order, lineId, onPatchDates, onClose }: OrderL
   const lastRef = useRef<OrderLinePackage | undefined>(undefined)
   if (loaded) lastRef.current = loaded
   const line = lineId === null ? lastRef.current : loaded
-  const requestClose = () => (editorRef.current ? editorRef.current.requestClose() : onClose())
+  const { scope, guard } = useAutoSaveGuard()
+  /** Mọi cách đóng đều qua đây: xét ô tự lưu trước, rồi tới bảng nhập kho. */
+  const requestClose = () => guard(() => (editorRef.current ? editorRef.current.requestClose() : onClose()))
 
   return (
     <Dialog open={lineId !== null} onOpenChange={(open) => !open && requestClose()}>
@@ -67,14 +69,17 @@ export function OrderLineDialog({ order, lineId, onPatchDates, onClose }: OrderL
             <Skeleton className="h-64 w-full" />
           </>
         ) : (
-          <LineBody
-            key={line.id}
-            line={line}
-            order={order}
-            editorRef={editorRef}
-            onPatchDates={onPatchDates}
-            onClose={onClose}
-          />
+          <AutoSaveScopeContext value={scope}>
+            <LineBody
+              key={line.id}
+              line={line}
+              order={order}
+              editorRef={editorRef}
+              onPatchDates={onPatchDates}
+              onRequestClose={requestClose}
+              onClose={onClose}
+            />
+          </AutoSaveScopeContext>
         )}
       </DialogContent>
     </Dialog>
@@ -86,12 +91,16 @@ function LineBody({
   order,
   editorRef,
   onPatchDates,
+  onRequestClose,
   onClose,
 }: {
   line: OrderLinePackage
   order: ProductionOrderDetail
   editorRef: React.RefObject<ProductionReceiptEditorHandle | null>
   onPatchDates: (patch: OrderDatesPatch) => Promise<unknown>
+  /** Nút *Đóng*, *Lưu*: đi cùng cửa với dấu x, Esc. */
+  onRequestClose: () => void
+  /** Đóng thật, do bảng nhập kho gọi khi đã xong. */
   onClose: () => void
 }) {
   const ordered = Number(line.qty_ordered)
@@ -105,7 +114,6 @@ function LineBody({
   const unit = line.unit_name.toLowerCase()
   //  Đơn giá nằm ở bảng sản phẩm, ở đây chỉ xem; máy chủ không trả ô này cho người không xem được giá.
   const price = order.lines.find((item) => item.id === line.id)?.unit_price
-  const requestClose = () => (editorRef.current ? editorRef.current.requestClose() : onClose())
 
   return (
     <>
@@ -202,11 +210,11 @@ function LineBody({
       <CatalogSection line={line} />
 
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={requestClose}>
+        <Button type="button" variant="outline" onClick={onRequestClose}>
           Đóng
         </Button>
         {(line.can_edit_receipts || canQty || canSample) && (
-          <Button type="button" onClick={requestClose}>
+          <Button type="button" onClick={onRequestClose}>
             {onPageDraft ? 'Lưu lần nhập' : 'Lưu'}
           </Button>
         )}
