@@ -131,7 +131,7 @@ def _guard(db: Session, user, entity: str | None, entity_id: int | None):
     #  có cột nào để lọc theo dòng, và lớp quyền vai trò ở trên đúng là cổng của
     #  chúng.
     if entity == "bom":
-        return _guard_formula_boms(db, user, entity_id)
+        return _guard_boms(db, user, entity_id)
     model = model_of(entity)
     if model is None:
         return None
@@ -156,15 +156,15 @@ def _guard(db: Session, user, entity: str | None, entity_id: int | None):
     return AuditLog.entity_id.in_(select(model.id).where(cond))
 
 
-def _guard_formula_boms(db: Session, user, entity_id: int | None):
-    """Nhật ký định mức: thiếu `bom_formula.read` thì không đọc được dòng của bản nguyên liệu, bán thành phẩm (duoc-CR-931).
+def _guard_boms(db: Session, user, entity_id: int | None):
+    """Nhật ký định mức: chỉ đọc được dòng của các bản người gọi mở được (duoc-CR-933).
 
     Lọc theo các bản ĐƯỢC thấy, nên nhật ký của bản đã xóa cũng không trả: không còn biết nó thuộc loại nào.
     """
-    from app.modules.bom.formula_access import visible_bom_condition
+    from app.modules.bom.content_access import resolve_access
     from app.modules.bom.model import Bom
 
-    cond = visible_bom_condition(db, user)
+    cond = resolve_access(db, user).bom_condition()
     if cond is None:
         return None
     if entity_id is not None and db.scalar(select(Bom.id).where(Bom.id == entity_id, cond)) is None:

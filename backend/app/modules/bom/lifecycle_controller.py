@@ -6,41 +6,34 @@ Lập bản thay và nhân bản cần `bom.create`; mọi đường đổi tr�
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.core.auth import get_perm_profile, require
+from app.core.auth import require
 from app.core.database import get_db
 from app.core.response import success
-from app.core.scoping import get_scoped
 
 from . import duplicate_service, lifecycle_service
-from .common import NOT_FOUND
-from .formula_access import can_read_formula, ensure_bom_visible
-from .model import Bom
+from .content_access import get_visible_bom, load_user_view, resolve_access
+from .content_lines import ensure_nothing_hidden
 from .schema import BomRetire
 from .serializer import serialize_bom_detail
 
 router = APIRouter(prefix="/api/boms", tags=["bom"])
 
 
-def _guard(db: Session, user, bom_id: int, action: str) -> Bom:
-    row = get_scoped(db, Bom, "bom", bom_id, user, get_perm_profile(db, user), action)
-    if row is None:
-        raise HTTPException(404, NOT_FOUND)
-    return ensure_bom_visible(db, user, row)
-
-
 def _result(db: Session, user, result: lifecycle_service.LifecycleResult, message: str, status_code: int = 200):
-    return success(serialize_bom_detail(db, result.bom, result.warnings, with_formula=can_read_formula(db, user)), message, status_code)
+    return success(serialize_bom_detail(db, result.bom, result.warnings, view=load_user_view(db, user, result.bom.id)), message, status_code)
 
 
 @router.post("/{bom_id}/revise")
 def revise_bom(bom_id: int, db: Session = Depends(get_db), user=Depends(require("bom", "create"))):
     """Lập bản thay NHÁP từ một bản đang hiệu lực (chép đầu phiếu và mọi dòng, giữ ghim và mã cùng ruột).
 
-    Quyền `bom.create`. Đã có bản thay đang mở thì TRẢ bản đó (200), không lập thêm; lập mới trả 201. Chỉ từ bản đang hiệu lực: bản nháp
+    Quyền `bom.create`; bản còn phần người gọi chưa được xem là 403. Đã có bản thay đang mở thì TRẢ bản đó (200), không lập thêm; lập mới trả 201. Chỉ từ bản đang hiệu lực: bản nháp
     hoặc hết hiệu lực là 400. Bản nguồn đã từng có bản thay lên hiệu lực thì bản mới không ghi `replaces_bom_id`. Bản thay giữ nguyên nơi làm, mục đích, công ty của bản bị thay.
     """
-    _guard(db, user, bom_id, "create")
+    ensure_nothing_hidden(db, user, get_visible_bom(db, user, bom_id, "create"), "lập bản sửa")
     result = lifecycle_service.revise_bom(db, bom_id, user.id)
+    if not load_user_view(db, user, result.bom.id).visible:
+        raise HTTPException(409, "Bản này đã có bản sửa đang mở do người khác lập, bạn chưa được xem bản đó")
     return _result(db, user, result, "Đã lập bản sửa" if result.created else "Đã có bản sửa đang mở", 201 if result.created else 200)
 
 
@@ -48,9 +41,9 @@ def revise_bom(bom_id: int, db: Session = Depends(get_db), user=Depends(require(
 def duplicate_bom(bom_id: int, db: Session = Depends(get_db), user=Depends(require("bom", "create"))):
     """Nhân bản một bản định mức ở mọi trạng thái thành bản NHÁP mới của cùng mã, không thay cho bản nào (201).
 
-    Quyền `bom.create`. Chép đầu phiếu, dòng, khoản hao hụt; nguồn đã quá hạn thì bản mới để trống thời hạn. Mã được làm ra đã ngưng dùng là 400.
+    Quyền `bom.create`; bản còn phần người gọi chưa được xem là 403. Chép đầu phiếu, dòng, khoản hao hụt; nguồn đã quá hạn thì bản mới để trống thời hạn. Mã được làm ra đã ngưng dùng là 400.
     """
-    _guard(db, user, bom_id, "create")
+    ensure_nothing_hidden(db, user, get_visible_bom(db, user, bom_id, "create"), "nhân bản")
     result = lifecycle_service.LifecycleResult(duplicate_service.duplicate_bom(db, bom_id, user.id))
     return _result(db, user, result, "Đã nhân bản thành bản nháp mới", 201)
 
@@ -60,10 +53,10 @@ def activate_bom(bom_id: int, db: Session = Depends(get_db), user=Depends(requir
     """Đổi bản nháp sang hiệu lực; chỉ thành mặc định khi bộ (nơi làm, mục đích, công ty) chưa có bản mặc định.
 
     Bản cũ mà nó thay vẫn còn hiệu lực, không bị đổi gì. Bản đã quá *Hiệu lực đến* là 400.
-    Quyền `bom.approve`. Kiểm lại vòng lặp và trần 10 tầng; thành phần đã ngưng chỉ cảnh báo, không chặn.
+    Quyền `bom.approve`; bản còn phần người gọi chưa được xem là 403. Kiểm lại vòng lặp và trần 10 tầng; thành phần đã ngưng chỉ cảnh báo, không chặn.
     """
-    _guard(db, user, bom_id, "approve")
-    return _result(db, user, lifecycle_service.activate_bom(db, bom_id, user.id), "Đã lên hiệu lực")
+    ensure_nothing_hidden(db, user, get_visible_bom(db, user, bom_id, "approve"), "đổi sang hiệu lực")
+    return _result(db, user, lifecycle_service.activate_bom(db, bom_id, user.id, name_chain=resolve_access(db, user).sees_all), "Đã lên hiệu lực")
 
 
 @router.post("/{bom_id}/set-default")
@@ -72,8 +65,8 @@ def set_default_bom(bom_id: int, db: Session = Depends(get_db), user=Depends(req
 
     Quyền `bom.approve`. Bản chưa hiệu lực hoặc đã hết hiệu lực là 400. Đã là mặc định thì không làm gì.
     """
-    _guard(db, user, bom_id, "approve")
-    return _result(db, user, lifecycle_service.set_default_bom(db, bom_id, user.id), "Đã đặt mặc định")
+    get_visible_bom(db, user, bom_id, "approve")
+    return _result(db, user, lifecycle_service.set_default_bom(db, bom_id, user.id, name_chain=resolve_access(db, user).sees_all), "Đã đặt mặc định")
 
 
 @router.post("/{bom_id}/retire")
@@ -82,5 +75,5 @@ def retire_bom(bom_id: int, data: BomRetire, db: Session = Depends(get_db), user
 
     Quyền `bom.approve`. Bản đang mặc định thì bộ đó không còn bản mặc định (không tự đôn bản khác), câu trả kèm cảnh báo `default_lost`.
     """
-    _guard(db, user, bom_id, "approve")
+    get_visible_bom(db, user, bom_id, "approve")
     return _result(db, user, lifecycle_service.retire_bom(db, bom_id, data.note, user.id), "Đã cho hết hiệu lực")

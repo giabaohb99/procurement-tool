@@ -28,10 +28,10 @@ def draft(db, u, product, *components):
     return bom
 
 
-def blocked(db, u, product, *components, bom=None):
+def blocked(db, u, product, *components, bom=None, name_chain=False):
     bom = bom or hs.create_bom(db, {"product_id": product.id, "base_unit_id": u.kg.id}, USER)
     with pytest.raises(HTTPException) as err:
-        lns.save_lines(db, bom.id, [line(c, "1", u.kg, RAW) for c in components], USER)
+        lns.save_lines(db, bom.id, [line(c, "1", u.kg, RAW) for c in components], USER, name_chain=name_chain)
     assert err.value.status_code == 400
     return err.value.detail
 
@@ -39,10 +39,12 @@ def blocked(db, u, product, *components, bom=None):
 def test_self_contained_and_two_way_cycle_message_has_chain(world):
     db, u = world
     a, b, c = prods(db, u, 3)
-    assert "V00" in blocked(db, u, a, a)
+    assert "V00" in blocked(db, u, a, a, name_chain=True)
     draft(db, u, a, b)
-    msg = blocked(db, u, b, a)
+    msg = blocked(db, u, b, a, name_chain=True)
     assert "vòng lặp" in msg and "V00" in msg and "V01" in msg
+    msg = blocked(db, u, b, a)                         # mặc định không kể mã: chuỗi đi qua định mức người lưu có thể chưa được xem (duoc-CR-933)
+    assert "vòng lặp" in msg and "V0" not in msg
 
 
 def test_three_level_cycle(world):
@@ -77,7 +79,7 @@ def test_activate_and_set_default_run_the_check(world, monkeypatch):
     db, u = world
     a, b = prods(db, u, 2)
     calls = []
-    monkeypatch.setattr(ls, "check_bom_graph", lambda d, pid, lock=True: calls.append(pid))
+    monkeypatch.setattr(ls, "check_bom_graph", lambda d, pid, lock=True, **_kw: calls.append(pid))
     bom = draft(db, u, a, b)
     ls.activate_bom(db, bom.id, USER)
     ls.set_default_bom(db, make_bom(db, a, [line(b, "2", u.kg, RAW)], base_unit=u.kg).id, USER)

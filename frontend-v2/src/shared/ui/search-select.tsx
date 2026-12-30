@@ -76,6 +76,12 @@ interface SearchSelectProps {
    * từng phím — không có nó thì ô đứng im một nhịp rồi mới nhảy, đọc ra như treo.
    */
   onSearchChange?: (keyword: string) => void
+  /** Báo danh sách vừa mở / đóng: nơi gọi chỉ hỏi máy chủ khi ô đang mở (duoc-CR-935). */
+  onOpenChange?: (open: boolean) => void
+  /** Cuộn gần tới đáy mà mọi mục đang cầm đã vẽ hết: nơi gọi tải lượt sau (duoc-CR-935). Có thể gọi nhiều lần, nơi gọi tự chặn trùng. */
+  onReachEnd?: () => void
+  /** Đang tải lượt sau: hiện dòng báo ở đáy danh sách. */
+  loadingMore?: boolean
   /**
    * Cho THÊM MỤC MỚI ngay trong danh sách (duoc-CR-886, 898): chân danh sách luôn có nút thêm. Đang gõ chữ chưa có mục nào trùng tên (không
    * phân biệt hoa thường, dấu) thì bấm là thêm đúng chữ đó, chưa gõ thì mở ô nhập. Nơi gọi tự ghi rồi tự chọn mục mới. Bỏ trống = không có.
@@ -130,13 +136,20 @@ export function SearchSelect({
   size = 'default',
   searchInTrigger,
   onSearchChange,
+  onOpenChange,
+  onReachEnd,
+  loadingMore,
   onCreate,
   createLabels,
   id,
   ariaLabel,
   className,
 }: SearchSelectProps) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpenState] = useState(false)
+  const setOpen = (next: boolean) => {
+    setOpenState(next)
+    if (next !== open) onOpenChange?.(next)
+  }
   const [keyword, setKeyword] = useState('')
   const [visibleCount, setVisibleCount] = useState(VISIBLE_STEP)
 
@@ -181,7 +194,9 @@ export function SearchSelect({
     <div
       className="max-h-72 overflow-y-auto p-1"
       onScroll={({ currentTarget: list }) => {
-        if (remaining > 0 && list.scrollHeight - list.scrollTop - list.clientHeight < LOAD_MORE_DISTANCE) setVisibleCount(matches.length + VISIBLE_STEP)
+        if (list.scrollHeight - list.scrollTop - list.clientHeight >= LOAD_MORE_DISTANCE) return
+        if (remaining > 0) setVisibleCount(matches.length + VISIBLE_STEP)
+        else onReachEnd?.()
       }}
     >
       {matches.length === 0 && !canCreate && (
@@ -232,6 +247,7 @@ export function SearchSelect({
           Còn {remaining} mục nữa, cuộn xuống hoặc gõ để tìm.
         </p>
       )}
+      {loadingMore && <p className="px-2 py-2 text-center text-xs text-muted-foreground">Đang tải thêm…</p>}
     </div>
     {onCreate && (
       <SearchSelectCreateFooter

@@ -53,6 +53,7 @@ const NO_LIMIT = {
   employees: [],
   excludeDepartments: [],
   excludeEmployees: [],
+  itemRoles: [],
 }
 
 describe('groupEntitiesByScope', () => {
@@ -176,9 +177,11 @@ describe('summarizeScopeLimits', () => {
       employees: ['Nam'],
       excludeDepartments: ['Kế toán'],
       excludeEmployees: ['Hoa'],
+      itemRoles: ['Vật tư bao bì', 'Nguyên liệu'],
     })
 
-    expect(lines).toHaveLength(5)
+    expect(lines).toHaveLength(6)
+    expect(lines[5]).toBe('Sản phẩm và định mức: chỉ loại Vật tư bao bì, Nguyên liệu.')
     expect(lines[0]).toContain('công ty')
     expect(lines[4]).toContain('Hoa')
   })

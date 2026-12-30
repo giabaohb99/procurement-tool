@@ -337,6 +337,7 @@ describe('A3 — mảng rỗng nghĩa là KHÔNG GIỚI HẠN', () => {
       exclude_companies: [],
       exclude_departments: [],
       exclude_employees: [],
+      item_roles: [],
     })
   })
 })
@@ -924,5 +925,34 @@ describe('duoc-CR-756 — kiêm nhiệm phòng ban / công ty hiện trong khố
     build()
     await screen.findByText(/Tài khoản này thấy gì/)
     expect(screen.queryByText(/Kiêm nhiệm đang mở thêm phạm vi/)).not.toBeInTheDocument()
+  })
+})
+
+describe('product type limit', () => {
+  const PRODUCT_ROLE = [{ entity: 'product', scope: 'all', can_read: true }]
+
+  it('sends the chosen product types and shows them in the summary', async () => {
+    mockRoutes({ rolePermissions: PRODUCT_ROLE as RouteData['rolePermissions'] })
+    const user = userEvent.setup()
+    build()
+    await openExceptions(user)
+    await user.click(await screen.findByRole('button', { name: 'Vật tư bao bì' }))
+    expect(screen.getByText('Sản phẩm và định mức: chỉ loại Vật tư bao bì.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Lưu phạm vi' }))
+    await waitFor(() => expect(httpPut).toHaveBeenCalled())
+    expect((httpPut.mock.calls[0][1] as Record<string, unknown>).item_roles).toEqual([1])
+  })
+
+  it('hides the box for a role that sees no products, unless a limit is already saved', async () => {
+    permissions = { ...permissions, role: { read: true } }
+    const user = userEvent.setup()
+    const { unmount } = build()
+    await openExceptions(user)
+    await waitFor(() => expect(screen.queryByText('Chỉ xem loại hàng')).toBeNull())
+    unmount()
+    mockRoutes({ scopes: { 7: { item_roles: [2] } as unknown as NonNullable<RouteData['scopes']>[number] } })
+    build()
+    await openExceptions(user)
+    expect(await screen.findByRole('button', { name: 'Nguyên liệu' })).toHaveAttribute('aria-pressed', 'true')
   })
 })

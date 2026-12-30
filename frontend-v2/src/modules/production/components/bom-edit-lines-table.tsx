@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react'
+import { ArrowDown, ArrowUp, Lock, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react'
 
 import { LinesTable } from '@/shared/data-table/lines-table'
 import { Button } from '@/shared/ui/button'
@@ -34,9 +34,15 @@ function RowActions({ line, props, index }: { line: BomDraftLine; props: BomEdit
       <Button type="button" variant="ghost" size="icon" className="size-7" aria-label="Mở chi tiết dòng" onClick={() => onOpen(line.uid)}>
         <Pencil className="size-4" />
       </Button>
-      <Button type="button" variant="ghost" size="icon" className="size-7 text-destructive" disabled={ctx.disabled} aria-label="Xóa dòng" onClick={() => onRemove(line.uid)}>
-        <Trash2 className="size-4" />
-      </Button>
+      {line.locked ? (
+        <span title="Bạn không được sửa dòng này" className="inline-flex size-7 items-center justify-center text-muted-foreground">
+          <Lock className="size-4" aria-label="Dòng chỉ xem" />
+        </span>
+      ) : (
+        <Button type="button" variant="ghost" size="icon" className="size-7 text-destructive" disabled={ctx.disabled} aria-label="Xóa dòng" onClick={() => onRemove(line.uid)}>
+          <Trash2 className="size-4" />
+        </Button>
+      )}
     </span>
   )
 }

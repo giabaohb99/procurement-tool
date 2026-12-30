@@ -51,7 +51,7 @@ def _purchase() -> Dataset:
         return func.coalesce(func.nullif(PH.amount, 0), PH.qty_order * PH.price)
 
     return Dataset(
-        key="purchase", label="Mua hàng (lịch sử mua)", model=PH, entity="product_purchase_history", scope_entity=None,
+        key="purchase", label="Mua hàng (lịch sử mua)", model=PH, entity="product_purchase_history", scope_entity="product_purchase_history",
         report_key=ReportKey.PURCHASE_REPORT, link="/report/purchase",
         description="Từng dòng hàng đã mua (theo ngày đặt): chi tiêu, số dòng, số lượng, đơn giá theo NCC / mã hàng / "
                     "tháng / pháp nhân.",

@@ -2055,6 +2055,39 @@ Lịch sử mua hàng ở trang sản phẩm và trang nhà cung cấp nay lọc
 
 Mã nguồn: `purchase_history/controller.py`, `purchase_history/list_filter_service.py`, `purchase-history-qty-range.tsx`, `purchase-history-columns.tsx`, `use-purchase-history-filters.ts`
 
+## duoc-CR-935-thanh-nut-va-o-chon-ma-dinh-muc | Thanh nút của bản định mức gọn lại, ô chọn mã mở ra có sẵn danh sách
+
+- status: xong
+- date: 2026-12-30
+- pic: NSU231
+- tag: Được
+
+Trang bản định mức nay chỉ để ngoài nút Đổi trạng thái, bản nháp có thêm nút Sửa; các việc còn lại nằm trong menu ba chấm. Ô chọn mã không bắt gõ trước nữa: bấm vào là có danh sách đúng loại của dòng, cuộn xuống thì tải thêm, gõ thì tìm trên mọi loại mã. Cảnh báo mã tạm ngưng và lệch đơn vị ghi rõ dòng đang khai đơn vị nào, kho tính đơn vị nào.
+
+Mã nguồn: `bom-action-bar.tsx`, `bom-component-picker.tsx`, `use-bom-component-search.ts`, `search-select.tsx`, `bom/warnings.py`
+
+## duoc-CR-934-gioi-han-loai-hang-theo-nguoi | Giới hạn từng người chỉ xem một số loại hàng
+
+- status: xong
+- date: 2026-12-30
+- pic: NSU231
+- tag: Được
+
+Ở hộp Phạm vi của tài khoản, mục Ngoại lệ có thêm ô Chỉ xem loại hàng. Người được chọn chỉ thấy sản phẩm, các phần của trang sản phẩm và định mức thuộc những loại hàng đó, kể cả khi mở thẳng bằng đường dẫn hoặc hỏi Trợ lý. Bỏ trống là thấy mọi loại; người có vai trò khác không giới hạn thì vẫn thấy đủ. Trạng thái thiết kế và nút đổi được dời từ đầu trang sản phẩm xuống phần Tệp đính kèm, ngay trên khối tệp thiết kế.
+
+Mã nguồn: `core/item_role_limit.py`, `core/scoping.py`, `user/service.py`, `user-scope-dialog.tsx`, `product-files-tab.tsx`
+
+## duoc-CR-933-quyen-dinh-muc-theo-loai-va-nguoi-lap | Quyền xem, sửa định mức theo từng loại nội dung và theo người lập
+
+- status: xong
+- date: 2026-12-29
+- pic: NSU231
+- tag: Được
+
+Ở màn Phân quyền, định mức nay có ba dòng riêng: vật tư bao bì, nguyên liệu và phụ gia, bán thành phẩm. Mỗi dòng chọn được Xem, Sửa và phạm vi riêng: chỉ bản mình lập, bản của những người được chọn, hoặc tất cả. Phần không được xem thì ẩn ở mọi nơi và trang của bản ghi rõ còn thiếu phần nào; người chưa xem đủ thì không nhân bản, lập bản sửa hay đổi sang hiệu lực được. Các loại được khai ở một chỗ duy nhất để sau này thêm loại mới không phải sửa từng màn. Khi chuyển sang cách mới, mọi vai trò giữ nguyên những gì đang thấy.
+
+Mã nguồn: `core/bom_content.py`, `bom/content_access.py`, `bom/content_lines.py`, `bom-content-access.ts`, `bom-locked-line-cell.tsx`
+
 ## duoc-CR-932-o-pham-vi-cong-no-chong | Ô Phạm vi công nợ ở màn Phân quyền không còn bị chồng nhiều ô
 
 - status: xong

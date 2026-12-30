@@ -48,6 +48,8 @@ export interface BomDraftLine {
   same_as_product_id: number | null
   same_as_label: string
   note: string
+  /** Dòng xem được nhưng không được sửa (duoc-CR-933): gửi lại nguyên, chỉ đổi được thứ tự. */
+  locked: boolean
 }
 
 export interface BomDraft {
@@ -106,6 +108,7 @@ export function lineFromServer(line: BomLine): BomDraftLine {
       ? [line.same_as_product_code || `#${line.same_as_product_id}`, line.same_as_product_name].filter(Boolean).join(' · ')
       : '',
     note: line.note,
+    locked: line.can_edit === false,
   }
 }
 
@@ -114,7 +117,7 @@ export function emptyLine(role: number = BOM_LINE_ROLE_CODE.OTHER_MATERIAL, basi
   return {
     uid: newLineUid(), id: null, line_role: role, component_id: null, component_code: '', component_name: '', component_text: '',
     component_bom_id: null, component_bom_code: '', qty: null, qty_basis: basis, unit_id: null, unit_name: '', density: null, loss_pct: null,
-    supplied_by: BOM_SUPPLIER_CODE.UNSET, same_as_product_id: null, same_as_label: '', note: '',
+    supplied_by: BOM_SUPPLIER_CODE.UNSET, same_as_product_id: null, same_as_label: '', note: '', locked: false,
   }
 }
 

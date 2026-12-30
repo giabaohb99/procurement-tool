@@ -58,7 +58,7 @@ def count_orphan_values(db: Session) -> int:
         AttributeValue.source_type == _PRODUCT, ~exists().where(Product.id == AttributeValue.source_id))) or 0)
 
 
-def scan_cleanup(db: Session, can_read: dict[str, bool], bom_cond: list) -> IssueScan:
+def scan_cleanup(db: Session, can_read: dict[str, bool], bom_cond: list, line_cond: list | None = None) -> IssueScan:
     P = Product
     in_group = exists().where(ItemGroupAttribute.item_group_id == P.item_group_id)
     has_value = exists().where(AttributeValue.source_type == _PRODUCT, AttributeValue.source_id == P.id,
@@ -74,5 +74,5 @@ def scan_cleanup(db: Session, can_read: dict[str, bool], bom_cond: list) -> Issu
     })
     if can_read.get("bom"):
         scan.found["neck_mismatch"], scan.found["carton_count_mismatch"] = _scan_bom_fit(db, bom_cond)
-        scan.found["label_mismatch"] = scan_label_problems(db, *bom_cond)
+        scan.found["label_mismatch"] = scan_label_problems(db, *bom_cond, line_conds=line_cond or ())
     return scan

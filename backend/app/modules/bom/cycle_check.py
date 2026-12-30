@@ -79,16 +79,21 @@ def _chain(parents: list[dict[int, int]], tail: int) -> list[int]:
     return chain
 
 
-def check_bom_graph(db: Session, product_id: int, lock: bool = True) -> None:
-    """Ném 400 khi lưu `product_id` tạo vòng lặp hoặc làm chuỗi định mức quá 10 tầng. Không ghi gì."""
+def check_bom_graph(db: Session, product_id: int, lock: bool = True, *, name_chain: bool = False) -> None:
+    """Ném 400 khi lưu `product_id` tạo vòng lặp hoặc làm chuỗi định mức quá 10 tầng. Không ghi gì.
+
+    `name_chain`: kể tên các mã trong chuỗi. Chuỗi đi qua định mức của mã khác nên chỉ bật khi người gọi xem được MỌI định mức (duoc-CR-933).
+    """
+    def tail(ids: list[int], lead: str) -> str:
+        return lead + " -> ".join(_codes(db, ids)) if name_chain and ids else ""
+
     down, chain, cycled = _walk(db, product_id, lambda ids: _edges_down(db, ids, lock), lock, stop_on_start=True)
     if cycled:
-        raise HTTPException(400, "Định mức bị vòng lặp: " + " -> ".join(_codes(db, chain)))
+        raise HTTPException(400, "Định mức bị vòng lặp, có thành phần lại chứa chính mã này ở tầng dưới" + tail(chain, ": "))
     if down > MAX_LEVELS:
-        raise HTTPException(400, f"Chuỗi định mức quá {MAX_LEVELS} tầng, đã đi tới tầng {MAX_LEVELS + 1}: "
-                                 + " -> ".join(_codes(db, chain)))
+        raise HTTPException(400, f"Chuỗi định mức quá {MAX_LEVELS} tầng, đã đi tới tầng {MAX_LEVELS + 1}" + tail(chain, ": "))
     up, up_chain, _ = _walk(db, product_id, lambda ids: [(b, a) for a, b in _edges_up(db, ids, lock)], lock, stop_on_start=False)
     if up > MAX_LEVELS or up + down > MAX_LEVELS:
         shown = up_chain[::-1] if up_chain else []
         raise HTTPException(400, f"Chuỗi định mức quá {MAX_LEVELS} tầng (lên {up} + xuống {down} tầng, qua mã đang lưu)"
-                                 + (": " + " -> ".join(_codes(db, shown)) if shown else ""))
+                                 + tail(shown, ": "))

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -18,17 +18,36 @@ beforeEach(() => {
 })
 
 describe('useBomComponentSearch', () => {
-  it('asks for all six item roles, active only, no total count, 30 rows', async () => {
+  const base = { is_active: true, with_total: false, sort_by: 'code', page_size: 30 }
+  const fullPage = Array.from({ length: 30 }, (_, i) => ({ id: i + 1, code: `M${i}`, name: 'x' }))
+
+  it('lists codes before anything is typed, narrowed to the browse roles', async () => {
     apiGet.mockResolvedValue({ items: [{ id: 1, code: 'AB', name: 'x' }] })
-    const { result } = renderHook(() => useBomComponentSearch('AB', true), { wrapper })
+    const { result } = renderHook(() => useBomComponentSearch('', true, '1'), { wrapper })
     await waitFor(() => expect(result.current.products).toHaveLength(1), { timeout: 2000 })
-    expect(apiGet).toHaveBeenCalledWith('/api/products', { params: { search: 'AB', item_role: ALL_ITEM_ROLES, is_active: true, with_total: false, page_size: 30 } })
+    expect(apiGet).toHaveBeenCalledWith('/api/products', { params: { ...base, item_role: '1', page: 1 } })
   })
 
-  it('does not call the server for empty, one-character or whitespace keywords, nor when disabled', async () => {
-    for (const keyword of ['', 'A', '   ', ' A ']) renderHook(() => useBomComponentSearch(keyword, true), { wrapper })
+  it('searches all six item roles once something is typed, even one character', async () => {
+    apiGet.mockResolvedValue({ items: [] })
+    renderHook(() => useBomComponentSearch('A', true, '1'), { wrapper })
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/products', { params: { ...base, search: 'A', item_role: ALL_ITEM_ROLES, page: 1 } }), { timeout: 2000 })
+  })
+
+  it('loads the next page after a full page and stops after a short one', async () => {
+    apiGet.mockResolvedValueOnce({ items: fullPage }).mockResolvedValueOnce({ items: [{ id: 99, code: 'Z', name: 'z' }] })
+    const { result } = renderHook(() => useBomComponentSearch('', true), { wrapper })
+    await waitFor(() => expect(result.current.products).toHaveLength(30))
+    act(() => result.current.loadMore())
+    await waitFor(() => expect(result.current.products).toHaveLength(31))
+    act(() => result.current.loadMore())
+    expect(apiGet).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not call the server while the picker is closed', async () => {
+    renderHook(() => useBomComponentSearch('', false), { wrapper })
     renderHook(() => useBomComponentSearch('ABCD', false), { wrapper })
-    await new Promise((r) => setTimeout(r, 450))
+    await new Promise((r) => setTimeout(r, 350))
     expect(apiGet).not.toHaveBeenCalled()
   })
 

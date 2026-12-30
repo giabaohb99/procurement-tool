@@ -2,6 +2,7 @@
 
 Quyền = ENTITY (đối tượng) x ACTION (hành động). Seed & kiểm tra đều dựa vào đây.
 """
+from app.core.bom_content import BOM_CONTENT_TYPES, EXTRA_ENTITIES
 
 ENTITIES = [
     "company", "department", "employee", "user", "role",
@@ -222,7 +223,7 @@ ENTITIES = [
     # `legal_name`: pháp lý sản phẩm (duoc-CR-812) — tên pháp lý, hồ sơ, bên, giấy tờ, phạm vi; `write` = gắn tên cho mã.
     # `product.read` là quyền của mọi tài khoản nên KHÔNG gác pháp lý bằng `product` (sẽ mở cả bản quét giấy tờ).
     "legal_name",
-    # `bom`: định mức sản phẩm (duoc-CR-814); phần bán thành phẩm cần thêm `bom_formula`. `read` xem / bung / thẻ có dòng; `create` lập bản và bản thay;
+    # `bom`: định mức sản phẩm (duoc-CR-814); mỗi loại nội dung khác cần thêm khóa của loại đó. `read` xem / bung / thẻ có dòng; `create` lập bản và bản thay;
     # `write` sửa nháp; `delete` xóa nháp; `approve` lên hiệu lực, đặt mặc định, cho hết hiệu lực. `product.read` là quyền của mọi tài
     # khoản nên KHÔNG gác công thức phối bằng `product`.
     "bom",
@@ -240,9 +241,8 @@ ENTITIES = [
     "production_price",
     # Trang sản phẩm, mỗi tab một khóa (duoc-CR-927). Tab Thông tin là `product`, Định mức là `bom`, Pháp lý là `legal_name`, Tồn kho là
     # `stock`; sáu khóa dưới đây trước kia dùng ké `product`, `bom`, `supplier`.
-    # `bom_formula`: chỉ dùng `read`, và chỉ có nghĩa khi có `bom.read`. Thiếu nó thì định mức chỉ còn dòng vật tư bao bì, chi phí; dòng ruột,
-    # nguyên liệu, phụ gia và cả bản định mức của bán thành phẩm không rời máy chủ (`bom/formula_access.py`).
-    "bom_formula",
+    # Các loại nội dung khác của định mức (duoc-CR-933): `read` xem, `write` sửa, chỉ có nghĩa khi có `bom`. Khai ở `core/bom_content.py`.
+    *EXTRA_ENTITIES,
     # `bom_where_used`: chỉ `read`, tra ngược mã này nằm trong định mức nào.
     "bom_where_used",
     # `product_purchase_history`: chỉ `read`. `product_history`: chỉ `read`, nhật ký của mã.
@@ -375,12 +375,11 @@ ENTITY_LABELS = {
     "stock_value": "Kho sản xuất › Giá trị kho",
     "stock_scrap": "Kho sản xuất › Hủy phiếu chuyển hủy đã xác nhận",
     "legal_name": "Sản phẩm › Pháp lý (tên, hồ sơ, giấy tờ)",
-    "bom": "Sản phẩm › Định mức: vật tư bao bì",
+    **{t.entity: f"Sản phẩm › Định mức: {t.label}" for t in BOM_CONTENT_TYPES},
     "supplier_license": "Giấy phép nơi gia công (và đánh dấu hợp đồng gia công)",
     "production_request": "Sản xuất › Yêu cầu sản xuất",
     "production_order": "Sản xuất › Đơn hàng sản xuất",
     "production_price": "Sản xuất › Đơn giá gia công và công nợ của đơn",
-    "bom_formula": "Sản phẩm › Định mức: bán thành phẩm",
     "bom_where_used": "Sản phẩm › Dùng trong sản phẩm",
     "product_purchase_history": "Sản phẩm › Lịch sử mua hàng",
     "product_history": "Sản phẩm › Lịch sử thay đổi",

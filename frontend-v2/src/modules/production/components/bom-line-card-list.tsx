@@ -1,4 +1,4 @@
-import { Plus, TriangleAlert } from 'lucide-react'
+import { Lock, Plus, TriangleAlert } from 'lucide-react'
 
 import { BOM_LINE_ROLE, BOM_SUPPLIER } from '@/shared/constants/statuses'
 import { Button } from '@/shared/ui/button'
@@ -37,6 +37,7 @@ export function BomLineCardList({ lines, positions, issues, ctx, onOpen, onAdd, 
             <span className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1 font-medium">
                 {errors && <TriangleAlert className="size-3.5 text-destructive" aria-label="Dòng có lỗi" />}
+                {l.locked && <Lock className="size-3.5 text-muted-foreground" aria-label="Dòng chỉ xem" />}
                 {positions.get(l.uid) ? `${positions.get(l.uid)}. ` : ''}{label(BOM_LINE_ROLE, l.line_role)}
               </span>
               <span className="text-right tabular-nums">{l.qty === null ? '—' : `${l.qty.replace('.', ',')} ${describeQtyUnit(l.unit_name, l.qty_basis, ctx.output)}`}</span>

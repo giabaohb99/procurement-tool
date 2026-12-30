@@ -184,6 +184,7 @@ def get_perm_profile(db: Session, user) -> dict:
     from app.modules.role.model import Permission
     from app.modules.user.model import UserRole, UserScope, User
 
+    from app.core.item_role_limit import ITEM_ROLE_DIM
     from app.core.permissions import parse_source_limit
     from app.modules.role.model import Role
     #  Mã vai và cờ giới hạn nguồn của vai (plan Sản xuất điều 52, 55: `tab_role.source_limit`) trong CÙNG câu, không thêm truy vấn.
@@ -224,6 +225,8 @@ def get_perm_profile(db: Session, user) -> dict:
                 b[kind].setdefault("employee", []).append(uid)
         elif s.dim == "company":
             b[kind].setdefault("company", []).append(int(s.value) if (s.value or "").isdigit() else s.value)
+        elif s.dim == ITEM_ROLE_DIM:
+            b[kind].setdefault(ITEM_ROLE_DIM, []).append(int(s.value) if (s.value or "").isdigit() else s.value)
         else:
             v = (s.value or "").strip()
             did = int(v) if v.isdigit() else dep_by_name.get(v, 0)

@@ -10,6 +10,7 @@ import os
 
 from app.core.auth import hash_password
 from app.core.base_model import Base
+from app.core.bom_content import CONTENT_ENTITIES, EXTRA_ENTITIES
 from app.core.config import settings
 from app.core.database import SessionLocal, engine
 from app.core.permissions import ACTIONS, ENTITIES
@@ -292,7 +293,7 @@ _SYS_ENTITIES = {"user", "role", "setting", "backup", "help_article", "mailbox",
                  "legal_name",
                  #  duoc-CR-814: Định mức sản phẩm (công thức phối mọi tầng) — Quản lý thu mua không tự nhận; `admin` đủ nhờ
                  #  `ensure_admin_role`, người phòng Sản xuất do anh Được tick tay ở màn Phân quyền tới khi P6 làm vai trò mẫu.
-                 "bom", "bom_formula", "bom_where_used",
+                 *CONTENT_ENTITIES, "bom_where_used",
                  #  bao-CR-818: giấy phép nơi gia công + đánh dấu hợp đồng gia công — việc phòng Sản xuất; Quản lý thu mua
                  #  không tự nhận. Vai trò mẫu `stock_coordinator` / `stock_manager` có sẵn, người khác tick tay.
                  "supplier_license",
@@ -977,7 +978,7 @@ for _role_info in STD_ROLES.values():
 #  Migration `quyentab927` áp cùng bảng này cho vai trò đã có trên DB. Phải đứng SAU mọi dòng khai vai trò.
 PRODUCT_TAB_SOURCES = {
     #  khóa mới: ((khóa cũ, hành động được chép), ...)
-    "bom_formula": (("bom", ("read",)),),
+    **{entity: (("bom", ("read", "write")),) for entity in EXTRA_ENTITIES},
     "bom_where_used": (("bom", ("read",)),),
     "product_purchase_history": (("product", ("read",)),),
     "product_history": (("product", ("read",)),),
@@ -996,12 +997,12 @@ def derive_product_tab_perms(perms: dict) -> dict:
     return out
 
 
-#  Công thức bán thành phẩm là bí mật: hai vai này chỉ xem phần vật tư bao bì (anh Được chốt 29/12/2026). Ai cần thì tick tay.
+#  Nguyên liệu và bán thành phẩm là bí mật: hai vai này chỉ xem phần vật tư bao bì (anh Được chốt 29/12/2026). Ai cần thì tick tay.
 ROLES_WITHOUT_FORMULA = ("mfg_legal", "mfg_bom_viewer")
 
 for _code, _role_info in STD_ROLES.items():
     for _entity, _grant in derive_product_tab_perms(_role_info["perms"]).items():
-        if _entity == "bom_formula" and _code in ROLES_WITHOUT_FORMULA:
+        if _entity in EXTRA_ENTITIES and _code in ROLES_WITHOUT_FORMULA:
             continue
         _role_info["perms"][_entity] = _grant
 

@@ -24,7 +24,6 @@ import { ProductLabelButton } from '../components/product-label-button'
 import { ProductScanButton } from '../components/product-scan-button'
 import { ProductCodeField } from '../components/product-code-field'
 import { ProductBizStatusControl } from '../components/product-biz-status-control'
-import { ProductDesignStatusControl } from '../components/product-design-status-control'
 import { ProductStockChips } from '../components/product-stock-chips'
 import { ProductAttributeFields } from '../components/product-attribute-fields'
 import { ProductItemGroupField } from '../components/product-item-group-field'
@@ -119,7 +118,6 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
   chipsSuffix: (p, { formDirty }) => (
     <>
       <ProductBizStatusControl product={p} formDirty={formDirty} />
-      <ProductDesignStatusControl product={p} formDirty={formDirty} />
       <ProductStockChips productId={p.id} tracksStock={isStockTracked(p)} />
     </>
   ),

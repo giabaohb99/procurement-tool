@@ -70,7 +70,7 @@ def test_vai_thu_kho_dung_bang_quyen_muc_7_3():
     #  Ngoài bảng chỉ còn các khóa seed cấp cho MỌI vai khai sau đó (vòng `setdefault` cuối `seed.py`), như vai *Xem tồn*.
     #  Và các khóa tab sản phẩm suy từ `product`, `supplier` (duoc-CR-927), không có công thức.
     tabs = set(derive_product_tab_perms(role["perms"]))
-    assert "bom_formula" not in tabs
+    assert not {"bom", "bom_material", "bom_formula"} & tabs
     assert set(role["perms"]) - set(expected) - tabs == set(STD_ROLES["stock_viewer"]["perms"]) - {"stock"}
     assert ROLE_DESCRIPTIONS["stock_keeper"].startswith("Thủ kho một hay vài kho được gán")
 

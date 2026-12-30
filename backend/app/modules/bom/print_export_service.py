@@ -17,7 +17,8 @@ from app.core.export_xlsx import Col
 from app.modules.product.model import Product
 
 from .explode import explode_bom
-from .formula_access import prune_exploded
+from .content_access import BomAccess
+from .content_lines import prune_exploded
 from .formula_view_log import formula_bom_ids_from_lines
 from .material_need_service import calculate_extra
 from .model import Bom
@@ -49,14 +50,14 @@ def _load_component_names(db: Session, product_ids: set[int]) -> dict[int, str]:
     return {r.id: r.name or "" for r in db.execute(select(Product.id, Product.name).where(Product.id.in_(product_ids)))}
 
 
-def build_bom_sheet(db: Session, bom: Bom, levels: str, qty: Decimal, *, with_waste: bool = False, with_formula: bool) -> dict:
+def build_bom_sheet(db: Session, bom: Bom, levels: str, qty: Decimal, *, with_waste: bool = False, access: BomAccess) -> dict:
     """`{mode, qty, bom, lines, warnings, formula_bom_ids, rows}`.
 
     `lines` là dòng thô cho phiếu in; `rows` là dòng phẳng cho Excel (đã dựng sẵn cho cả hai dạng); `formula_bom_ids` là các bản có dòng
     nguyên liệu, phụ gia trong dữ liệu vừa dựng (để ghi `formula_view`). `with_waste`: số của phần *Tính vật tư* (duoc-CR-924), tức một
     tầng cũng nhân theo `qty`, và `qty` cộng số làm thêm từ các khoản hao hụt.
     """
-    detail = serialize_bom_detail(db, bom, with_formula=with_formula)
+    detail = serialize_bom_detail(db, bom, view=access.load_view(db, bom.id))
     if levels == "1" and not with_waste:
         rows = [{"level": 1, "parent_code": bom.product_code, "component_code": ln["component_code"],
                  "component_name": ln["component_name"] or ln["component_text"], "role_label": ln["line_role_label"],
@@ -68,9 +69,7 @@ def build_bom_sheet(db: Session, bom: Bom, levels: str, qty: Decimal, *, with_wa
     try:
         if with_waste:
             qty += calculate_extra(db, bom.id, qty)[0]
-        result = explode_bom(db, bom.id, qty, levels=1 if levels == "1" else None)
-        if not with_formula:
-            result = prune_exploded(db, bom.id, result)
+        result = prune_exploded(db, access, bom.id, explode_bom(db, bom.id, qty, levels=1 if levels == "1" else None))
     except BomExplodeError as exc:
         raise HTTPException(400, str(exc)) from None
     names = _load_component_names(db, {ln.component_id for ln in result.lines if ln.component_id})

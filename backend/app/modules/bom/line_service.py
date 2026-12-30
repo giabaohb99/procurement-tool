@@ -24,7 +24,8 @@ from app.modules.product.model import Product
 from .common import NOT_FOUND, fresh_map
 from .cycle_check import check_bom_graph
 from .edit_rules import check_draft
-from .formula_access import check_submitted_lines, hidden_line_ids
+from .content_access import FULL_VIEW, BomView
+from .content_lines import protect_lines
 from .line_rules import MAX_LINES, VALUE_FIELDS, check_line, normalize_line
 from .lines_signature import lines_signature, stale_message
 from .model import Bom, BomLine
@@ -60,7 +61,7 @@ def _check_same_as_chains(db: Session, owner_product_id: int, same_as_ids: set[i
 
 
 def _apply(db: Session, bom: Bom, items: list[dict], existing: dict[int, BomLine], user_id: int,
-           protected: set[int]) -> LineChanges:
+           protected: set[int], locked: set[int]) -> LineChanges:
     ids = [i.get("id") for i in items if i.get("id")]
     if len(ids) != len(set(ids)):
         raise HTTPException(400, "Có dòng trùng id")
@@ -77,6 +78,11 @@ def _apply(db: Session, bom: Bom, items: list[dict], existing: dict[int, BomLine
     changes = LineChanges()
     for pos, (line_id, new) in enumerate(parsed, start=1):
         old = existing.get(line_id) if line_id else None
+        if line_id in locked:            # chỉ xem: đã kiểm là y nguyên, chỉ ghi thứ tự, không tự điền đơn vị hay mã
+            if old.line_no != new["line_no"]:
+                old.line_no, old.updated_by = new["line_no"], user_id
+                changes.updated += 1
+            continue
         check_line(pos, old, new, products, boms, units, bom.product_id)
         if new["same_as_product_id"] and (old is None or old.same_as_product_id != new["same_as_product_id"]):
             new_same_as.add(new["same_as_product_id"])
@@ -102,10 +108,10 @@ def _apply(db: Session, bom: Bom, items: list[dict], existing: dict[int, BomLine
 
 
 def save_lines(db: Session, bom_id: int, items: list[dict], user_id: int, expected_signature: str | None = None,
-               *, with_formula: bool = True) -> LineChanges:
+               *, view: BomView = FULL_VIEW, name_chain: bool = False) -> LineChanges:
     """Lưu cả bộ dòng của một bản. Trả số dòng thêm, sửa, bỏ.
 
-    `with_formula = False`: người lưu không thấy dòng công thức, nên các dòng đó vắng trong `items` mà vẫn được giữ (duoc-CR-927).
+    `view` là phần người lưu xem được, sửa được: dòng đang giấu vắng trong `items` mà vẫn được giữ, dòng chỉ xem không đổi được (duoc-CR-933).
     `expected_signature` có thì so với chữ ký các dòng hiện có SAU khi đã khóa (duoc-CR-824 BE-2); lệch là 409 nêu người sửa cuối.
     """
     if len(items) > MAX_LINES:
@@ -117,19 +123,19 @@ def save_lines(db: Session, bom_id: int, items: list[dict], user_id: int, expect
         if expected_signature and expected_signature != lines_signature(existing.values()):
             raise HTTPException(409, stale_message(resolve_actor(db, bom.updated_by) if bom.updated_by else "", bom.updated_at))
         protected: set[int] = set()
-        if not with_formula:
-            protected = hidden_line_ids(db, bom.id)
-            check_submitted_lines(db, items, protected)
+        locked: set[int] = set()
+        if view != FULL_VIEW:
+            protected, locked = protect_lines(db, view, items, existing)
             if len(items) + len(protected) > MAX_LINES:
-                raise HTTPException(400, f"Một bản định mức tối đa {MAX_LINES} dòng, kể cả dòng bán thành phẩm")
-        changes = _apply(db, bom, items, existing, user_id, protected)
+                raise HTTPException(400, f"Một bản định mức tối đa {MAX_LINES} dòng, kể cả dòng bạn chưa được xem")
+        changes = _apply(db, bom, items, existing, user_id, protected, locked)
         if not changes.any:
             db.rollback()
             return changes
         bom.updated_by = user_id
         bom.updated_at = func.now()      # tường minh: `onupdate` không chạy khi người sửa cuối vẫn là người này (duoc-CR-824)
         flush_or_conflict(db, "Một mã trong định mức vừa bị xóa hoặc dòng bị trùng, tải lại rồi thử lại")
-        check_bom_graph(db, bom.product_id)
+        check_bom_graph(db, bom.product_id, name_chain=name_chain)
         commit_or_conflict(db, "Một mã trong định mức vừa bị xóa hoặc dòng bị trùng, tải lại rồi thử lại")
     safe_record(db, user_id, bom_id, "bom_change",
                 f"Thêm {changes.added}, sửa {changes.updated}, bỏ {changes.removed} dòng")

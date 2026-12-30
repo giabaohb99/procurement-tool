@@ -2,19 +2,21 @@
 
 Tách 2 route để quyền đúng ngữ nghĩa: xem lịch sử ở màn Sản phẩm cần `product_purchase_history.read`,
 ở màn NCC cần `supplier.read`. Không áp `apply_scope` — mọi user có quyền đọc đều thấy
-toàn bộ lịch sử (đã chốt trong thiết kế: dữ liệu tham chiếu giá nội bộ).
+toàn bộ lịch sử (đã chốt trong thiết kế: dữ liệu tham chiếu giá nội bộ), trừ người bị giới hạn loại hàng (duoc-CR-934).
 """
 from datetime import date
 from decimal import Decimal
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from app.core.auth import require, user_has_permission
+from app.core.auth import get_perm_profile, require, user_has_permission
 from app.core.base_controller import pagination
 from app.core.database import get_db
 from app.core.response import success
+from app.core.scoping import scope_condition
+from app.modules.product.model import Product
 
 from . import list_filter_service, service
 from .list_filter_service import HistoryFilter
@@ -54,6 +56,14 @@ def _payload(db: Session, total: int, items, show_supplier: bool = True) -> dict
     return {"total": total, "items": rows}
 
 
+def _ensure_product_visible(db: Session, user, code: str) -> None:
+    """404 khi người gọi bị giới hạn loại hàng (duoc-CR-934) mà mã không thuộc các loại đó. Không giới hạn thì mã nào cũng qua, kể cả mã
+    cũ không còn trong danh mục."""
+    cond = scope_condition(Product, "product_purchase_history", user, get_perm_profile(db, user))
+    if cond is not None and db.query(Product.id).filter(Product.code == code, cond).first() is None:
+        raise HTTPException(404, "Không tìm thấy sản phẩm")
+
+
 @router.get("/api/products/{code}/purchase-history")
 def product_purchase_history(
     code: str,
@@ -68,6 +78,7 @@ def product_purchase_history(
     # không được thấy. Chặn ở BACKEND chứ không chỉ ẩn cột: ẩn ở giao diện thì gọi thẳng
     # API vẫn đọc được nguyên tên NCC.
     """Lịch sử mua của một mặt hàng; tìm, lọc, xếp theo NCC chỉ khi được xem NCC (không thì bỏ qua)."""
+    _ensure_product_visible(db, user, code)
     show_supplier = user_has_permission(db, user, "supplier", "read")
     total, items = service.list_history(db, pg, product_code=code, search=search,
                                         search_by_supplier=show_supplier, filters=filters)
@@ -91,6 +102,7 @@ def supplier_purchase_history(
 @router.get("/api/products/{code}/purchase-history/filters")
 def product_purchase_history_filters(code: str, db: Session = Depends(get_db), user=Depends(require("product_purchase_history", "read"))):
     """Ô chọn của bộ lọc lịch sử mua một mặt hàng: nhà cung cấp (rỗng khi thiếu `supplier.read`) và công ty, kèm số lần mua."""
+    _ensure_product_visible(db, user, code)
     show_supplier = user_has_permission(db, user, "supplier", "read")
     return success(list_filter_service.list_filter_options(db, product_code=code, show_supplier=show_supplier))
 

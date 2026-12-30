@@ -210,7 +210,8 @@ export const ENTITIES = [
   'production_request',
   'production_order',
   'production_price',
-  // Trang sản phẩm, mỗi tab một khóa (duoc-CR-927); `bom_formula` là phần bán thành phẩm của định mức.
+  // Trang sản phẩm, mỗi tab một khóa (duoc-CR-927); `bom_material`, `bom_formula` là hai loại nội dung của định mức (duoc-CR-933).
+  'bom_material',
   'bom_formula',
   'bom_where_used',
   'product_purchase_history',

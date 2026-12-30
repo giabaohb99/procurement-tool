@@ -215,7 +215,7 @@ export const queryKeys = {
     bomWhereUsed: (params?: Record<string, unknown>) => ['production', 'boms', 'where-used', params ?? {}] as const,
     /** Nguồn ô chọn của biểu mẫu định mức (duoc-CR-824): đơn vị, nơi làm, công ty (nạp đủ một lần) và ô tìm mã thành phần theo từ khóa. */
     bomRefOptions: (kind: 'units' | 'processors' | 'companies') => ['production', 'bom-ref-options', kind] as const,
-    bomComponentSearch: (keyword: string) => ['production', 'bom-component-search', keyword] as const,
+    bomComponentSearch: (keyword: string, roles: string) => ['production', 'bom-component-search', keyword, roles] as const,
     /** Ba báo cáo sản phẩm (duoc-CR-915): điều thiếu của mã, dữ liệu chưa sạch, các mã cùng ruột. */
     productReportTrend: (report: string, role: number | null) => ['production', 'product-reports', 'trend', report, role] as const,
     productReport: (kind: string, params: Record<string, unknown>) => ['production', 'product-reports', kind, params] as const,

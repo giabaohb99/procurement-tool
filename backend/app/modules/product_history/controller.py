@@ -9,7 +9,7 @@ from app.core.database import get_db
 from app.core.response import success
 from app.core.scoping import get_scoped
 
-from app.modules.bom.formula_access import ensure_bom_visible
+from app.modules.bom.content_access import ensure_bom_visible
 from app.modules.bom.model import Bom
 
 from .parent_resolver import SPECS
@@ -33,7 +33,7 @@ def get_product_history(
     """Lịch sử một mã, một bản định mức hoặc một tên pháp lý: dòng hành động kèm dòng thay đổi của chính bản ghi đó và các dòng con.
 
     Quyền: `product_history.read` (mã), `bom.read` (bản định mức), `legal_name.read` (tên pháp lý), theo loại đối tượng. Giá trị dòng định mức chỉ
-    hiện khi người xem có `bom.read` và `bom_formula.read`; câu cặp mã nhà cung cấp cần `product_supplier_code.read`; câu pháp lý cần `legal_name.read`.
+    hiện khi người xem được đủ các loại nội dung của bản đó; câu cặp mã nhà cung cấp cần `product_supplier_code.read`; câu pháp lý cần `legal_name.read`.
     Mới nhất trước, phân trang theo `before_id`. Chạm trần 2.000 dòng thay đổi mỗi trang thì `truncated = true`. Bản ghi không có (kể cả đã
     xóa hẳn) là 404.
     """

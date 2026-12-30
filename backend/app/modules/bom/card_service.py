@@ -7,7 +7,7 @@ hàm kiểm pháp lý (1).
 Chọn bản: `bom_id` truyền vào thì lấy đúng bản đó (phải thuộc mã này); có `processor_id` thì chế độ `exact` (bản mặc định đúng nơi làm,
 rồi dùng chung); không truyền gì thì chế độ `card`: một bản mặc định thì lấy, nhiều thì trả `candidates` (không dòng) để người xem chọn.
 
-Quyền (quyết 17): route gác `product.read`. Công thức (dòng, cảnh báo của bản) chỉ trả khi `can_read_bom`; thiếu thì chỉ trả quy cách thùng,
+Quyền (quyết 17): route gác `product.read`. Dòng, cảnh báo của bản chỉ trả khi người xem mở được bản đó (`access`); không thì chỉ trả quy cách thùng,
 hộp. Nhãn và câu cảnh báo pháp lý trả cho mọi người có `product.read`; danh sách hồ sơ chỉ khi `can_read_legal`. *Nơi được phép* (`allowed_processors`,
 duoc-CR-816) chỉ trả khi `can_read_bom` hoặc `can_read_legal`: một lần gọi `list_allowed_processors`, hai truy vấn cố định.
 """
@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core import bom_codes as bc
+from app.core.bom_content import list_product_entities
 from app.core.product_codes import ITEM_ROLE_SET
 from app.modules.allowed_processor.service import list_allowed_processors
 from app.modules.catalog.model import Unit
@@ -25,7 +26,7 @@ from app.modules.legal_name.model import LegalName, LegalNameProduct
 from app.modules.product.model import Product, ProductBrand
 from app.modules.supplier.model import Supplier
 
-from .formula_access import FORMULA_PRODUCT_ROLES
+from .content_access import BomAccess
 from .model import Bom
 from .pick import _COLS, BomRow, row_from, select_bom
 from .serializer import serialize_bom_detail
@@ -44,37 +45,39 @@ def _product_header(db: Session, product: Product) -> dict:
 
 
 def get_product_card(db: Session, product: Product, *, processor_id: int | None = None, bom_id: int | None = None,
-                     can_read_bom: bool = False, can_read_formula: bool = False, can_read_legal: bool = False) -> dict:
+                     access: BomAccess, can_read_legal: bool = False) -> dict:
     """Thẻ của `product` (đã qua `get_scoped`). `bom_id` không thuộc mã này thì 404."""
-    #  Mã nguyên liệu, bán thành phẩm: thiếu quyền công thức thì coi như không có quyền định mức (duoc-CR-927).
-    if not can_read_formula and int(product.item_role or 0) in FORMULA_PRODUCT_ROLES:
-        can_read_bom = False
+    can_read_bom = all(access.holds(e) for e in list_product_entities(product.item_role))
     heads = db.execute(select(*_COLS, Bom.code, Bom.company_id, Supplier.name.label("pname"))
                        .outerjoin(Supplier, Supplier.id == Bom.processor_id)
                        .where(Bom.product_id == product.id).order_by(Bom.version_no, Bom.id)).all()
     rows: list[BomRow] = [row_from(r) for r in heads]
     meta = {r.id: r for r in heads}
-    active = [r for r in rows if r.status == bc.BomStatus.ACTIVE]
+    views = access.load_views(db, meta)
+    shown = {i for i, v in views.items() if v.visible}
+    active = [r for r in rows if r.id in shown and r.status == bc.BomStatus.ACTIVE]
     if bom_id is not None:
         if not can_read_bom:
             raise HTTPException(403, "Không có quyền xem định mức: không chọn được bản cụ thể")        # rà N2
         chosen = next((r for r in rows if r.id == bom_id), None)
         if chosen is None:
             raise HTTPException(404, "Bản định mức không thuộc mã này")
+        if chosen.id not in shown:
+            raise HTTPException(403, "Bạn chưa được xem bản định mức này")
         candidates, reason = [], ""
     else:
         pick = select_bom(rows, processor_id, mode="exact" if processor_id else "card")
         chosen, candidates, reason = pick.row, pick.candidates, pick.reason
     out = {"product": _product_header(db, product),
-           #  Thiếu `bom.read`: không lộ nơi làm, mục đích, công ty của các bản (rà N2); chỉ quy cách thùng, hộp của bản đã chọn.
-           "boms": [] if not can_read_bom else [{"id": r.id, "code": meta[r.id].code, "version_no": r.version_no, "is_default": r.is_default,
+           #  Bản không được xem: không lộ nơi làm, mục đích, công ty của các bản (rà N2); chỉ quy cách thùng, hộp của bản đã chọn.
+           "boms": [{"id": r.id, "code": meta[r.id].code, "version_no": r.version_no, "is_default": r.is_default,
                      "processor_id": r.processor_id, "processor_name": meta[r.id].pname or "", "purpose": r.purpose,
                      "company_id": meta[r.id].company_id} for r in active],
-           "selected_bom_id": chosen.id if chosen else None, "candidates": candidates if can_read_bom else [], "reason": reason, "bom": None}
+           "selected_bom_id": chosen.id if chosen else None, "candidates": [i for i in candidates if i in shown], "reason": reason, "bom": None}
     if chosen is not None:
-        if can_read_bom:
+        if chosen.id in shown:
             bom = db.execute(select(Bom).where(Bom.id == chosen.id)).scalar_one()
-            out["bom"] = serialize_bom_detail(db, bom, with_formula=can_read_formula)
+            out["bom"] = serialize_bom_detail(db, bom, view=views[chosen.id])
         else:
             out["bom"] = {"id": chosen.id, "code": meta[chosen.id].code, "carton_qty": chosen.carton_qty, "box_qty": chosen.box_qty}
     proc = chosen.processor_id if chosen is not None else processor_id

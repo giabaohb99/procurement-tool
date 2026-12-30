@@ -51,6 +51,8 @@ export interface BomSummary {
   updated_at: string
   /** Người sửa cuối (id, 0 = hệ thống); `updated_by_name` chỉ có ở chi tiết một bản (duoc-CR-824, BE-2). */
   updated_by?: number
+  /** Bản còn phần người xem chưa được cấp quyền (duoc-CR-933): không nhân bản, lập bản sửa, đổi sang hiệu lực được. */
+  content_hidden?: boolean
 }
 
 export interface BomLine {
@@ -79,6 +81,8 @@ export interface BomLine {
   same_as_product_code?: string
   same_as_product_name?: string
   component_bom_code?: string
+  /** Người xem có được sửa dòng này không (chỉ nói về quyền, không nói về trạng thái của bản). */
+  can_edit?: boolean
 }
 
 /** Chi tiết một bản: đầu phiếu kèm dòng và cảnh báo. Chỉ người có `bom.read` gọi được. */
@@ -89,8 +93,10 @@ export interface BomDetail extends BomSummary {
   updated_by_name?: string
   /** Chữ ký các dòng (16 ký tự); gửi lại là `expected_signature` khi lưu dòng để chặn ghi đè dòng người khác vừa sửa. */
   lines_signature?: string
-  /** Bản còn dòng bán thành phẩm mà người xem chưa được cấp quyền xem (duoc-CR-927); `lines` đã bỏ các dòng đó. */
-  formula_hidden?: boolean
+  /** Tên các phần đang bị giấu; `lines` đã bỏ các dòng của phần đó. */
+  hidden_parts?: string[]
+  /** Khóa của các loại nội dung người xem sửa được ở bản này. */
+  editable_types?: string[]
 }
 
 /**

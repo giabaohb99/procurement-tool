@@ -107,6 +107,10 @@ ENTITY_MODEL_PATHS = {
     "vpn_access": ("app.modules.vpn.model", "VpnAccess"),
     "vpn_device": ("app.modules.vpn.model", "VpnDevice"),
     "vpn_session": ("app.modules.vpn.model", "VpnSession"),
+    #  duoc-CR-933: mỗi loại nội dung của định mức một khóa, cùng đo trên người lập bản.
+    "bom": ("app.modules.bom.model", "Bom"),
+    "bom_material": ("app.modules.bom.model", "Bom"),
+    "bom_formula": ("app.modules.bom.model", "Bom"),
     #  bao-CR-810: Kho cho Sản xuất gia công — phiếu kho; tồn và quyền xem tiền cùng đo trên dòng tồn.
     "stock_doc": ("app.modules.stock.model", "StockDoc"),
     "stock": ("app.modules.stock.model", "StockBalance"),

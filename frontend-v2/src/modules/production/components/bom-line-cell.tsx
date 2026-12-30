@@ -7,10 +7,12 @@ import type { Product } from '../types/product'
 import type { BomDraftLine } from '../utils/bom-draft'
 import { describeQtyUnit, type BomOutputBase } from '../utils/bom-qty-meaning'
 import { DECIMAL_PLACES } from '../utils/decimal-text'
+import { listBrowseItemRoles } from '../utils/item-roles'
 import { BomComponentPicker } from './bom-component-picker'
 import { BomOptionSelect } from './bom-option-select'
 import { BomPinSelect } from './bom-pin-select'
 import { BomLazyCell } from './bom-lazy-cell'
+import { BomLockedLineCell } from './bom-locked-line-cell'
 import { DecimalTextInput } from './decimal-text-input'
 
 /** Khóa ô của một dòng: bảng, thẻ 390 và hộp dòng dùng chung một bộ. */
@@ -22,7 +24,7 @@ export interface BomLineCellContext {
   disabled: boolean
   unitOptions: SearchSelectOption[]
   canUnits: boolean
-  /** Vai chọn được: người thiếu quyền xem bán thành phẩm không thêm được dòng ruột, nguyên liệu, phụ gia. */
+  /** Vai chọn được: chỉ vai thuộc các loại nội dung người dùng được sửa. */
   roleOptions: readonly StatusOption[]
   /** Lượng gốc + đơn vị gốc đang chọn ở đầu phiếu, để dưới ô lượng ghi *Cái / Chai*. */
   output: BomOutputBase
@@ -73,6 +75,7 @@ function patchForPickedProduct(line: BomDraftLine, product: Product | null): Par
 function BomLineCellBase({ line, field, ctx, eager }: BomLineCellProps) {
   const { disabled, onChange } = ctx
   const uid = line.uid
+  if (line.locked) return <BomLockedLineCell line={line} field={field} output={ctx.output} boxed={eager} />
   switch (field) {
     case 'role':
       return (
@@ -85,6 +88,7 @@ function BomLineCellBase({ line, field, ctx, eager }: BomLineCellProps) {
         <BomLazyCell eager={eager} ariaLabel="Mã thành phần" text={line.component_code ? `${line.component_code} · ${line.component_name}` : ''} placeholder={line.component_text ? `Chưa có mã: ${line.component_text}` : 'Chọn mã…'}>
           <BomComponentPicker
             ariaLabel="Mã thành phần"
+            browseRoles={listBrowseItemRoles(line.line_role)}
             value={line.component_id}
             currentLabel={line.component_code ? `${line.component_code} · ${line.component_name}` : ''}
             disabled={disabled}

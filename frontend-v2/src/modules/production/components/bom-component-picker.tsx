@@ -13,29 +13,34 @@ interface BomComponentPickerProps {
   onPick: (product: Product | null) => void
   disabled?: boolean
   ariaLabel: string
+  /** Loại mã bày sẵn khi mở ô mà chưa gõ (vd dòng Nắp thì vật tư bao bì); bỏ trống là mọi loại. Đã gõ thì luôn tìm mọi loại. */
+  browseRoles?: string
 }
 
 /**
- * Ô chọn mã thành phần, tìm tại máy chủ theo từ khóa (duoc-CR-824, phase 02 mục 4.5). Chỉ gọi mạng khi người dùng đã gõ từ khóa;
- * đủ sáu loại mã, chỉ mã đang dùng. Giá trị đang chọn luôn có trong danh sách để ô không hiện trống.
+ * Ô chọn mã (duoc-CR-824, 935): mở ra có SẴN danh sách, cuộn xuống tải thêm, gõ thì tìm tại máy chủ theo mã hoặc tên. Chỉ mã đang dùng.
+ * Giá trị đang chọn luôn có trong danh sách để ô không hiện trống.
  */
-export function BomComponentPicker({ value, currentLabel, onPick, disabled, ariaLabel }: BomComponentPickerProps) {
+export function BomComponentPicker({ value, currentLabel, onPick, disabled, ariaLabel, browseRoles }: BomComponentPickerProps) {
   const { can } = usePermission()
   const canRead = can('product', 'read')
+  const [open, setOpen] = useState(false)
   const [keyword, setKeyword] = useState('')
-  const { products, isFetching, isError } = useBomComponentSearch(keyword, !disabled && canRead)
+  const { products, searchedFor, isFetching, isLoadingMore, isError, loadMore } = useBomComponentSearch(keyword, open && !disabled && canRead, browseRoles)
 
   const options = useMemo<SearchSelectOption[]>(() => {
     const list: SearchSelectOption[] = products.map((p) => ({
       value: String(p.id),
       label: `${p.code} · ${p.name}`,
       hint: [p.item_role_label, p.unit].filter(Boolean).join(' · '),
+      //  Máy chủ khớp cả tên thương mại, từ không liền nhau; ô chọn lọc lại lần nữa nên phải cho nó biết mục này đã khớp.
+      keywords: searchedFor,
     }))
     if (value !== null && !list.some((o) => o.value === String(value))) {
       list.unshift({ value: String(value), label: currentLabel || `#${value}` })
     }
     return list
-  }, [products, value, currentLabel])
+  }, [products, searchedFor, value, currentLabel])
 
   return (
     <SearchSelect
@@ -47,14 +52,17 @@ export function BomComponentPicker({ value, currentLabel, onPick, disabled, aria
         onPick(next === '' ? null : (products.find((p) => String(p.id) === next) ?? null))
       }}
       onSearchChange={setKeyword}
+      onOpenChange={setOpen}
+      onReachEnd={loadMore}
+      loadingMore={isLoadingMore}
       disabled={disabled || !canRead}
       clearable
       wrap
       size="sm"
       ariaLabel={ariaLabel}
       placeholder="Chọn mã…"
-      searchPlaceholder="Gõ từ 2 ký tự của mã hoặc tên…"
-      emptyMessage={!canRead ? 'Không đủ quyền chọn mã' : isError ? 'Không tìm được, thử lại' : isFetching ? 'Đang tìm…' : keyword.trim().length < 2 ? 'Gõ ít nhất 2 ký tự để tìm' : 'Không có mã nào khớp'}
+      searchPlaceholder="Tìm mã hoặc tên…"
+      emptyMessage={!canRead ? 'Không đủ quyền chọn mã' : isError ? 'Không tải được, thử lại' : isFetching ? 'Đang tải…' : keyword.trim() ? 'Không có mã nào khớp' : 'Chưa có mã loại này, gõ để tìm mọi loại'}
     />
   )
 }

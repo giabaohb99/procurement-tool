@@ -17,7 +17,7 @@ from app.core.database import get_db
 from app.core.request_context import get_context
 from app.core.response import error, success
 from app.core.scoping import get_scoped
-from app.modules.bom.formula_access import can_read_formula
+from app.modules.bom.content_access import load_user_view
 from app.modules.bom.model import Bom
 
 from . import beat_service, service, stats_service
@@ -70,11 +70,14 @@ def open_formula_view_session(body: OpenSessionBody = Depends(bounded_body(OpenS
                               user=Depends(require("bom", "read"))):
     """Mở một phiên đo thời lượng xem công thức của một bản định mức.
 
-    Quyền `bom.read`, bản nằm trong phạm vi đọc (ngoài phạm vi: 404). Trả `{session_id, beat_seconds, idle_seconds}`; `session_id` là
+    Quyền `bom.read`, bản nằm trong phạm vi đọc (ngoài phạm vi, hay không được xem nguyên liệu của bản: 404). Trả `{session_id, beat_seconds, idle_seconds}`; `session_id` là
     `null` khi công tắc đo tắt hoặc bản không có dòng nguyên liệu, phụ gia. Mở cũng ghi dấu *Xem công thức* (chống lặp 10 phút).
     Trần 20 lượt mỗi phút mỗi tài khoản (429).
     """
-    if get_scoped(db, Bom, "bom", body.bom_id, user, get_perm_profile(db, user), "read") is None or not can_read_formula(db, user):
+    if get_scoped(db, Bom, "bom", body.bom_id, user, get_perm_profile(db, user), "read") is None:
+        raise HTTPException(404, "Không tìm thấy bản định mức")
+    view = load_user_view(db, user, body.bom_id)
+    if not view.visible or "bom_material" not in view.reads:         # thứ được đo là dòng nguyên liệu, phụ gia
         raise HTTPException(404, "Không tìm thấy bản định mức")
     ctx = get_context()
     return success(service.open_session(db, user.id, body.bom_id, ctx.session_id if ctx else None))

@@ -1,6 +1,7 @@
 import { BOM_STATUS_CODE } from '@/shared/constants/statuses'
 import type { PermissionAction, PermissionEntity } from '@/core/authorization/permission-types'
-import type { BomSummary } from '../types/bom'
+import type { BomDetail, BomSummary } from '../types/bom'
+import { BOM_BASE_ENTITY } from './bom-content-access'
 
 export type BomActionKey = 'activate' | 'setDefault' | 'retire' | 'export'
 
@@ -18,13 +19,14 @@ export const BOM_RETIRE_REASON_MAX = 200
  * - Hiệu lực: đổi sang *Hết hiệu lực* (`retire`); chưa mặc định thì thêm *Đặt mặc định*.
  * - *Xuất Excel*: backend đòi cả `bom.read` lẫn `bom.export`, mọi trạng thái.
  * - Trạng thái lạ (0, 99): không nút nào.
+ * - Còn phần không xem được thì không đổi sang *Hiệu lực*: không ai chịu trách nhiệm phần mình chưa thấy (duoc-CR-933).
  */
-export function getBomActions(bom: Pick<BomSummary, 'status' | 'is_default'>, can: CanFn): BomActionKey[] {
+export function getBomActions(bom: Pick<BomSummary, 'status' | 'is_default' | 'content_hidden'>, can: CanFn): BomActionKey[] {
   const actions: BomActionKey[] = []
   const known = Object.values(BOM_STATUS_CODE).includes(bom.status as never)
   if (!known) return actions
   const canApprove = can('bom', 'approve')
-  if (canApprove && (bom.status === BOM_STATUS_CODE.DRAFT || bom.status === BOM_STATUS_CODE.PENDING)) actions.push('activate')
+  if (canApprove && !bom.content_hidden && (bom.status === BOM_STATUS_CODE.DRAFT || bom.status === BOM_STATUS_CODE.PENDING)) actions.push('activate')
   if (canApprove && bom.status === BOM_STATUS_CODE.ACTIVE) {
     if (!bom.is_default) actions.push('setDefault')
     actions.push('retire')
@@ -48,14 +50,18 @@ export function isBomEditable(bom: Pick<BomSummary, 'status'>): boolean {
  * - `revise`: bản hiệu lực, cần `bom.create`.
  * - `duplicate`: mọi trạng thái, cần `bom.create`; ra bản nháp độc lập (duoc-CR-930).
  * - `delete`: nháp, cần `bom.delete`.
+ * - Còn phần không xem được (`content_hidden`) thì không `revise`, `duplicate` (bản mới sẽ thiếu dòng), không `delete` (mất cả phần chưa thấy) (duoc-CR-933).
+ * - `editable_types` (chỉ có ở chi tiết) tính cả người lập: thiếu khóa nền thì không có `edit`, `editMeta`.
  */
-export function getBomEditActions(bom: Pick<BomSummary, 'status'>, can: CanFn): BomEditActionKey[] {
+export function getBomEditActions(bom: Pick<BomDetail, 'status' | 'content_hidden' | 'editable_types'>, can: CanFn): BomEditActionKey[] {
   const out: BomEditActionKey[] = []
-  if (isBomEditable(bom) && can('bom', 'write')) out.push('edit')
-  if (bom.status === BOM_STATUS_CODE.RETIRED && can('bom', 'write')) out.push('editMeta')
-  if (bom.status === BOM_STATUS_CODE.ACTIVE && can('bom', 'create')) out.push('revise')
-  if (Object.values(BOM_STATUS_CODE).includes(bom.status as never) && can('bom', 'create')) out.push('duplicate')
-  if (isBomEditable(bom) && can('bom', 'delete')) out.push('delete')
+  const canWrite = can('bom', 'write') && (bom.editable_types?.includes(BOM_BASE_ENTITY) ?? true)
+  const canCopy = can('bom', 'create') && !bom.content_hidden
+  if (isBomEditable(bom) && canWrite) out.push('edit')
+  if (bom.status === BOM_STATUS_CODE.RETIRED && canWrite) out.push('editMeta')
+  if (bom.status === BOM_STATUS_CODE.ACTIVE && canCopy) out.push('revise')
+  if (Object.values(BOM_STATUS_CODE).includes(bom.status as never) && canCopy) out.push('duplicate')
+  if (isBomEditable(bom) && can('bom', 'delete') && !bom.content_hidden) out.push('delete')
   return out
 }
 

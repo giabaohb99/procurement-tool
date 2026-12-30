@@ -47,6 +47,11 @@ export interface PermissionMeta {
    */
   public_entities?: string[]
   /**
+   * duoc-CR-933: entity chỉ lọc theo NGƯỜI LẬP (các loại nội dung của định mức), nên ô Phạm vi chỉ còn
+   * *Của tôi* và *Tất cả*. Tùy chọn để backend cũ chưa trả vẫn chạy.
+   */
+  owner_only_entities?: string[]
+  /**
    * bao-CR-720: entity nhạy cảm của thu mua + hành động cần nhắc (Xem / Xuất) + mã
    * vai trò người yêu cầu (mọi tài khoản mới tự nhận). Vai trò đó được tick ở đây
    * thì màn hiện dòng vàng, không chặn lưu. Khai ở backend, giao diện chỉ đọc.

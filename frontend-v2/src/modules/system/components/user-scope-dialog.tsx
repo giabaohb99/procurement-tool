@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from '@/shared/ui/dialog'
 import { Skeleton } from '@/shared/ui/skeleton'
+import { ITEM_ROLE } from '@/shared/constants/statuses'
 import { cn } from '@/shared/utils/cn'
 import { useCompanies } from '@/modules/hr/hooks/use-companies'
 import { useDepartments } from '@/modules/hr/hooks/use-departments'
@@ -38,6 +39,9 @@ import {
 import { AccountScopeSummaryPanel } from './account-scope-summary-panel'
 import { ScopeChip } from './scope-chip'
 import { ScopeEmployeePicker } from './scope-employee-picker'
+
+/** Đối tượng mà ô *Chỉ xem loại hàng* có tác dụng (hai khóa gốc; các tab đi theo). */
+const ITEM_ROLE_LIMITED_ENTITIES: ReadonlySet<string> = new Set(['product', 'bom'])
 
 interface UserScopeDialogProps {
   userId: number
@@ -184,11 +188,17 @@ export function UserScopeDialog({
   //  `scope_condition` bỏ qua phần cộng thêm khi bậc đã thấy hết.
   const roleSeesEverything = tierGroups.length === 1 && tierGroups[0].scope === 'all'
 
+  //  Không đọc được ma trận quyền thì cứ bày ô, để giới hạn đã khai vẫn gỡ được.
+  const showItemRoles =
+    !rolePermissions ||
+    scope.item_roles.length > 0 ||
+    rolePermissions.some((row) => row.can_read === true && ITEM_ROLE_LIMITED_ENTITIES.has(row.entity))
+
   // Nạp phạm vi đã lưu vào state cục bộ mỗi lần mở một vai trò khác.
   if (useHasChanged(saved)) setScope(saved ?? EMPTY_USER_SCOPE)
 
   /** Bật/tắt một id trong chiều dùng ID (công ty, nhân sự). */
-  function toggleId(key: 'companies' | 'employees' | 'exclude_employees', id: number) {
+  function toggleId(key: 'companies' | 'employees' | 'exclude_employees' | 'item_roles', id: number) {
     setScope((current) => ({ ...current, [key]: flip(current[key], id) }))
   }
 
@@ -225,6 +235,7 @@ export function UserScopeDialog({
     employees: scope.employees.map(nameEmployee),
     excludeDepartments: scope.exclude_departments,
     excludeEmployees: scope.exclude_employees.map(nameEmployee),
+    itemRoles: ITEM_ROLE.filter((role) => scope.item_roles.includes(Number(role.value))).map((role) => role.label),
   })
   const contradictions = findContradictingDepartments(
     scope.departments,
@@ -378,6 +389,25 @@ export function UserScopeDialog({
                     clearLabel="Bỏ giới hạn"
                   />
                 </ScopeBox>
+
+                {/*  duoc-CR-934: giới hạn danh mục sản phẩm theo từng người. Chỉ bày khi vai trò này xem được sản phẩm hay định mức. */}
+                {showItemRoles && (
+                  <ScopeBox
+                    title="Chỉ xem loại hàng"
+                    hint="THU HẸP sản phẩm và định mức. Bỏ trống = mọi loại. Vai trò khác của người này mà không giới hạn thì họ vẫn thấy đủ."
+                  >
+                    <ChipList empty="">
+                      {ITEM_ROLE.map((role) => (
+                        <ScopeChip
+                          key={role.value}
+                          label={role.label}
+                          active={scope.item_roles.includes(Number(role.value))}
+                          onToggle={() => toggleId('item_roles', Number(role.value))}
+                        />
+                      ))}
+                    </ChipList>
+                  </ScopeBox>
+                )}
 
                 <ScopeBox
                   title="Loại trừ phòng ban"

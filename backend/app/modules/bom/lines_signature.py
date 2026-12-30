@@ -2,15 +2,18 @@
 
 `PUT lines` gửi CẢ BỘ dòng và xóa dòng vắng mặt, nên người lưu sau có thể xóa im lặng dòng người trước vừa thêm. Giao diện giữ
 `lines_signature` lúc mở bản, gửi lại là `expected_signature`; máy chủ so lại SAU khi đã khóa dòng, lệch thì 409 nêu người sửa cuối.
-Chữ ký = 16 ký tự đầu SHA-256 của JSON chuẩn `[[id, 13 giá trị của VALUE_FIELDS], ...]` xếp theo `(line_no, id)`. Số `Decimal` viết
-bằng `format(d.normalize(), 'f')` nên `1` và `1.000000` cùng chữ ký; trống là `null`. Không lộ giá trị (băm một chiều).
+Chữ ký = 16 ký tự đầu HMAC-SHA-256 (khóa `JWT_SECRET`) của JSON chuẩn `[[id, 13 giá trị của VALUE_FIELDS], ...]` xếp theo `(line_no, id)`. Số `Decimal` viết
+bằng `format(d.normalize(), 'f')` nên `1` và `1.000000` cùng chữ ký; trống là `null`. Phải có khóa: chữ ký tính cả dòng đang giấu,
+băm trần thì người thấy các dòng còn lại dò ra được mã và lượng của dòng giấu (duoc-CR-933).
 """
 import hashlib
+import hmac
 import json
 from datetime import datetime
 from decimal import Decimal
 from typing import Iterable
 
+from app.core.config import settings
 from app.core.export_xlsx import VN_OFFSET
 
 from .line_rules import VALUE_FIELDS
@@ -31,7 +34,7 @@ def lines_signature(lines: Iterable[BomLine]) -> str:
     ordered = sorted(lines, key=lambda ln: (ln.line_no, ln.id))
     payload = [[ln.id, *[_plain(getattr(ln, f)) for f in VALUE_FIELDS]] for ln in ordered]
     raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
-    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:SIGNATURE_LENGTH]
+    return hmac.new(f"bom-lines:{settings.JWT_SECRET}".encode(), raw.encode("utf-8"), hashlib.sha256).hexdigest()[:SIGNATURE_LENGTH]
 
 
 def stale_message(editor_name: str, edited_at: datetime | None) -> str:

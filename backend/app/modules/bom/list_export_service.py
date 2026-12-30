@@ -9,7 +9,7 @@ from app.core.audit import resolve_actor
 from app.core.export_xlsx import Col, check_row_limit
 from app.modules.export_log.xlsx_log import finish_xlsx_export
 
-from .formula_access import can_read_formula
+from .content_access import resolve_access
 from .list_service import list_boms
 
 COLUMNS = [
@@ -28,7 +28,7 @@ def export_boms(db: Session, user, query, sort_by: str | None, sort_dir: str | N
     """`query` đã qua phạm vi `export` và bộ lọc. Quá 5.000 dòng thì 400 (hãy thu hẹp bộ lọc); khóa xếp lạ là 422."""
     total = query.count()
     check_row_limit(total)
-    rows = list_boms(db, query, sort_by, sort_dir, 0, max(total, 1), with_formula=can_read_formula(db, user))["items"] if total else []
+    rows = list_boms(db, query, sort_by, sort_dir, 0, max(total, 1), access=resolve_access(db, user))["items"] if total else []
     names = {uid: resolve_actor(db, uid) for uid in {r["updated_by"] for r in rows if r["updated_by"]}}
     for r in rows:
         r["updated_by_name"] = names.get(r["updated_by"], "")

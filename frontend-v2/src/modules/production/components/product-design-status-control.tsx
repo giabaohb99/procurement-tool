@@ -15,7 +15,7 @@ import {
 import { ProductStatusDialog } from './product-status-dialog'
 
 /**
- * Nhãn trạng thái thiết kế ở đầu trang mã kèm nút đổi (duoc-CR-915). Giá trị *Không áp dụng* không hiện nhãn: phần lớn mã ở giá trị này,
+ * Nhãn trạng thái thiết kế kèm nút đổi (duoc-CR-915), nằm trên khối *Tệp thiết kế* của phần Tệp đính kèm (duoc-CR-934). Giá trị *Không áp dụng* không hiện nhãn: phần lớn mã ở giá trị này,
  * hiện ra chỉ thêm rối; người có `product.write` vẫn thấy nút **Đặt trạng thái thiết kế** ở loại mã có thể có thiết kế.
  */
 export function ProductDesignStatusControl({ product, formDirty = false }: { product: Product; formDirty?: boolean }) {

@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.core.auth import require
 from app.core.base_controller import apply_filters
+from app.core.bom_content import CONTENT_ENTITIES
 from app.core.database import get_db
 from app.core import privilege_escalation
 from app.core.permissions import (ACTION_LABELS, ACTIONS, ENTITIES,
@@ -40,6 +41,8 @@ def permission_meta(db: Session = Depends(get_db), user=Depends(require("role", 
         "actions": [{"key": a, "label": ACTION_LABELS.get(a, a)} for a in ACTIONS],
         "scopes": [{"key": s, "label": SCOPE_LABELS.get(s, s)} for s in SCOPES],
         "public_entities": [e for e in ENTITIES if SCOPE_FIELDS.get(e) is PUBLIC],
+        #  Định mức lọc theo người lập (duoc-CR-933): ô Phạm vi chỉ còn *Của tôi* và *Tất cả*; người được chọn thì khai ở phạm vi tài khoản.
+        "owner_only_entities": list(CONTENT_ENTITIES),
         "sensitive_entities": list(SENSITIVE_PROCUREMENT_ENTITIES),
         "sensitive_actions": list(SENSITIVE_WARN_ACTIONS),
         "requester_role_codes": [DEFAULT_ROLE_CODE],

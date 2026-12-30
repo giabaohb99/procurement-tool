@@ -14,7 +14,7 @@ from datetime import date
 
 from sqlalchemy import func, or_
 
-from app.core.scoping import apply_scope
+from app.core.scoping import apply_scope, scope_condition
 from app.core.status_codes import CONTRACT_STATUS
 from app.modules.attachment.model import FileLink
 from app.modules.contract.model import Contract
@@ -85,7 +85,7 @@ def product_search(ctx: ToolContext, args: dict) -> dict:
     limit = _clamp(args.get("limit"), 20)
     like = f"%{kw}%"
     rows = (
-        ctx.db.query(Product)
+        apply_scope(ctx.db.query(Product), Product, "product", ctx.user, ctx.profile)
         .filter(or_(Product.code.like(like), Product.name.like(like),
                     Product.hh_code.like(like), Product.hh_name.like(like)))
         .filter(purchasing_item_role_condition())   # duoc-CR-809: Thu mua chỉ thấy loại mã 0, 1, 2
@@ -265,6 +265,9 @@ def product_purchase_history(ctx: ToolContext, args: dict) -> dict:
     product_code = _need(args, "product_code")
     if not product_code:
         return {"error": "Thiếu mã hàng (product_code)."}
+    if (cond := scope_condition(Product, "product_purchase_history", ctx.user, ctx.profile)) is not None \
+            and ctx.db.query(Product.id).filter(Product.code == product_code, cond).first() is None:
+        return denied("lịch sử mua của loại hàng này")
     limit = _clamp(args.get("limit"), 50)
     see_supplier = ctx.can("supplier")
     total, rows = list_history(
@@ -327,7 +330,7 @@ def _attach_order_lines(ctx: ToolContext, out: dict, product_code: str, limit: i
 
 def _history_rows_for(ctx: ToolContext, product_code: str,
                       date_from: str, date_to: str) -> list[PurchaseHistory]:
-    q = ctx.db.query(PurchaseHistory).filter(
+    q = _scope_history(ctx, ctx.db.query(PurchaseHistory)).filter(
         PurchaseHistory.product_code == product_code,
         PurchaseHistory.price > 0,
     )
@@ -414,6 +417,11 @@ def _spend_expr():
     )
 
 
+def _scope_history(ctx: ToolContext, q):
+    """Lịch sử mua chỉ của các loại hàng người hỏi được xem (duoc-CR-934)."""
+    return apply_scope(q, PurchaseHistory, "product_purchase_history", ctx.user, ctx.profile)
+
+
 def _ph_in_range(q, date_from: str, date_to: str):
     if date_from:
         q = q.filter(PurchaseHistory.order_date >= date_from)
@@ -430,7 +438,7 @@ def recent_purchases(ctx: ToolContext, args: dict) -> dict:
     date_from = _need(args, "date_from")
     date_to = _need(args, "date_to")
     see_supplier = ctx.can("supplier")
-    q = _ph_in_range(ctx.db.query(PurchaseHistory), date_from, date_to)
+    q = _ph_in_range(_scope_history(ctx, ctx.db.query(PurchaseHistory)), date_from, date_to)
     rows = (
         q.order_by(PurchaseHistory.order_date.desc(), PurchaseHistory.id.desc())
         .limit(limit + 1)
@@ -605,24 +613,24 @@ def purchase_report(ctx: ToolContext, args: dict) -> dict:
     spend = _spend_expr()
 
     total_spend, lines, product_cnt, supplier_cnt = _ph_in_range(
-        ctx.db.query(
+        _scope_history(ctx, ctx.db.query(
             func.sum(spend),
             func.count(),
             func.count(func.distinct(PurchaseHistory.product_code)),
             func.count(func.distinct(PurchaseHistory.supplier_code)),
-        ),
+        )),
         date_from,
         date_to,
     ).one()
 
     top_q = (
         _ph_in_range(
-            ctx.db.query(
+            _scope_history(ctx, ctx.db.query(
                 PurchaseHistory.product_code,
                 func.max(PurchaseHistory.product_name),
                 func.sum(spend),
                 func.count(),
-            ),
+            )),
             date_from,
             date_to,
         )
@@ -649,7 +657,7 @@ def purchase_report(ctx: ToolContext, args: dict) -> dict:
     if group_by == "month":
         month = func.substr(PurchaseHistory.order_date, 1, 7)
         by_month = (
-            _ph_in_range(ctx.db.query(month, func.sum(spend)), date_from, date_to)
+            _ph_in_range(_scope_history(ctx, ctx.db.query(month, func.sum(spend))), date_from, date_to)
             .group_by(month)
             .order_by(month)
             .all()

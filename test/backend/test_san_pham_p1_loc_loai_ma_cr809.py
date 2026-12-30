@@ -98,6 +98,9 @@ def test_search_adds_folded_search_text_and_escapes_wildcards(db, world, client_
 # ── E1: công cụ AI, số đếm trang chủ, xuất Excel chung ────────────────────────────
 @pytest.fixture
 def ai_ctx(db, world, monkeypatch):
+    # duoc-CR-934: công cụ AI lọc theo phạm vi của người hỏi, nên phải có quyền thật chứ không chỉ giả `can`
+    world.grant("a1", "product", "all")
+    world.grant("a1", "product_purchase_history", "all")
     user = world.actor("a1").user
     monkeypatch.setattr(ToolContext, "can", lambda self, entity, action="read": True)
     return ToolContext(db=db, user=user)

@@ -18,14 +18,14 @@ class Issue:
     key: str
     label: str
     department: str
-    entity: str | None = None      # khóa quyền `read` cần thêm ngoài `product.read`
+    entity: str | None = None      # quyền `read` cần thêm ngoài `product.read`; `bom_content` là đủ mọi loại nội dung định mức
 
 
 READINESS_ISSUES = (
     Issue("no_bom", "Chưa có định mức", DATA_TEAM),
-    Issue("unnamed_lines", "Định mức có dòng chưa có mã", DATA_TEAM, "bom_formula"),
-    Issue("missing_density", "Dòng thể tích thiếu tỷ trọng", DATA_TEAM, "bom_formula"),
-    Issue("pinned_retired", "Ghim bản định mức đã hết hiệu lực", DATA_TEAM, "bom_formula"),
+    Issue("unnamed_lines", "Định mức có dòng chưa có mã", DATA_TEAM, "bom_content"),
+    Issue("missing_density", "Dòng thể tích thiếu tỷ trọng", DATA_TEAM, "bom_content"),
+    Issue("pinned_retired", "Ghim bản định mức đã hết hiệu lực", DATA_TEAM, "bom_content"),
     Issue("no_legal_name", "Chưa gắn tên pháp lý", LEGAL_TEAM),
     Issue("no_legal_record", "Chưa có hồ sơ pháp lý áp dụng", LEGAL_TEAM, "legal_name"),
     Issue("bad_document", "Giấy tờ hết hạn hoặc thiếu", LEGAL_TEAM, "legal_name"),

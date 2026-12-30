@@ -4,10 +4,11 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Reques
 from sqlalchemy.orm import Session
 
 from app.core.audit import resolve_actor
-from app.core.auth import get_current_user, user_has_permission
+from app.core.auth import get_current_user, get_perm_profile, user_has_permission
 from app.core.base_controller import pagination
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.item_role_limit import ensure_no_item_role_limit
 from app.core.response import success
 from app.core.storage import download_bytes
 from app.modules.attachment.model import StoredFile
@@ -93,6 +94,8 @@ def hidden_modules(db, user) -> list[int]:
 
 
 def _guard_module(db, user, module: int, step: str):
+    if module == ImportModule.PRODUCT and step in ("create", "revert"):
+        ensure_no_item_role_limit(get_perm_profile(db, user))      # duoc-CR-934
     rule = _MODULE_GUARDS.get(module, {}).get(step)
     if rule is None:
         return

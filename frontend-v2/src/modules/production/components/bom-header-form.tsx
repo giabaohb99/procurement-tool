@@ -26,6 +26,8 @@ interface BomHeaderFormProps {
   onInvalid: (key: string, invalid: boolean) => void
   options: BomRefOptions
   disabled: boolean
+  /** Tỷ trọng thuộc một loại nội dung người dùng không được sửa: chỉ hiện (`null` khi cũng không được xem). */
+  densityLocked?: boolean
 }
 
 /** `wide`: ở điện thoại (lưới hai cột) ô chiếm cả hàng; ô ngắn thì xếp đôi để đầu phiếu không dài thành một cột. */
@@ -55,7 +57,7 @@ function NoPermission({ text }: { text: string }) {
 }
 
 /** Đầu phiếu của bản định mức ở chế độ sửa (chỉ bản nháp). Không có thẻ form: Enter trong ô không làm gì (phase 02 mục 4.14). */
-export function BomHeaderForm({ bom, header, onChange, onInvalid, options, disabled }: BomHeaderFormProps) {
+export function BomHeaderForm({ bom, header, onChange, onInvalid, options, disabled, densityLocked }: BomHeaderFormProps) {
   //  Bản thay khóa ba ô này (ReadOnlyValue); đang lưu thì ô chỉ `disabled`, không đổi kiểu và không hiện tên cũ.
   const scopeLocked = isBomScopeLocked(bom)
   const tax = header.purpose === BOM_PURPOSE_CODE.TAX
@@ -104,7 +106,7 @@ export function BomHeaderForm({ bom, header, onChange, onInvalid, options, disab
           ) : <NoPermission text={bom.base_unit_name} />}
         </Field>
         <Field label="Tỷ trọng">
-          <DecimalTextInput aria-label="Tỷ trọng" onInvalidChange={(b) => onInvalid('header:density', b)} value={header.density} maxDecimals={DECIMAL_PLACES.density} disabled={disabled} onChange={(v) => onChange({ density: v })} />
+          {densityLocked ? <ReadOnlyValue>{header.density?.replace('.', ',') ?? '—'}</ReadOnlyValue> : <DecimalTextInput aria-label="Tỷ trọng" onInvalidChange={(b) => onInvalid('header:density', b)} value={header.density} maxDecimals={DECIMAL_PLACES.density} disabled={disabled} onChange={(v) => onChange({ density: v })} />}
         </Field>
         <Field label="Hiệu lực từ"><DatePicker value={header.valid_from ?? ''} disabled={disabled} onChange={(v) => onChange({ valid_from: v || null })} /></Field>
         <Field label="Hiệu lực đến"><DatePicker value={header.valid_to ?? ''} disabled={disabled} onChange={(v) => onChange({ valid_to: v || null })} /></Field>

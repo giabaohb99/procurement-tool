@@ -1,12 +1,13 @@
-"""duoc-CR-927: mỗi tab của trang sản phẩm một khóa quyền; phần bán thành phẩm của định mức cần thêm `bom_formula.read`.
+"""duoc-CR-927: mỗi tab của trang sản phẩm một khóa quyền; nguyên liệu và bán thành phẩm của định mức cần thêm `bom_material`, `bom_formula`.
 
-Người *bao bì* ở đây có đủ mọi quyền trên `bom` nhưng KHÔNG có `bom_formula`: không đường nào được trả mã, lượng, tên của phần công thức.
+Người *bao bì* ở đây có đủ mọi quyền trên `bom` nhưng KHÔNG có hai khóa đó: không đường nào được trả mã, lượng, tên của phần công thức.
 """
 from io import BytesIO
 
 import pytest
 from openpyxl import load_workbook
 
+from app.core.bom_content import EXTRA_ENTITIES
 from app.modules.bom.model import Bom, BomLine
 from app.seed import PRODUCT_TAB_SOURCES, ROLES_WITHOUT_FORMULA, STD_ROLES, derive_product_tab_perms
 from san_pham_p4_api_cr814 import client_as, data, fk_db, line, no_sync  # noqa: F401
@@ -29,13 +30,13 @@ def _login(world, client_as, key, **ents):  # noqa: F811
 
 @pytest.fixture
 def packer(world, client_as):  # noqa: F811
-    """Người bao bì: mọi quyền định mức và tra ngược, thiếu đúng `bom_formula`."""
+    """Người bao bì: mọi quyền định mức và tra ngược, thiếu nguyên liệu và bán thành phẩm."""
     return _login(world, client_as, "a1", bom=ALL, product=("read",), bom_where_used=("read",))
 
 
 @pytest.fixture
 def mixer(world, client_as):  # noqa: F811
-    return _login(world, client_as, "a2", bom=ALL, product=("read",), bom_where_used=("read",), bom_formula=("read",))
+    return _login(world, client_as, "a2", bom=ALL, product=("read",), bom_where_used=("read",), bom_formula=("read", "write"), bom_material=("read", "write"))
 
 
 def _assert_clean(text: str):
@@ -47,9 +48,9 @@ def test_detail_drops_formula_lines_and_says_so(sample, packer, mixer):
     res = packer.get(f"/api/boms/{sample.hh.id}")
     got = data(res)
     _assert_clean(res.text)
-    assert got["formula_hidden"] is True and len(got["lines"]) == 5 and got["line_count"] == 5 and got["density"] is None
+    assert got["content_hidden"] is True and got["hidden_parts"] == ["bán thành phẩm"] and len(got["lines"]) == 5 and got["line_count"] == 5 and got["density"] is None
     full = data(mixer.get(f"/api/boms/{sample.hh.id}"))
-    assert full["formula_hidden"] is False and len(full["lines"]) == 6
+    assert full["content_hidden"] is False and full["hidden_parts"] == [] and len(full["lines"]) == 6
 
 
 def test_semi_finished_bom_is_closed_on_every_route(sample, packer, mixer):
@@ -151,13 +152,16 @@ def test_assistant_tools_do_not_leak(sample, fk_db, world, packer):  # noqa: F81
         _assert_clean(inner.replace("BTPR9001", ""))
 
 
-def test_revision_and_activation_answers_stay_pruned(sample, packer):
-    rev = packer.post(f"/api/boms/{sample.hh.id}/revise")
-    assert rev.status_code < 300, rev.text[:300]
-    _assert_clean(rev.text)
-    done = packer.post(f"/api/boms/{data(rev)['id']}/activate")
-    assert done.status_code < 300, done.text[:300]
-    _assert_clean(done.text)
+def test_cannot_copy_or_activate_a_bom_with_a_hidden_part(sample, fk_db, packer, mixer):  # noqa: F811
+    """duoc-CR-933: bản chép ra là *của tôi*, nên chép được phần đang giấu là đọc được nó."""
+    for path in ("revise", "duplicate"):
+        res = packer.post(f"/api/boms/{sample.hh.id}/{path}")
+        assert res.status_code == 403 and "bán thành phẩm" in res.text, res.text[:300]
+        _assert_clean(res.text)
+    assert fk_db.query(Bom).count() == 2
+    rev = data(mixer.post(f"/api/boms/{sample.hh.id}/revise"))
+    assert packer.post(f"/api/boms/{rev['id']}/activate").status_code == 403
+    assert mixer.post(f"/api/boms/{rev['id']}/activate").status_code == 200
 
 
 def test_where_used_hides_formula_use_but_keeps_packaging_use(sample, packer, mixer):
@@ -180,7 +184,7 @@ def test_saving_visible_lines_keeps_the_hidden_one(sample, fk_db, packer):  # no
     items = _payload(detail)
     next(i for i in items if i["line_role"] == CONTAINER)["qty"] = "2"
     saved = data(packer.put(f"/api/boms/{sample.hh.id}/lines", json={"items": items, "expected_signature": detail["lines_signature"]}))
-    assert saved["changes"] == {"added": 0, "updated": 1, "removed": 0} and saved["formula_hidden"] is True
+    assert saved["changes"] == {"added": 0, "updated": 1, "removed": 0} and saved["content_hidden"] is True
     fk_db.expire_all()
     lines = fk_db.query(BomLine).filter_by(bom_id=sample.hh.id).all()
     assert len(lines) == 6 and sample.p.btpr.id in {ln.component_id for ln in lines}
@@ -222,39 +226,41 @@ TAB_ROUTES = [("bom", "/api/boms"), ("bom_where_used", "/api/boms/where-used?com
 def test_each_tab_opens_with_its_own_key_only(sample, world, client_as, entity, url):  # noqa: F811
     url = url.format(pid=sample.p.hh.id)
     others = {e: ("read",) for e, _ in TAB_ROUTES if e != entity}
-    denied = _login(world, client_as, "a1", product=("read", "write"), supplier=("read",), bom_formula=("read",), **others)
+    denied = _login(world, client_as, "a1", product=("read", "write"), supplier=("read",), bom_formula=("read",), bom_material=("read",), **others)
     assert denied.get(url).status_code == 403, url
     allowed = _login(world, client_as, "a2", product=("read",), **{entity: ("read",)})
     assert allowed.get(url).status_code == 200, (url, allowed.get(url).text[:300])
 
 
 def test_formula_key_alone_opens_nothing(sample, world, client_as):  # noqa: F811
-    c = _login(world, client_as, "a1", product=("read",), bom_formula=("read",))
+    c = _login(world, client_as, "a1", product=("read",), bom_formula=("read",), bom_material=("read",))
     assert c.get("/api/boms").status_code == 403 and c.get(f"/api/boms/{sample.btpr.id}").status_code == 403
 
 
 # ── Vai trò sẵn có không mất quyền ──────────────────────────────────────────────
 def test_split_keeps_every_old_right():
     got = derive_product_tab_perms({"bom": (["read", "print"], "all"), "product": (["read", "write"], "all")})
-    assert got == {"bom_formula": (["read"], "all"), "bom_where_used": (["read"], "all"), "product_purchase_history": (["read"], "all"),
+    assert got == {"bom_material": (["read"], "all"), "bom_formula": (["read"], "all"), "bom_where_used": (["read"], "all"), "product_purchase_history": (["read"], "all"),
                    "product_history": (["read"], "all"), "product_supplier_code": (["read", "write"], "all"), "product_file": (["read", "write"], "all")}
     assert derive_product_tab_perms({"stock": (["read"], "all")}) == {}
 
 
 def test_formula_key_goes_to_bom_readers_except_legal_and_viewer():
     """Công thức là bí mật: vai Pháp lý, Xem định mức chỉ có phần vật tư bao bì; Quản lý sản xuất và người lập định mức có đủ."""
-    assert {c for c, r in STD_ROLES.items() if "bom_formula" in r["perms"]} == {"mfg_manager", "mfg_bom_editor"}
+    for entity in EXTRA_ENTITIES:
+        assert {c for c, r in STD_ROLES.items() if entity in r["perms"]} == {"mfg_manager", "mfg_bom_editor"}
+        assert all(set(STD_ROLES[c]["perms"][entity][0]) == {"read", "write"} for c in ("mfg_manager", "mfg_bom_editor"))
     for code in ROLES_WITHOUT_FORMULA:
         assert "read" in STD_ROLES[code]["perms"]["bom"][0] and "bom_where_used" in STD_ROLES[code]["perms"]
 
 
-def load_migration():
+def load_migration(name="quyentab927_quyen_theo_tab_san_pham"):
     import importlib.util
     from pathlib import Path
 
     import app
-    path = Path(app.__file__).parents[1] / "migrations" / "versions" / "quyentab927_quyen_theo_tab_san_pham.py"
-    spec = importlib.util.spec_from_file_location("quyentab927", path)
+    path = Path(app.__file__).parents[1] / "migrations" / "versions" / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -262,7 +268,9 @@ def load_migration():
 
 def test_migration_copies_the_same_table_as_the_seed():
     module = load_migration()
-    assert module.SOURCES == PRODUCT_TAB_SOURCES
+    #  Các loại nội dung định mức tách thêm và có `write` ở `noidungdm933` (duoc-CR-933), migration này giữ nguyên như lúc viết.
+    later = set(EXTRA_ENTITIES)
+    assert {k: v for k, v in module.SOURCES.items() if k not in later} == {k: v for k, v in PRODUCT_TAB_SOURCES.items() if k not in later}
     assert module.ROLES_WITHOUT_FORMULA == ROLES_WITHOUT_FORMULA
 
 

@@ -39,6 +39,7 @@ import {
 } from './permission-bulk-buttons'
 import type { PermissionMeta, RolePermissionRow } from '@/modules/hr/types/role'
 import { permissionField } from '@/modules/hr/types/role'
+import { listScopeChoices } from '../utils/scope-choices'
 
 interface RolePermissionMatrixProps {
   meta: PermissionMeta
@@ -93,6 +94,7 @@ export function RolePermissionMatrix({
   //  được tick là thấy toàn bộ. Ô Phạm vi của chúng bị khóa kèm lời giải thích; giá trị
   //  trong `rows` giữ nguyên nên lúc lưu không đổi dữ liệu, chỉ đổi cách nhìn.
   const publicEntities = new Set(meta.public_entities ?? [])
+  const ownerOnlyEntities = new Set(meta.owner_only_entities ?? [])
   //  Mở sẵn phân hệ CÓ tick, gập phân hệ trống (bao-CR-428): 60 mục xổ hết thì
   //  người đọc phải cuộn qua hai chục nhóm trắng mới tới chỗ vai trò này thật
   //  sự có quyền. Chưa tick gì cả (vai trò mới) thì mở hết — gập hết lúc đó là
@@ -417,7 +419,7 @@ export function RolePermissionMatrix({
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                              {meta.scopes.map((scope) => (
+                              {listScopeChoices(meta.scopes, ownerOnlyEntities.has(entity.key), row.scope || 'own').map((scope) => (
                                 <SelectItem key={scope.key} value={scope.key}>
                                   {scope.label}
                                 </SelectItem>

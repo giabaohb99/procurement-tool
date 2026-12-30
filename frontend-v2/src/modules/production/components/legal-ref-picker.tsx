@@ -28,10 +28,11 @@ interface LegalRefPickerProps {
 export function LegalRefPicker({ kind, value, currentLabel, onPick, ariaLabel, disabled, placeholder = 'Chọn…', size = 'sm' }: LegalRefPickerProps) {
   const { can } = usePermission()
   const [keyword, setKeyword] = useState('')
+  const [open, setOpen] = useState(false)
   const refs = useLegalRefOptions(kind === 'brand' || kind === 'company')
   const processors = useLegalProcessorOptions(keyword, kind === 'supplier')
   const canProduct = can('product', 'read')
-  const products = useBomComponentSearch(keyword, kind === 'product' && canProduct)
+  const products = useBomComponentSearch(keyword, open && kind === 'product' && canProduct)
 
   const options = useMemo<SearchSelectOption[]>(() => {
     const list =
@@ -41,10 +42,10 @@ export function LegalRefPicker({ kind, value, currentLabel, onPick, ariaLabel, d
           ? refs.companyOptions
           : kind === 'supplier'
             ? processors.options
-            : products.products.map((p) => ({ value: String(p.id), label: `${p.code} · ${p.name}`, hint: p.item_role_label }))
+            : products.products.map((p) => ({ value: String(p.id), label: `${p.code} · ${p.name}`, hint: p.item_role_label, keywords: products.searchedFor }))
     const current = value === null ? '' : String(value)
     return current && !list.some((o) => o.value === current) ? [{ value: current, label: currentLabel || `#${current}` }, ...list] : list
-  }, [kind, refs.brandOptions, refs.companyOptions, processors.options, products.products, value, currentLabel])
+  }, [kind, refs.brandOptions, refs.companyOptions, processors.options, products.products, products.searchedFor, value, currentLabel])
 
   const handleChange = (next: string) => {
     if (next === (value === null ? '' : String(value))) return
@@ -59,14 +60,17 @@ export function LegalRefPicker({ kind, value, currentLabel, onPick, ariaLabel, d
       options={options}
       onChange={handleChange}
       onSearchChange={kind === 'supplier' || kind === 'product' ? setKeyword : undefined}
+      onOpenChange={setOpen}
+      onReachEnd={kind === 'product' ? products.loadMore : undefined}
+      loadingMore={kind === 'product' && products.isLoadingMore}
       disabled={disabled || noPermission}
       clearable
       wrap={size === 'sm'}
       size={size}
       ariaLabel={ariaLabel}
       placeholder={placeholder}
-      searchPlaceholder={kind === 'product' ? 'Gõ từ 2 ký tự của mã hoặc tên…' : 'Gõ để tìm…'}
-      emptyMessage={noPermission ? 'Không đủ quyền chọn mục này' : kind === 'product' && keyword.trim().length < 2 ? 'Gõ ít nhất 2 ký tự để tìm' : 'Không có mục nào khớp'}
+      searchPlaceholder={kind === 'product' ? 'Tìm mã hoặc tên…' : 'Gõ để tìm…'}
+      emptyMessage={noPermission ? 'Không đủ quyền chọn mục này' : kind === 'product' && products.isFetching ? 'Đang tải…' : 'Không có mục nào khớp'}
     />
   )
 }

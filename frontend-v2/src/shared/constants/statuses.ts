@@ -1875,6 +1875,13 @@ export const WAREHOUSE_TYPE_CODE = {
   PORT: 5,
 } as const
 
+/** Loại nội dung của định mức; loại đầu tiên là loại gốc, mở bản. Khai ở `backend/app/core/bom_content.py`. */
+export const BOM_CONTENT_TYPES = [
+  {"entity": "bom", "label": "vật tư bao bì", "line_roles": [1, 2, 3, 4, 5, 6, 7, 11, 12, 13], "item_roles": [0, 1, 4, 5], "header_fields": []},
+  {"entity": "bom_material", "label": "nguyên liệu, phụ gia", "line_roles": [9, 10], "item_roles": [2], "header_fields": []},
+  {"entity": "bom_formula", "label": "bán thành phẩm", "line_roles": [8], "item_roles": [3], "header_fields": ["density"]},
+] as const
+
 /** Tra theo tên bộ, cho chỗ dựng ô chọn động. */
 export const STATUS_SETS = {
   ai_channel: AI_CHANNEL,

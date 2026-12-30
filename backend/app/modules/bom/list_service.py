@@ -9,7 +9,7 @@ duyệt, Hiệu lực, Hết hiệu lực). Khóa xếp lạ là 422 (không âm
 from datetime import date, datetime, time, timedelta
 
 from fastapi import HTTPException
-from sqlalchemy import case, exists, func, or_, select
+from sqlalchemy import case, exists, func, literal, or_, select
 from sqlalchemy.orm import Session
 
 from app.core import bom_codes as bc
@@ -19,7 +19,8 @@ from app.modules.company.model import Company
 from app.modules.product.model import Product
 from app.modules.supplier.model import Supplier
 
-from .formula_access import hidden_line_condition
+from .content_access import FULL_ACCESS, BomAccess, CLOSED_VIEW
+from .content_lines import list_hidden_header, list_locked_fields
 from .model import Bom, BomLine
 from .serializer import bom_out
 from .waste_model import BomWasteItem
@@ -46,8 +47,8 @@ def sort_clauses(sort_by: str | None, sort_dir: str | None) -> list:
 def apply_filters(query, *, product_id=None, statuses=None, processor_id=None, purpose=None, company_id=None, is_default=None,
                   q: str = "", item_role: int | None = None, has_unnamed_lines: bool | None = None,
                   is_revision: bool | None = None, updated_from: date | None = None, updated_to: date | None = None,
-                  waste_set_id: int | None = None, with_formula: bool = True):
-    """`with_formula = False`: lọc *dòng chưa có mã* chỉ xét dòng người xem được thấy, không để lộ dòng công thức qua kết quả lọc."""
+                  waste_set_id: int | None = None, access: BomAccess = FULL_ACCESS):
+    """Lọc *dòng chưa có mã* chỉ xét dòng người xem được thấy (`access`), không để lộ dòng đang giấu qua kết quả lọc."""
     # Khoảng ngày ngược kiểm đầu tiên: lỗi 422 không phụ thuộc bộ lọc nào khác có hợp lệ hay không (rà mã 2a G1).
     if updated_from is not None and updated_to is not None and updated_from > updated_to:
         raise HTTPException(422, "updated_from không được sau updated_to")
@@ -69,7 +70,7 @@ def apply_filters(query, *, product_id=None, statuses=None, processor_id=None, p
     if has_unnamed_lines is not None:
         unnamed = exists().where(BomLine.bom_id == Bom.id, BomLine.component_id.is_(None),
                                  BomLine.supplied_by != bc.BomSupplier.PROCESSOR,
-                                 *([] if with_formula else [~hidden_line_condition()]))
+                                 *access.shown_lines())
         query = query.filter(unnamed if has_unnamed_lines else ~unnamed)
     if is_revision is not None:
         query = query.filter(Bom.replaces_bom_id.isnot(None) if is_revision else Bom.replaces_bom_id.is_(None))
@@ -96,23 +97,30 @@ def _names(db: Session, model, ids: set[int]) -> dict[int, str]:
 
 
 def list_boms(db: Session, query, sort_by: str | None, sort_dir: str | None, offset: int, limit: int,
-              *, with_formula: bool) -> dict:
-    """`{total, items}` của trang. `query` là truy vấn Bom đã lọc phạm vi và bộ lọc. Thiếu quyền công thức thì số dòng chỉ đếm dòng được thấy."""
+              *, access: BomAccess) -> dict:
+    """`{total, items}` của trang. `query` là truy vấn Bom đã lọc phạm vi và bộ lọc. Số dòng chỉ đếm dòng được thấy; `content_hidden` báo bản còn phần đang giấu."""
     order = sort_clauses(sort_by, sort_dir)
     total = query.count()
     rows = query.order_by(*order).offset(offset).limit(limit).all()
     ids = [b.id for b in rows]
-    counts: dict[int, tuple[int, int]] = {}
+    counts: dict[int, tuple[int, int, int]] = {}
+    views = access.load_views(db, ids)
     if ids:
-        unnamed = case((BomLine.component_id.is_(None) & (BomLine.supplied_by != bc.BomSupplier.PROCESSOR), 1), else_=0)
-        counts = {r.bom_id: (int(r.n), int(r.u or 0)) for r in db.execute(
-            select(BomLine.bom_id, func.count(BomLine.id).label("n"), func.sum(unnamed).label("u"))
-            .where(BomLine.bom_id.in_(ids), *([] if with_formula else [~hidden_line_condition()])).group_by(BomLine.bom_id))}
+        is_hidden = access.hidden_line_condition()
+        hidden = literal(0) if is_hidden is None else case((is_hidden, 1), else_=0)
+        unnamed = case((BomLine.component_id.is_(None) & (BomLine.supplied_by != bc.BomSupplier.PROCESSOR), 1 - hidden), else_=0)
+        counts = {r.bom_id: (int(r.n) - int(r.h or 0), int(r.u or 0), int(r.h or 0)) for r in db.execute(
+            select(BomLine.bom_id, func.count(BomLine.id).label("n"), func.sum(unnamed).label("u"), func.sum(hidden).label("h"))
+            .join(Bom, Bom.id == BomLine.bom_id).where(BomLine.bom_id.in_(ids)).group_by(BomLine.bom_id))}
     products = _names(db, Product, {b.product_id for b in rows})
     suppliers = _names(db, Supplier, {b.processor_id for b in rows if b.processor_id})
     companies = _names(db, Company, {b.company_id for b in rows if b.company_id})
     units = _names(db, Unit, {b.base_unit_id for b in rows})
     items = [bom_out(b, product_name=products.get(b.product_id, ""), processor_name=suppliers.get(b.processor_id, ""),
                      unit_name=units.get(b.base_unit_id, ""), company_name=companies.get(b.company_id, ""),
-                     line_count=counts.get(b.id, (0, 0))[0], unnamed_line_count=counts.get(b.id, (0, 0))[1]) for b in rows]
+                     line_count=counts.get(b.id, (0, 0, 0))[0], unnamed_line_count=counts.get(b.id, (0, 0, 0))[1]) for b in rows]
+    for b, item in zip(rows, items, strict=True):
+        view = views.get(b.id, CLOSED_VIEW)
+        item["content_hidden"] = counts.get(b.id, (0, 0, 0))[2] > 0 or bool(list_hidden_header(view, b))
+        item.update(dict.fromkeys(list_locked_fields(view.reads)))
     return {"total": total, "items": items}

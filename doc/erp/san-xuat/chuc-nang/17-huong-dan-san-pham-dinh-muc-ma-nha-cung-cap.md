@@ -95,7 +95,7 @@ Nói đúng như lời thông báo trên màn (`formula-view-notice.tsx`), chưa
 | `product.write` | thêm, sửa, ngưng, mở lại, xóa cặp mã |
 | `product.approve` | duyệt cặp mã; màn Duyệt |
 
-Vai mẫu `mfg_manager` (xem, lập, sửa, duyệt, in, xuất; duyệt mã), `mfg_bom_editor` (không duyệt), `mfg_legal` và `mfg_bom_viewer` (xem, in; không xuất; chỉ phần vật tư bao bì, không có `bom_formula`): tạo sẵn, chưa gán ai (`backend/app/seed.py`). Admin thu mua có `product.write` nên khai được cặp mã, không có `bom.*`; Quản lý thu mua có `product.approve` nên duyệt được, không có `bom.*`.
+Vai mẫu `mfg_manager` (xem, lập, sửa, duyệt, in, xuất; duyệt mã), `mfg_bom_editor` (không duyệt), `mfg_legal` và `mfg_bom_viewer` (xem, in; không xuất; chỉ phần vật tư bao bì, không có `bom_material`, `bom_formula`): tạo sẵn, chưa gán ai (`backend/app/seed.py`). Admin thu mua có `product.write` nên khai được cặp mã, không có `bom.*`; Quản lý thu mua có `product.approve` nên duyệt được, không có `bom.*`.
 
 ## 9. Chưa có (không hứa trong bài)
 

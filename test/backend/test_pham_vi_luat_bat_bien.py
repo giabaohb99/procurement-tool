@@ -106,13 +106,11 @@ BB3_PUBLIC_CO_LY_DO = {
     "brand": "danh mục thương hiệu dùng chung",
     "supplier": "danh mục NCC dùng chung — giấu NCC thì tắt bằng QUYỀN supplier.read",
     "product": "danh mục SP/vật tư dùng chung, hạt dữ liệu của cả hệ (D-025)",
-    "bom_formula": "khóa tab của trang sản phẩm (duoc-CR-927): phần bán thành phẩm của định mức, giấu bằng quyền như `bom`",
     "bom_where_used": "khóa tab của trang sản phẩm (duoc-CR-927): tra ngược định mức, cùng bảng PUBLIC với `bom`",
     "product_purchase_history": "khóa tab của trang sản phẩm (duoc-CR-927): lịch sử mua theo mã, chỉ mở / đóng cả tab",
     "product_history": "khóa tab của trang sản phẩm (duoc-CR-927): nhật ký của mã, mã là PUBLIC",
     "product_supplier_code": "khóa tab của trang sản phẩm (duoc-CR-927): cặp mã nhà cung cấp, danh mục dùng chung mọi pháp nhân",
     "product_file": "khóa tab của trang sản phẩm (duoc-CR-927): tệp thiết kế, chứng nhận của mã, mã là PUBLIC",
-    "bom": "định mức sản phẩm (mã là PUBLIC): công thức gốc dùng chung mọi pháp nhân, giấu bằng quyền bom.read (duoc-CR-814)",
     "supplier_license": "giấy phép nơi gia công: hồ sơ của nhà cung cấp (nhà cung cấp cũng PUBLIC), không có pháp nhân để lọc dòng; "
                         "giấu bằng quyền supplier_license.read (bao-CR-818)",
     "legal_name": "tên pháp lý gắn mã (mã là PUBLIC): dữ liệu gốc dùng chung mọi pháp nhân, giấu bằng quyền legal_name.read (duoc-CR-812)",
@@ -227,6 +225,16 @@ def test_bb3_khong_entity_nao_vua_public_vua_co_cot():
 #  Giá trị của bài kiểm này KHÔNG nằm ở 40 dòng đang có, mà ở dòng thứ 41: ai
 #  thêm controller mới buộc phải trả lời "màn này có phải lọc phạm vi không".
 BB4_CONTROLLER_MIEN_TRU = {
+    "bom/explode_controller.py": "duoc-CR-933: định mức lọc theo người lập ở `bom/content_access.py`: `get_visible_bom` gọi `get_scoped` (ngoài phạm vi là 404), "
+                                   "rồi `prune_exploded` bỏ dòng thuộc loại không được xem.",
+    "bom/lifecycle_controller.py": "duoc-CR-933: định mức lọc theo người lập ở `bom/content_access.py`: `get_visible_bom` gọi `get_scoped` (ngoài phạm vi là 404), "
+                                   "rồi `ensure_nothing_hidden` chặn chép và lên hiệu lực bản còn phần đang giấu.",
+    "bom/print_export_controller.py": "duoc-CR-933: định mức lọc theo người lập ở `bom/content_access.py`: `get_visible_bom` gọi `get_scoped` (ngoài phạm vi là 404), "
+                                   "dòng đi qua `BomAccess`.",
+    "bom/waste_controller.py": "duoc-CR-933: định mức lọc theo người lập ở `bom/content_access.py`: `get_visible_bom` gọi `get_scoped` (ngoài phạm vi là 404), "
+                                   "kết quả tính vật tư đi qua `BomAccess`.",
+    "bom/waste_set_controller.py": "duoc-CR-933: bộ hao hụt là danh mục dùng chung, gác bằng quyền `bom.*`; số định mức đang dùng đếm qua "
+                                   "`resolve_access(...).filter_boms`, cùng điều kiện với danh sách định mức.",
     "production/progress_controller.py": "Agent 3, màn Tiến độ sản xuất (hop-dong-api 7.4): lọc phạm vi ở "
                                           "`progress_query.scope_filter` bằng `scope_condition` của `production_order` (phạm vi đơn) "
                                           "và `production_request` (Kinh doanh: dòng nối với yêu cầu trong phạm vi), hợp hai phần; "

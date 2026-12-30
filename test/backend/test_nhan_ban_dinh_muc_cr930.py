@@ -89,7 +89,5 @@ def test_person_without_formula_right_cannot_copy_or_read_a_secret_bom(env):
     env.db.commit()
     outsider = env.client_as(env.world.actor("a2"))
     assert outsider.post(f"/api/boms/{env.s.btpr.id}/duplicate").status_code == 403
-    before = data(env.editor.get(f"/api/boms/{env.hh}"))
-    copy = data(outsider.post(f"/api/boms/{env.hh}/duplicate"))
-    assert copy["formula_hidden"] is True and len(copy["lines"]) < len(before["lines"])
-    assert len(data(env.editor.get(f"/api/boms/{copy['id']}"))["lines"]) == len(before["lines"])      # dòng bị giấu vẫn được chép đủ
+    #  duoc-CR-933: bản chép ra là của chính người đó, nên chép cả phần đang giấu là lách được phạm vi *Của tôi*.
+    assert outsider.post(f"/api/boms/{env.hh}/duplicate").status_code == 403

@@ -37,14 +37,14 @@ def filter_orderable(query):
     return query.filter(Product.is_active.is_(True), Product.biz_status != int(ProductBizStatus.STOPPED))
 
 
-def _scan_bom_lines(db: Session, bom_cond) -> tuple[dict, dict]:
+def _scan_bom_lines(db: Session, conds) -> tuple[dict, dict]:
     """`(dòng chưa có mã, dòng ghim bản hết hiệu lực)` của các bản mặc định: `{id mã: {detail, bom_id}}`. Một truy vấn."""
     pinned = aliased(Bom)
     unnamed = case((and_(BomLine.component_id.is_(None), BomLine.supplied_by != int(BomSupplier.PROCESSOR)), 1), else_=0)
     retired = case((pinned.status == int(BomStatus.RETIRED), 1), else_=0)
     stmt = (select(Bom.product_id, Bom.id, func.sum(unnamed), func.sum(retired))
             .join(BomLine, BomLine.bom_id == Bom.id).outerjoin(pinned, pinned.id == BomLine.component_bom_id)
-            .where(Bom.status == int(BomStatus.ACTIVE), Bom.is_default.is_(True), *bom_cond,
+            .where(Bom.status == int(BomStatus.ACTIVE), Bom.is_default.is_(True), *conds,
                    or_(BomLine.component_id.is_(None), pinned.id.is_not(None)))
             .group_by(Bom.product_id, Bom.id).order_by(Bom.id))
     no_code: dict[int, dict] = {}
@@ -56,7 +56,7 @@ def _scan_bom_lines(db: Session, bom_cond) -> tuple[dict, dict]:
     return no_code, stale
 
 
-def _scan_density(db: Session, bom_cond) -> dict[int, dict]:
+def _scan_density(db: Session, conds) -> dict[int, dict]:
     """Dòng phải đổi giữa thể tích và khối lượng mà không có tỷ trọng ở dòng lẫn ở bản của thành phần."""
     src, dest = aliased(Unit), aliased(Unit)
     volume, mass = int(UnitCategory.VOLUME), int(UnitCategory.MASS)
@@ -65,7 +65,7 @@ def _scan_density(db: Session, bom_cond) -> dict[int, dict]:
                BomLine.unit_id, Product.stock_unit_id)
         .join(BomLine, BomLine.bom_id == Bom.id).join(Product, Product.id == BomLine.component_id)
         .join(src, src.id == BomLine.unit_id).join(dest, dest.id == Product.stock_unit_id)
-        .where(Bom.status == int(BomStatus.ACTIVE), Bom.is_default.is_(True), *bom_cond,
+        .where(Bom.status == int(BomStatus.ACTIVE), Bom.is_default.is_(True), *conds,
                func.coalesce(BomLine.density, 0) <= 0,
                or_(and_(src.category == volume, dest.category == mass), and_(src.category == mass, dest.category == volume)))
         .order_by(Bom.id)).all()
@@ -101,8 +101,8 @@ def _scan_legal(db: Session, query) -> tuple[dict, dict]:
     return no_record, bad
 
 
-def scan_readiness(db: Session, query, can_read: dict[str, bool], bom_cond: list) -> IssueScan:
-    """`query` là truy vấn mã đã lọc phạm vi và bộ lọc; `bom_cond` là điều kiện phạm vi của định mức."""
+def scan_readiness(db: Session, query, can_read: dict[str, bool], bom_cond: list, line_cond: list = ()) -> IssueScan:
+    """`query` là truy vấn mã đã lọc phạm vi và bộ lọc; `bom_cond` là điều kiện phạm vi của định mức, `line_cond` là của dòng."""
     P, finished = Product, Product.item_role == int(ItemRole.FINISHED)
     scan = IssueScan(pick_issues(READINESS_ISSUES, can_read), {
         "no_bom": ~exists().where(Bom.product_id == P.id, Bom.status == int(BomStatus.ACTIVE)),
@@ -111,9 +111,9 @@ def scan_readiness(db: Session, query, can_read: dict[str, bool], bom_cond: list
         "suspended": P.biz_status == int(ProductBizStatus.SUSPENDED),
         "no_stock_unit": P.stock_unit_id.is_(None),
     })
-    if can_read.get("bom_formula"):
-        scan.found["unnamed_lines"], scan.found["pinned_retired"] = _scan_bom_lines(db, bom_cond)
-        scan.found["missing_density"] = _scan_density(db, bom_cond)
+    if can_read.get("bom_content"):
+        scan.found["unnamed_lines"], scan.found["pinned_retired"] = _scan_bom_lines(db, [*bom_cond, *line_cond])
+        scan.found["missing_density"] = _scan_density(db, [*bom_cond, *line_cond])
     if can_read.get("legal_name"):
         scan.found["no_legal_record"], scan.found["bad_document"] = _scan_legal(db, query)
     return scan

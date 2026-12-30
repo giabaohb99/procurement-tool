@@ -7,6 +7,7 @@ from app.core.crud import commit_or_conflict
 from app.core.base_controller import apply_filters, apply_sort_from_request, pagination
 from app.core.database import get_db
 from app.core.export_xlsx import parse_ids
+from app.core.item_role_limit import ensure_item_role_allowed, ensure_no_item_role_limit
 from app.core.product_codes import ItemRole
 from app.core.response import error, success
 from app.core.scoping import apply_scope, get_scoped
@@ -29,6 +30,14 @@ def _filtered_query(db: Session, request: Request):
     """Truy vấn `tab_product` đã áp lọc chữ, lọc số / nhóm và lọc điều kiện — dùng chung cho danh sách và xuất CSV."""
     query = apply_filters(db.query(Product), Product, request, service.FILTERABLE, service.OPERATOR_FILTERABLE)
     return apply_product_list_filters(query, request)
+
+
+def _get_scoped_product(db: Session, user, pid: int, action: str) -> Product:
+    """Một mã trong phạm vi người gọi, ngoài phạm vi là 404."""
+    obj = get_scoped(db, Product, "product", pid, user, get_perm_profile(db, user), action)
+    if obj is None:
+        raise HTTPException(404, "Không tìm thấy sản phẩm")
+    return obj
 
 
 @router.get("")
@@ -61,6 +70,7 @@ def list_products(
     query = apply_has_active_bom_filter(_filtered_query(db, request), has_active_bom)
     # duoc-CR-809: Thu mua chỉ thấy loại mã 0, 1, 2 trừ khi người gọi tự chọn loại mã
     query = apply_default_item_role_filter(query, request)
+    query = apply_scope(query, Product, "product", user, get_perm_profile(db, user))      # duoc-CR-934: giới hạn loại hàng
     if search.strip():
         query = query.filter(build_search_condition(search))
     query = apply_sort_from_request(query, Product, request)
@@ -167,7 +177,8 @@ def scan_product(
 
 @router.get("/{pid}")
 def get_product(pid: int, db: Session = Depends(get_db), user=Depends(require("product", "read"))):
-    return success(ProductOut.model_validate(service.get_product(db, pid)).model_dump())
+    """Một mã sản phẩm. Quyền `product.read`; mã thuộc loại hàng người gọi không được xem trả 404 như mã không có."""
+    return success(ProductOut.model_validate(_get_scoped_product(db, user, pid, "read")).model_dump())
 
 
 @router.post("")
@@ -183,6 +194,7 @@ def create_product(
     Mã có ký tự ngoài chữ không dấu, số và `. - _ /` là 422. Có chọn loại mã mà thiếu đơn vị tính, hoặc đơn vị không có trong
     danh mục, là 400; giao diện cũ không gửi loại mã nên không bị xét đơn vị (duoc-CR-917).
     """
+    ensure_item_role_allowed(get_perm_profile(db, user), "create", data.item_role)
     if data.item_role != ItemRole.UNCLASSIFIED:
         service.ensure_stock_unit(db, data)
     try:
@@ -199,6 +211,10 @@ def update_product(
     pid: int, data: ProductUpdate, db: Session = Depends(get_db),
     user=Depends(require("product", "write")),
 ):
+    """Sửa một mã, chỉ đổi các ô có gửi. Quyền `product.write`; ngoài loại hàng được xem: 404, đổi sang loại hàng ngoài giới hạn: 403."""
+    _get_scoped_product(db, user, pid, "write")
+    if data.item_role is not None:
+        ensure_item_role_allowed(get_perm_profile(db, user), "write", data.item_role)
     obj = service.update_product(db, pid, data, user.id)
     return success(ProductOut.model_validate(obj).model_dump(), "Đã cập nhật")
 
@@ -288,6 +304,7 @@ def import_products_csv(
     from sqlalchemy.exc import IntegrityError
     from .model import Product
 
+    ensure_no_item_role_limit(get_perm_profile(db, user))
     content = file.file.read().decode("utf-8-sig")   # bỏ BOM nếu có
     lines = content.splitlines()
     # Bỏ qua dòng tiêu đề/ghi chú phía trên của sheet — tìm đúng DÒNG HEADER

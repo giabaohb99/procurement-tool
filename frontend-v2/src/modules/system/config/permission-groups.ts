@@ -56,6 +56,7 @@ export const PERMISSION_GROUPS: PermissionGroupDef[] = [
     entities: [
       'product',
       'bom',
+      'bom_material',
       'bom_formula',
       'bom_where_used',
       'product_purchase_history',

@@ -12,6 +12,7 @@ from app.core.auth import get_perm_profile, require
 from app.core.database import get_db
 from app.core.response import success
 from app.core.scoping import apply_scope, get_scoped
+from app.modules.product.model import Product
 
 from . import list_export_service, write_service
 from .list_service import apply_filters, list_pairs
@@ -108,6 +109,8 @@ def create_product_supplier_code(data: PairCreate, db: Session = Depends(get_db)
     là 400. Không gửi hệ số thì tự tính khi hai đơn vị cùng nhóm vật lý (khối lượng, thể tích, dài, diện tích), còn lại là 1;
     `lượng của mình = lượng bên họ x hệ số`. Mã bên họ đang hiệu lực cho một mã khác là 400 nêu mã đó. Chờ khóa ghi quá 10 giây là 409.
     """
+    if get_scoped(db, Product, ENTITY, data.product_id, user, get_perm_profile(db, user), "write") is None:
+        raise HTTPException(404, "Không tìm thấy sản phẩm")
     result = write_service.create_pair(db, data.model_dump(exclude_unset=True), user.id)
     return success(serialize_pair_detail(db, result.pair), "Đã thêm cặp mã", 201)
 

@@ -38,7 +38,7 @@ export function BomLineDialog({ line, position, issues, ctx, onClose, onRemove }
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Dòng {position ?? 'chưa đánh số'}</DialogTitle>
-          <DialogDescription>Sửa các ô của dòng; thay đổi nằm trong bản nháp tới khi bấm Lưu.</DialogDescription>
+          <DialogDescription>{line?.locked ? 'Dòng này bạn chỉ được xem, chưa được cấp quyền sửa.' : 'Sửa các ô của dòng; thay đổi nằm trong bản nháp tới khi bấm Lưu.'}</DialogDescription>
         </DialogHeader>
         {line && (
           <div className="space-y-4 max-md:space-y-3">
@@ -64,7 +64,7 @@ export function BomLineDialog({ line, position, issues, ctx, onClose, onRemove }
         )}
         {/*  Điện thoại: chân hộp dính đáy màn hình để Xong luôn trong tầm tay dù hộp dài hơn màn; hai nút cao 44px chia đều. */}
         <DialogFooter className="gap-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-6 max-md:-mb-6 max-md:flex-row max-md:rounded-b-lg max-md:border-t max-md:bg-background max-md:px-6 max-md:py-3 max-md:[&>button]:h-11 max-md:[&>button]:flex-1">
-          {line && (
+          {line && !line.locked && (
             <Button type="button" variant="outline" className="text-destructive" disabled={ctx.disabled} onClick={() => { onRemove(line.uid); onClose() }}>
               <Trash2 className="size-4" />
               Xóa dòng

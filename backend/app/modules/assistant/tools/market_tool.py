@@ -199,7 +199,7 @@ def _resolve_product(ctx: ToolContext, product: str) -> tuple[Product | None, li
     if not kw:
         return None, []
     like = f"%{kw}%"
-    rows = (ctx.db.query(Product)
+    rows = (apply_scope(ctx.db.query(Product), Product, "product", ctx.user, ctx.profile)
             .filter(or_(Product.code.like(like), Product.name.like(like), Product.hh_name.like(like)))
             .filter(purchasing_item_role_condition())   # duoc-CR-809: tìm theo tên chỉ trong loại mã 0, 1, 2
             .limit(_ERP_CANDIDATES + 1).all())
@@ -271,7 +271,7 @@ def market_price_search(ctx: ToolContext, args: dict) -> dict:
     #  (b) giá ERP: có mã thì dùng mã; không thì dò theo tên, chỉ nhận khi ra đúng một mã.
     erp_product: Product | None = None
     if product_code:
-        erp_product = ctx.db.query(Product).filter(Product.code == product_code).first()
+        erp_product = apply_scope(ctx.db.query(Product), Product, "product", ctx.user, ctx.profile).filter(Product.code == product_code).first()
         if erp_product is None:
             out["erp_note"] = f"Không có mã hàng {product_code} trong danh mục ERP; vẫn tra lịch sử mua theo mã đó."
     else:
@@ -394,7 +394,7 @@ def _product_codes_for(ctx: ToolContext, product: str, product_code: str) -> tup
     if not kw:
         return [], ""
     like = f"%{kw}%"
-    codes = {r.code for r in ctx.db.query(Product.code)
+    codes = {r.code for r in apply_scope(ctx.db.query(Product.code), Product, "product", ctx.user, ctx.profile)
              .filter(or_(Product.code.like(like), Product.name.like(like), Product.hh_name.like(like)))
              .filter(purchasing_item_role_condition()).limit(50)}
     codes |= {r.product_code for r in ctx.db.query(PurchaseHistory.product_code)
@@ -403,7 +403,7 @@ def _product_codes_for(ctx: ToolContext, product: str, product_code: str) -> tup
 
 
 def _history_query(ctx: ToolContext, codes: list[str], name_like: str, since: str):
-    q = ctx.db.query(PurchaseHistory).filter(PurchaseHistory.price > 0)
+    q = apply_scope(ctx.db.query(PurchaseHistory), PurchaseHistory, "product_purchase_history", ctx.user, ctx.profile).filter(PurchaseHistory.price > 0)
     if codes and name_like:
         q = q.filter(or_(PurchaseHistory.product_code.in_(codes), PurchaseHistory.product_name.like(name_like)))
     elif codes:

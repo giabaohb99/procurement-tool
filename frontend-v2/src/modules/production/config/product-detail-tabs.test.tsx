@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import type { PermissionAction, PermissionEntity } from '@/core/authorization/permission-types'
-import { BOM_LINE_ROLE_CODE, ITEM_ROLE_CODE } from '@/shared/constants/statuses'
+import { ITEM_ROLE_CODE } from '@/shared/constants/statuses'
 import type { Product } from '../types/product'
-import { listBomLineRoleOptions } from '../utils/bom-line-role-options'
 import { PRODUCT_TABS } from './product-detail-tabs'
 
 const isVisible = (key: string, itemRole: number, ...grants: string[]) => {
@@ -20,20 +19,13 @@ describe('PRODUCT_TABS (duoc-CR-927)', () => {
     expect(new Set(keys).size).toBe(PRODUCT_TABS.length)
   })
 
-  it('hides the whole bom tab of materials and semi-finished products without bom_formula', () => {
-    for (const role of [ITEM_ROLE_CODE.MATERIAL, ITEM_ROLE_CODE.SEMI_FINISHED]) {
-      expect(isVisible('bom', role, 'bom.read')).toBe(false)
-      expect(isVisible('bom', role, 'bom.read', 'bom_formula.read')).toBe(true)
-      expect(isVisible('bom', role, 'bom_formula.read')).toBe(false)
-    }
+  it('opens the bom tab only with the key of the content type of the item', () => {
     expect(isVisible('bom', ITEM_ROLE_CODE.FINISHED, 'bom.read')).toBe(true)
-  })
-
-  it('offers formula line roles only to people who may see them', () => {
-    const formula = [BOM_LINE_ROLE_CODE.INTERMEDIATE, BOM_LINE_ROLE_CODE.RAW_MATERIAL, BOM_LINE_ROLE_CODE.ADDITIVE].map(String)
-    const values = (allowed: boolean) => listBomLineRoleOptions(allowed).map((o) => String(o.value))
-    expect(values(true)).toEqual(expect.arrayContaining(formula))
-    expect(values(false).filter((v) => formula.includes(v))).toEqual([])
-    expect(values(false)).toContain(String(BOM_LINE_ROLE_CODE.CONTAINER))
+    for (const [role, key] of [[ITEM_ROLE_CODE.MATERIAL, 'bom_material'], [ITEM_ROLE_CODE.SEMI_FINISHED, 'bom_formula']] as const) {
+      expect(isVisible('bom', role, 'bom.read')).toBe(false)
+      expect(isVisible('bom', role, 'bom.read', `${key}.read`)).toBe(true)
+      expect(isVisible('bom', role, `${key}.read`)).toBe(false)
+    }
+    expect(isVisible('bom', ITEM_ROLE_CODE.SEMI_FINISHED, 'bom.read', 'bom_material.read')).toBe(false)
   })
 })

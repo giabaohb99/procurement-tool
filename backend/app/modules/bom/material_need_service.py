@@ -20,7 +20,8 @@ from app.modules.product.model import Product
 
 from .explode import explode_bom
 from .explode_types import ExplodedLine
-from .formula_access import prune_exploded
+from .content_access import BomAccess
+from .content_lines import prune_exploded
 from .model import Bom
 from .quantity_math import BomOverflow, UnitInfo, guard, load_units, precise_context, round_quantity
 from .waste_model import BomWasteItem
@@ -60,13 +61,11 @@ def _line_dict(ln: ExplodedLine, net_qty: Decimal, loss_pct: Decimal, names: dic
             "warnings": ln.warnings}
 
 
-def calculate_materials(db: Session, bom_id: int, qty: Decimal, *, with_formula: bool) -> dict:
+def calculate_materials(db: Session, bom_id: int, qty: Decimal, *, access: BomAccess) -> dict:
     """Vật tư phải cấp để có `qty` đơn vị tồn của mã đầu ra, tính cho cả số làm thêm."""
     extra, unit = calculate_extra(db, bom_id, qty)
     make_qty = qty + extra
-    exploded = explode_bom(db, bom_id, make_qty)
-    if not with_formula:
-        exploded = prune_exploded(db, bom_id, exploded)
+    exploded = prune_exploded(db, access, bom_id, explode_bom(db, bom_id, make_qty))
     materials = [row for row in zip(exploded.lines, exploded.net_qtys, exploded.loss_pcts, strict=True) if not set(row[0].line_roles) <= set(COST_ROLES)]
     comp_ids = {ln.component_id for ln, _, _ in materials if ln.component_id}
     names = {r.id: r.name for r in db.execute(select(Product.id, Product.name).where(Product.id.in_(comp_ids)))} if comp_ids else {}

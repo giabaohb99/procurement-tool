@@ -53,6 +53,8 @@ export interface UserScope {
   exclude_companies: number[]
   exclude_departments: string[]
   exclude_employees: number[]
+  /** Chỉ xem các loại hàng này (`ITEM_ROLE`) ở danh mục sản phẩm và định mức. */
+  item_roles: number[]
 }
 
 export const EMPTY_USER_SCOPE: UserScope = {
@@ -62,6 +64,7 @@ export const EMPTY_USER_SCOPE: UserScope = {
   exclude_companies: [],
   exclude_departments: [],
   exclude_employees: [],
+  item_roles: [],
 }
 
 /** Bộ lọc "Tình trạng" của danh sách tài khoản. */

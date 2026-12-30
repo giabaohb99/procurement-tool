@@ -8,7 +8,7 @@ import { hasFormulaLines, useFormulaViewTiming } from '../hooks/use-formula-view
 import type { BomDetail } from '../types/bom'
 import { BomActionBar } from './bom-action-bar'
 import { BomFactGrid } from './bom-fact-grid'
-import { BomFormulaHiddenNotice } from './bom-formula-hidden-notice'
+import { BomContentHiddenNotice } from './bom-content-hidden-notice'
 import { BomNote } from './bom-note'
 import { BomSectionNav, type BomSection } from './bom-section-nav'
 import { BomLinesTable } from './bom-lines-table'
@@ -79,7 +79,7 @@ function Body({ bom, onEdit, externalTiming }: { bom: BomDetail; onEdit?: () => 
           <BomFactGrid bom={bom} />
           <BomNote text={bom.note} />
           <BomWarningList title="Cảnh báo" items={warningItems} />
-          {bom.formula_hidden && <BomFormulaHiddenNotice />}
+          <BomContentHiddenNotice bom={bom} />
           {timing && <FormulaViewNotice />}
         </div>
         <div id="bom-sec-lines">

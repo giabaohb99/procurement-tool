@@ -617,7 +617,7 @@ def test_c1_luu_roi_doc_lai_ra_dung_nam_muc(world):
     assert out == {"companies": [world.co["A"]], "departments": ["Phòng Thu mua"],
                    "employees": [world.emp["a2"]], "exclude_companies": [world.co["B"]],
                    "exclude_departments": ["Phòng Hành chính"],
-                   "exclude_employees": [world.emp["a3"]]}
+                   "exclude_employees": [world.emp["a3"]], "item_roles": []}
 
     # Tên trùng ở hai pháp nhân → lưu nguyên chuỗi, không đoán id.
     save_scope(world.db, a1.user.id, role_id, departments=["Phòng Kế toán"])

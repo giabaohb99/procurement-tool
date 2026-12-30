@@ -1,4 +1,6 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+from app.core.product_codes import ItemRole
 from app.modules.employee.field_limits import Str255
 
 
@@ -42,6 +44,8 @@ class ScopeUpdate(BaseModel):
     exclude_companies: list[int] = []
     exclude_departments: list[str] = []
     exclude_employees: list[int] = []
+    #  duoc-CR-934: chỉ xem các loại hàng này. Không gửi khóa (giao diện cũ) = giữ nguyên phần đã khai; mảng rỗng = bỏ giới hạn.
+    item_roles: list[ItemRole] | None = Field(default=None, max_length=20)
 
 
 class UserOut(BaseModel):

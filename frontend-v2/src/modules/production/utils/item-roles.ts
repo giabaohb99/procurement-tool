@@ -1,4 +1,4 @@
-import { ITEM_ROLE, ITEM_ROLE_CODE } from '@/shared/constants/statuses'
+import { BOM_LINE_ROLE_CODE, ITEM_ROLE, ITEM_ROLE_CODE } from '@/shared/constants/statuses'
 
 /**
  * Loại mã (`item_role`) dùng chung (duoc-CR-824). Máy chủ mặc định chỉ trả loại 0, 1, 2 khi không gửi `item_role`; mọi nơi muốn thấy
@@ -14,6 +14,13 @@ export const MATERIAL_ITEM_ROLE = String(ITEM_ROLE_CODE.MATERIAL)
 
 /** Giá trị ô Loại mã của Vật tư bao bì. */
 export const PACKAGING_ITEM_ROLE = String(ITEM_ROLE_CODE.PACKAGING)
+
+/** Loại mã bày sẵn khi mở ô chọn mã của một dòng định mức, theo vai của dòng (duoc-CR-935). Phí thì bày mọi loại. */
+export function listBrowseItemRoles(lineRole: number): string {
+  if (lineRole === BOM_LINE_ROLE_CODE.INTERMEDIATE) return String(ITEM_ROLE_CODE.SEMI_FINISHED)
+  if (lineRole === BOM_LINE_ROLE_CODE.RAW_MATERIAL || lineRole === BOM_LINE_ROLE_CODE.ADDITIVE) return MATERIAL_ITEM_ROLE
+  return lineRole >= BOM_LINE_ROLE_CODE.CONTAINER && lineRole <= BOM_LINE_ROLE_CODE.OTHER_MATERIAL ? PACKAGING_ITEM_ROLE : ALL_ITEM_ROLES
+}
 
 /**
  * Lựa chọn ô Loại mã ở trang CHI TIẾT (bao-CR-810): đủ sáu loại lấy từ bộ mã sinh tự động, kể cả *Chưa phân loại* để mã cũ

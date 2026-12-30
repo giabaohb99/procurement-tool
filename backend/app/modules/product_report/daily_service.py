@@ -19,7 +19,7 @@ from .model import DailyReport, ProductReportDaily
 from .readiness_service import ROLES, filter_orderable, scan_readiness
 
 TREND_DAYS = 90
-FULL_READ = {"bom": True, "bom_formula": True, "legal_name": True}
+FULL_READ = {"bom": True, "bom_content": True, "legal_name": True}
 _CATALOG = {DailyReport.READINESS: READINESS_ISSUES, DailyReport.CLEANUP: CLEANUP_ISSUES}
 
 

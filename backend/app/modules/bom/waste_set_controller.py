@@ -2,12 +2,11 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from app.core.auth import get_perm_profile, require
+from app.core.auth import require
 from app.core.database import get_db
 from app.core.response import success
-from app.core.scoping import apply_scope
 
-from .formula_access import filter_visible_boms
+from .content_access import resolve_access
 from .model import Bom
 from .schema_waste import BomWasteItemUpdate, WasteSetCreate, WasteSetItemSave, WasteSetUpdate
 from .waste_set_service import (
@@ -24,7 +23,7 @@ def get_waste_sets(db: Session = Depends(get_db), user=Depends(can_read)):
 
     `bom_count` đếm trong phạm vi định mức người gọi được xem, cùng con số với `GET /api/boms?waste_set_id=`.
     """
-    visible = filter_visible_boms(db, user, apply_scope(db.query(Bom), Bom, "bom", user, get_perm_profile(db, user), "read"))
+    visible = resolve_access(db, user).filter_boms(db.query(Bom))
     return success(list_sets(db, visible))
 
 

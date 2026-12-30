@@ -1,5 +1,4 @@
 import type { CrudTab } from '@/shared/crud'
-import { ITEM_ROLE_CODE } from '@/shared/constants/statuses'
 import { TAB_INFO } from '@/shared/crud/resolve-tab-key'
 import { BomWhereUsedTab } from '../components/bom-where-used-tab'
 import { ProductBomTab } from '../components/product-bom-tab'
@@ -11,13 +10,9 @@ import { ProductStockTab } from '../components/product-stock-tab'
 import { ProductSupplierCodeTab } from '../components/product-supplier-code-tab'
 import { PurchaseHistoryTable } from '../components/purchase-history-table'
 import type { Product } from '../types/product'
+import { canReadProductBom } from '../utils/bom-content-access'
 import { hasLegalSection } from '../utils/product-legal-usage'
 import { isStockTracked } from '../utils/product-stock'
-
-/** Mã mà định mức của nó chính là công thức (khớp `FORMULA_PRODUCT_ROLES` ở máy chủ). */
-function isFormulaProduct(product: Product): boolean {
-  return product.item_role === ITEM_ROLE_CODE.MATERIAL || product.item_role === ITEM_ROLE_CODE.SEMI_FINISHED
-}
 
 /**
  * Mỗi tab, thẻ gác bằng MỘT khóa quyền riêng (duoc-CR-927).
@@ -31,8 +26,8 @@ export const PRODUCT_TABS: CrudTab<Product>[] = [
     key: 'bom',
     label: 'Định mức',
     permission: { entity: 'bom', action: 'read' },
-    //  Định mức của nguyên liệu, bán thành phẩm là công thức: thiếu `bom_formula.read` thì ẩn cả tab (duoc-CR-927).
-    showWhen: (product, can) => !isFormulaProduct(product) || can('bom_formula', 'read'),
+    //  Loại mã nào thì theo khóa của loại nội dung đó: thiếu thì ẩn cả tab (duoc-CR-933).
+    showWhen: (product, can) => canReadProductBom(product.item_role, can),
     summary: (product) => <ProductTabCount productId={product.id} tab="boms" />,
     render: (product) => <ProductBomTab productId={product.id} productLabel={`${product.code} · ${product.name}`} unitName={product.unit} />,
   },
@@ -89,6 +84,6 @@ export const PRODUCT_TABS: CrudTab<Product>[] = [
     sectionOf: TAB_INFO,
     permission: { entity: 'product_file', action: 'read' },
     summary: (product) => <ProductSectionSummaryText productId={product.id} section="files" />,
-    render: (product) => <ProductFilesTab productId={product.id} />,
+    render: (product, { formDirty }) => <ProductFilesTab product={product} formDirty={formDirty} />,
   },
 ]

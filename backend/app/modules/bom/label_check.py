@@ -6,10 +6,11 @@ Một mã có nhiều định mức (nhiều nơi làm, nhiều quy cách) nhưn
   * bản có nhiều dòng *Nhãn* (mặt trước, mặt sau) so cả bộ tên, không kể thứ tự;
   * tên chuẩn là bộ tên nhiều bản dùng nhất; bằng nhau thì theo bản mặc định, rồi bản lập trước;
   * bản không có dòng *Nhãn* là thiếu, khi mã là thành phẩm hoặc khi bản khác của mã đó có nhãn.
-Tính lúc đọc, không lưu, không chặn lưu. Dòng *Nhãn* là vật tư bao bì nên người chỉ có `bom.read` cũng được thấy.
+Tính lúc đọc, không lưu, không chặn lưu. Dòng *Nhãn* gắn nhầm mã thuộc loại người xem không được thấy thì bỏ qua (`line_conds`).
 """
 from collections import Counter
 from dataclasses import dataclass, field
+from typing import Iterable
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -57,8 +58,8 @@ def judge_labels(boms: list[LabelBom], *, is_finished: bool) -> LabelBom | None:
     return expected
 
 
-def load_label_boms(db: Session, *conds) -> dict[int, tuple[bool, list[LabelBom]]]:
-    """`{id mã: (là thành phẩm, các bản còn dùng)}`: hai truy vấn bất kể số mã."""
+def load_label_boms(db: Session, *conds, line_conds: Iterable = ()) -> dict[int, tuple[bool, list[LabelBom]]]:
+    """`{id mã: (là thành phẩm, các bản còn dùng)}`: hai truy vấn bất kể số mã. `line_conds`: chỉ xét dòng người xem được thấy."""
     kept = (Bom.status.in_(bc.NOT_RETIRED), *conds)
     out: dict[int, tuple[bool, list[LabelBom]]] = {}
     by_id: dict[int, LabelBom] = {}
@@ -68,15 +69,15 @@ def load_label_boms(db: Session, *conds) -> dict[int, tuple[bool, list[LabelBom]
         out.setdefault(r.product_id, (r.item_role == int(ItemRole.FINISHED), []))[1].append(by_id[r.id])
     for r in db.execute(select(BomLine.bom_id, BomLine.line_no, BomLine.component_code, BomLine.component_text, Product.name)
                         .join(Bom, Bom.id == BomLine.bom_id).outerjoin(Product, Product.id == BomLine.component_id)
-                        .where(*kept, BomLine.line_role == int(bc.BomLineRole.LABEL)).order_by(BomLine.line_no, BomLine.id)):
+                        .where(*kept, *line_conds, BomLine.line_role == int(bc.BomLineRole.LABEL)).order_by(BomLine.line_no, BomLine.id)):
         if r.bom_id in by_id:
             by_id[r.bom_id].labels.append({"line_no": r.line_no, "code": r.component_code, "name": r.name or r.component_text})
     return out
 
 
-def check_product_labels(db: Session, product_id: int, *conds) -> dict:
+def check_product_labels(db: Session, product_id: int, *conds, line_conds: Iterable = ()) -> dict:
     """`{expected_names, expected_bom_code, items}` của một mã; `items` chỉ gồm bản cần sửa, rỗng là mọi bản đã khớp."""
-    is_finished, boms = load_label_boms(db, Bom.product_id == product_id, *conds).get(product_id, (False, []))
+    is_finished, boms = load_label_boms(db, Bom.product_id == product_id, *conds, line_conds=line_conds).get(product_id, (False, []))
     expected = judge_labels(boms, is_finished=is_finished)
     wrong = {b.bom_id: b for b in boms if b.problem}
     rows = {b.id: b for b in db.scalars(select(Bom).where(Bom.id.in_(wrong)))} if wrong else {}
@@ -89,10 +90,10 @@ def check_product_labels(db: Session, product_id: int, *conds) -> dict:
     }
 
 
-def scan_label_problems(db: Session, *conds) -> dict[int, dict]:
+def scan_label_problems(db: Session, *conds, line_conds: Iterable = ()) -> dict[int, dict]:
     """Mọi mã có nhãn thiếu hoặc khác tên: `{id mã: {detail, bom_id}}`, cho báo cáo *Dữ liệu chưa sạch*."""
     out: dict[int, dict] = {}
-    for product_id, (is_finished, boms) in load_label_boms(db, *conds).items():
+    for product_id, (is_finished, boms) in load_label_boms(db, *conds, line_conds=line_conds).items():
         judge_labels(boms, is_finished=is_finished)
         wrong = [b for b in boms if b.problem]
         if wrong:

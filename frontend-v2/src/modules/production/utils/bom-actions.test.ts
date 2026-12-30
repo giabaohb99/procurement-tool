@@ -68,3 +68,17 @@ describe('getBomEditActions', () => {
     expect(isBomScopeLocked({ replaces_bom_id: null })).toBe(false)
   })
 })
+
+describe('a bom with a hidden part (duoc-CR-933)', () => {
+  it('cannot be activated, revised, duplicated or deleted', () => {
+    const hidden = (status: number) => ({ status, is_default: false, content_hidden: true })
+    expect(getBomActions(hidden(BOM_STATUS_CODE.DRAFT), all)).toEqual(['export'])
+    expect(getBomActions(hidden(BOM_STATUS_CODE.ACTIVE), all)).toEqual(['setDefault', 'retire', 'export'])
+    expect(getBomEditActions(hidden(BOM_STATUS_CODE.ACTIVE), all)).toEqual([])
+    expect(getBomEditActions(hidden(BOM_STATUS_CODE.DRAFT), all)).toEqual(['edit'])
+  })
+  it('has no edit button when the server says the base type is not editable here', () => {
+    expect(getBomEditActions({ status: BOM_STATUS_CODE.DRAFT, editable_types: ['bom_formula'] }, only('bom.write'))).toEqual([])
+    expect(getBomEditActions({ status: BOM_STATUS_CODE.DRAFT, editable_types: ['bom'] }, only('bom.write'))).toEqual(['edit'])
+  })
+})

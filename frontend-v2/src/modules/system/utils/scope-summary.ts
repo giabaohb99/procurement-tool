@@ -163,6 +163,7 @@ export interface ScopeLimitLabels {
   employees: string[]
   excludeDepartments: string[]
   excludeEmployees: string[]
+  itemRoles: string[]
 }
 
 /**
@@ -199,6 +200,8 @@ export function summarizeScopeLimits(labels: ScopeLimitLabels): string[] {
     )
   if (labels.excludeEmployees.length)
     lines.push(`Bỏ chứng từ do ${joinLabels(labels.excludeEmployees)} lập.`)
+  if (labels.itemRoles.length)
+    lines.push(`Sản phẩm và định mức: chỉ loại ${joinLabels(labels.itemRoles, 6)}.`)
   return lines
 }
 
@@ -216,7 +219,8 @@ export function countScopeExceptions(scope: UserScope): number {
     scope.employees.length +
     scope.exclude_companies.length +
     scope.exclude_departments.length +
-    scope.exclude_employees.length
+    scope.exclude_employees.length +
+    scope.item_roles.length
   )
 }
 

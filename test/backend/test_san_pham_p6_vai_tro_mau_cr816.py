@@ -25,7 +25,7 @@ MATRIX = {
 
 
 def test_entities_count_unchanged_and_sys_entities_keep_bom_and_legal_name():
-    assert len(ENTITIES) == 108 == len(SCOPE_FIELDS)  # 108 từ duoc-CR-927 (sáu khóa tab của trang sản phẩm)
+    assert len(ENTITIES) == 109 == len(SCOPE_FIELDS)  # 109 từ duoc-CR-933 (`bom_material`)
     assert {"bom", "legal_name"} <= seed._SYS_ENTITIES
     assert "bom" not in seed.STD_ROLES["pur_manager"]["perms"] and "legal_name" not in seed.STD_ROLES["pur_manager"]["perms"]
 

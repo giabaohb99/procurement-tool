@@ -20,6 +20,8 @@ Hai luật:
   không lọc theo dòng", chứ không phải "chưa khai".
 """
 
+from app.core.bom_content import CONTENT_ENTITIES
+
 #  entity → (đường dẫn module, tên lớp). Giữ đúng thứ tự của `SCOPE_FIELDS`
 #  trong `core/scoping.py` để hai bảng đọc song song được.
 ENTITY_MODEL_PATHS: dict[str, tuple[str, str]] = {
@@ -64,6 +66,8 @@ ENTITY_MODEL_PATHS: dict[str, tuple[str, str]] = {
     "vpn_access": ("app.modules.vpn.model", "VpnAccess"),
     "vpn_device": ("app.modules.vpn.model", "VpnDevice"),
     "vpn_session": ("app.modules.vpn.model", "VpnSession"),
+    #  Mỗi loại nội dung của định mức một khóa, cùng đo trên người lập bản (duoc-CR-933).
+    **dict.fromkeys(CONTENT_ENTITIES, ("app.modules.bom.model", "Bom")),
     #  bao-CR-810: Kho cho Sản xuất gia công. `stock` và `stock_value` cùng đo trên dòng tồn.
     "stock_doc": ("app.modules.stock.model", "StockDoc"),
     "stock": ("app.modules.stock.model", "StockBalance"),

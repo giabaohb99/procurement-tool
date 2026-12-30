@@ -435,7 +435,7 @@ describe('BomEditor review fixes', () => {
     expect(await screen.findAllByRole('combobox', { name: 'Mã thành phần' })).toHaveLength(1)
     //  Cảm ứng: bấm thẳng, không rê chuột trước, vẫn mở được ô thật.
     fireEvent.click(screen.getAllByRole('button', { name: 'Mã thành phần' })[0])
-    expect(await screen.findByPlaceholderText(/Gõ từ 2 ký tự/)).toBeInTheDocument()
+    expect(await screen.findByPlaceholderText(/Tìm mã hoặc tên/)).toBeInTheDocument()
   })
 
   it("G4: the visible row count is capped so blank rows cannot be added forever", { timeout: 60000 }, () => {
@@ -452,5 +452,45 @@ describe('BomEditor review fixes', () => {
     expect(carton.value).toBe('')
     type(carton, '5')
     expect(carton.value).toBe('5')
+  })
+})
+
+describe('BomEditor with view-only parts (duoc-CR-933)', () => {
+  const locked = line(1, { line_role: 8, component_code: 'BTP-1', component_name: 'Ruột 1', can_edit: false })
+  const own = line(2, { line_role: 1, can_edit: true })
+  const bom = makeBom([locked, own], { editable_types: ['bom'], content_hidden: true, hidden_parts: ['nguyên liệu, phụ gia'], density: '1.2' })
+
+  it('shows a view-only line as text, without inputs or a delete button', () => {
+    setup(bom)
+    expect(screen.getByText('BTP-1 · Ruột 1')).toBeInTheDocument()
+    expect(qtyInputs()).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'Xóa dòng' })).toHaveLength(1)
+    expect(screen.getByLabelText('Dòng chỉ xem')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Tỷ trọng')).not.toBeInTheDocument()
+    expect(screen.getByText('1,2')).toBeInTheDocument()
+  })
+
+  it('names the hidden part', () => {
+    setup(bom)
+    expect(screen.getByText('Bản này còn phần nguyên liệu, phụ gia, bạn chưa được cấp quyền xem.')).toBeInTheDocument()
+  })
+
+  it('sends the view-only line back unchanged when another line is edited', async () => {
+    state.saveLines.mockResolvedValue(bom)
+    setup(bom)
+    type(qtyInputs()[0], '3')
+    save()
+    await waitFor(() => expect(state.saveLines).toHaveBeenCalled())
+    const items = state.saveLines.mock.calls[0].flat(3).flatMap((a: unknown) => (a && typeof a === 'object' && 'items' in a ? (a as { items: unknown[] }).items : [a])) as Array<Record<string, unknown>>
+    const sent = items.find((i) => i && typeof i === 'object' && i.id === 1)
+    expect(sent).toMatchObject({ line_no: 1, line_role: 8, component_id: 101, qty: '0.5' })
+    expect(sent).not.toHaveProperty('locked')
+  })
+
+  it('has no delete button in the dialog of a view-only line', () => {
+    setup(bom)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Mở chi tiết dòng' })[0])
+    expect(screen.getByText('Dòng này bạn chỉ được xem, chưa được cấp quyền sửa.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Xóa dòng' })).not.toBeInTheDocument()
   })
 })

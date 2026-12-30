@@ -14,7 +14,7 @@ import { useLegalMutations } from '../hooks/use-legal-mutations'
 import { LEGAL_DIALOG_CONTENT, LEGAL_DIALOG_FOOTER, LEGAL_DIALOG_HEADER } from './legal-dialog-style'
 
 /**
- * Hộp *Gắn thêm mã* vào một tên pháp lý (phase 03 mục 3.7): tìm mã tại máy chủ (từ 2 ký tự, đủ sáu loại mã), tích nhiều mã (tối đa 500) rồi
+ * Hộp *Gắn thêm mã* vào một tên pháp lý (phase 03 mục 3.7): có sẵn danh sách mã, gõ để tìm tại máy chủ, cuộn để tải thêm (đủ sáu loại mã), tích nhiều mã (tối đa 500) rồi
  * `PUT /api/products/legal-name`. Mã đã mang tên khác sẽ bị chuyển sang tên này (máy chủ ghi nhật ký từng mã). Gác `legal_name.write` ở nơi gọi.
  * Hộp không nằm trong `<form>`; Enter ở ô tìm không làm gì.
  */
@@ -23,7 +23,7 @@ export function LegalProductLinkDialog({ legalNameId, legalName, onClose }: { le
   const { linkProducts } = useLegalMutations()
   const [keyword, setKeyword] = useState('')
   const [picked, setPicked] = useState<Map<number, string>>(() => new Map())
-  const { products, isFetching, isError } = useBomComponentSearch(keyword, true)
+  const { products, isFetching, isLoadingMore, isError, loadMore } = useBomComponentSearch(keyword, true)
   const full = picked.size >= MAX_LINK_PRODUCTS
 
   const toggle = (id: number, label: string, on: boolean) =>
@@ -54,11 +54,14 @@ export function LegalProductLinkDialog({ legalNameId, legalName, onClose }: { le
           <DialogTitle>Gắn thêm mã</DialogTitle>
           <DialogDescription>Gắn các mã vào tên "{legalName}". Mã đang gắn pháp lý khác vẫn giữ pháp lý đó.</DialogDescription>
         </DialogHeader>
-        <Input aria-label="Tìm mã" autoFocus placeholder="Gõ từ 2 ký tự của mã hoặc tên…" value={keyword} onChange={(e) => setKeyword(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()} />
-        <ul className="max-h-56 space-y-1 overflow-y-auto rounded-md border p-2" aria-label="Kết quả tìm mã">
-          {keyword.trim().length < 2 && <li className="py-2 text-center text-sm text-muted-foreground">Gõ ít nhất 2 ký tự để tìm</li>}
+        <Input aria-label="Tìm mã" autoFocus placeholder="Tìm mã hoặc tên…" value={keyword} onChange={(e) => setKeyword(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()} />
+        <ul
+          className="max-h-56 space-y-1 overflow-y-auto rounded-md border p-2" aria-label="Kết quả tìm mã"
+          onScroll={({ currentTarget: el }) => el.scrollHeight - el.scrollTop - el.clientHeight < 80 && loadMore()}
+        >
+          {!isFetching && !isError && products.length === 0 && <li className="py-2 text-center text-sm text-muted-foreground">Không có mã nào khớp</li>}
           {isError && <li className="py-2 text-center text-sm text-destructive">Không tìm được, thử lại</li>}
-          {isFetching && <li className="py-2 text-center text-sm text-muted-foreground">Đang tìm…</li>}
+          {isFetching && <li className="py-2 text-center text-sm text-muted-foreground">Đang tải…</li>}
           {products.map((p) => {
             const label = `${p.code} · ${p.name}`
             const on = picked.has(p.id)
@@ -71,6 +74,7 @@ export function LegalProductLinkDialog({ legalNameId, legalName, onClose }: { le
               </li>
             )
           })}
+          {isLoadingMore && <li className="py-2 text-center text-xs text-muted-foreground">Đang tải thêm…</li>}
         </ul>
         <div className="flex flex-wrap gap-1.5 empty:hidden" aria-label="Mã đã chọn">
           {[...picked].map(([id, label]) => (

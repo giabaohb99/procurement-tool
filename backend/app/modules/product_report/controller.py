@@ -11,9 +11,8 @@ from app.core.auth import get_perm_profile, require, user_has_permission
 from app.core.base_controller import pagination
 from app.core.database import get_db
 from app.core.response import success
-from app.core.scoping import apply_scope, scope_condition
-from app.modules.bom.formula_access import DENIED, can_read_formula, combine_bom_conditions, visible_bom_condition
-from app.modules.bom.model import Bom
+from app.core.scoping import apply_scope
+from app.modules.bom.content_access import deny_content, resolve_access
 from app.modules.product.item_role_filter import build_search_condition
 from app.modules.product.model import Product
 
@@ -35,7 +34,7 @@ _DIR = Query(None, max_length=4, description="asc hoặc desc")
 
 
 def _bom_conditions(db: Session, user) -> list:
-    cond = combine_bom_conditions(scope_condition(Bom, "bom", user, get_perm_profile(db, user), "read"), visible_bom_condition(db, user))
+    cond = resolve_access(db, user).bom_condition()
     return [] if cond is None else [cond]
 
 
@@ -45,10 +44,12 @@ def _need_read(db: Session, user, entity: str) -> None:
         raise HTTPException(403, f"Không có quyền: read {entity}")
 
 
-def _need_formula(db: Session, user) -> None:
-    """Báo cáo cùng ruột nói về bán thành phẩm nên cần cả `bom.read` lẫn `bom_formula.read`."""
-    if not can_read_formula(db, user):
-        raise HTTPException(403, DENIED)
+def _core_conditions(db: Session, user) -> list:
+    """Điều kiện của báo cáo cùng ruột: bản mở được và dòng ruột được thấy. Không có `bom.read` lẫn `bom_formula.read` thì 403."""
+    access = resolve_access(db, user)
+    if not access.holds("bom_formula"):
+        deny_content(frozenset({"bom_formula"}))
+    return _bom_conditions(db, user) + access.shown_lines()
 
 
 def _product_query(db: Session, user, action: str, brand_id: int | None, q: str):
@@ -60,14 +61,14 @@ def _product_query(db: Session, user, action: str, brand_id: int | None, q: str)
 
 def _readable(db: Session, user) -> dict[str, bool]:
     readable = {entity: user_has_permission(db, user, entity, "read") for entity in ("bom", "legal_name")}
-    return {**readable, "bom_formula": can_read_formula(db, user)}
+    return {**readable, "bom_content": resolve_access(db, user).holds_all()}
 
 
 def _prepare_readiness(db: Session, user, action: str, issue, item_role, brand_id, q):
     can_read = _readable(db, user)
     wanted = validate_wanted(READINESS_ISSUES, pick_issues(READINESS_ISSUES, can_read), issue)
     query = filter_orderable(_product_query(db, user, action, brand_id, q)).filter(Product.item_role == item_role)
-    return query, scan_readiness(db, query, can_read, _bom_conditions(db, user)), wanted
+    return query, scan_readiness(db, query, can_read, _bom_conditions(db, user), resolve_access(db, user).shown_lines()), wanted
 
 
 def _prepare_cleanup(db: Session, user, action: str, issue, item_role, brand_id, q):
@@ -76,7 +77,7 @@ def _prepare_cleanup(db: Session, user, action: str, issue, item_role, brand_id,
     query = _product_query(db, user, action, brand_id, q).filter(Product.is_active.is_(True))
     if item_role is not None:
         query = query.filter(Product.item_role == item_role)
-    return query, scan_cleanup(db, can_read, _bom_conditions(db, user)), wanted
+    return query, scan_cleanup(db, can_read, _bom_conditions(db, user), resolve_access(db, user).shown_lines()), wanted
 
 
 @router.get("/readiness")
@@ -86,7 +87,7 @@ def get_readiness(issue: list[str] | None = _ISSUE,
                   pg: dict = Depends(pagination), db: Session = Depends(get_db), user=Depends(require("product", "read"))):
     """Mã chưa đủ điều kiện lên đơn (B09): mỗi mã còn thiếu những điều nào, bộ phận nào xử lý.
 
-    Quyền `product.read`. Điều lấy từ định mức cần thêm `bom.read` và `bom_formula.read`, điều lấy từ hồ sơ pháp lý cần thêm `legal_name.read`; thiếu thì điều đó
+    Quyền `product.read`. Điều lấy từ định mức cần quyền xem đủ các loại nội dung định mức và chỉ xét phần người gọi được xem, điều lấy từ hồ sơ pháp lý cần thêm `legal_name.read`; thiếu thì điều đó
     không có trong `summary` lẫn trong dòng, lọc theo nó là 403. `summary` và `charts` (số mã đã xét, số mã còn
     thiếu, theo bộ phận, theo số điều) đều chưa tính lọc `issue`.
     """
@@ -136,7 +137,7 @@ def get_trend(report: Literal["readiness", "cleanup"] = Query(..., description="
     """Số mã còn vướng theo từng ngày, 90 ngày gần nhất, cho hai báo cáo B09 và B16.
 
     Quyền `product.read`. Số do máy ghi mỗi đêm với đủ mọi điều và mọi thương hiệu, nên người thiếu `bom.read` (B09 thêm `legal_name.read`) hoặc
-    chỉ xem được định mức của vài công ty nhận `available: false` và danh sách trống.
+    chỉ xem được một phần định mức nhận `available: false` và danh sách trống.
     """
     return success(list_daily(db, DailyReport[report.upper()], item_role, _readable(db, user), _bom_conditions(db, user)))
 
@@ -153,13 +154,11 @@ def get_same_core(product_id: int | None = Query(None, description="Mã hàng ho
     Quyền `bom.read` và `bom_formula.read`. Không trả nguyên liệu, phụ gia nên không ghi dấu *Xem công thức*. Lượng chưa cộng hao hụt.
     `charts` là số ruột, số ruột dùng chung từ hai mã và mười ruột nhiều mã nhất, chưa tính lọc `product_id`.
     """
-    _need_formula(db, user)
-    return success(same_core_service.list_same_core(db, _bom_conditions(db, user), product_id, q, sort_by, sort_dir, pg["offset"], pg["limit"]))
+    return success(same_core_service.list_same_core(db, _core_conditions(db, user), product_id, q, sort_by, sort_dir, pg["offset"], pg["limit"]))
 
 
 @router.get("/same-core/export")
 def export_same_core(product_id: int | None = Query(None, description="Như danh sách"), q: str = _Q, sort_by: str | None = _CORE_SORT,
                      sort_dir: str | None = _DIR, db: Session = Depends(get_db), user=Depends(require("bom", "export"))):
     """Xuất Excel các mã cùng ruột theo đúng bộ lọc đang xem. Quyền `bom.export`, `bom.read` và `bom_formula.read`; tối đa 5.000 dòng."""
-    _need_formula(db, user)
-    return same_core_service.export_same_core(db, user, _bom_conditions(db, user), product_id, q, sort_by, sort_dir)
+    return same_core_service.export_same_core(db, user, _core_conditions(db, user), product_id, q, sort_by, sort_dir)

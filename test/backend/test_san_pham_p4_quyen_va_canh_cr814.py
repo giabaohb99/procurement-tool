@@ -6,7 +6,8 @@ import pytest
 
 from app.core.entity_models import model_of
 from app.core.permissions import ENTITIES, ENTITY_LABELS
-from app.core.scoping import PUBLIC, SCOPE_FIELDS
+from app.core.scoping import SCOPE_FIELDS
+from app.modules.bom.model import Bom
 from san_pham_p4_api_cr814 import bom_client, build_sample, client_as, data, fk_db, line, make_bom  # noqa: F401
 
 BACKEND = Path(__file__).resolve().parents[2] / "backend"
@@ -17,9 +18,9 @@ if not (BACKEND / "app").exists():
 # ── Khai đủ sổ (them-entity-moi) ────────────────────────────────────────────────
 def test_bom_entity_is_declared_in_every_register():
     from app.seed import STD_ROLES, _SYS_ENTITIES
-    assert "bom" in ENTITIES and ENTITY_LABELS["bom"] and len(ENTITIES) == 108 == len(SCOPE_FIELDS)  # 108 từ duoc-CR-927 (sáu khóa tab của trang sản phẩm)
-    assert SCOPE_FIELDS["bom"] is PUBLIC
-    assert model_of("bom") is None                                    # PUBLIC: KHÔNG khai entity_models.py
+    assert "bom" in ENTITIES and ENTITY_LABELS["bom"] and len(ENTITIES) == 109 == len(SCOPE_FIELDS)  # 109 từ duoc-CR-933 (`bom_material`)
+    assert SCOPE_FIELDS["bom"] == {"owner": "created_by"}             # lọc theo người lập từ duoc-CR-933
+    assert model_of("bom") is Bom
     assert "bom" in _SYS_ENTITIES and "bom" not in STD_ROLES["pur_manager"]["perms"]
     #  duoc-CR-816: bốn vai mẫu `mfg_*` được giữ khóa; ngoài ra chỉ `admin`. So BẰNG tập, `pur_manager` vẫn không.
     assert {key for key, role in STD_ROLES.items() if "bom" in role["perms"]} == {"mfg_manager", "mfg_bom_editor", "mfg_legal", "mfg_bom_viewer"}
@@ -88,7 +89,7 @@ def test_every_bom_route_has_vietnamese_docstring_tag_and_stays_in_its_module(fk
     assert len(routes) == 25, [r.path for r in routes]      # nhân bản (duoc-CR-930) + tám đường hao hụt và tính vật tư (duoc-CR-920, 924) + 13 của P4 + in, xuất một bản (duoc-CR-816) + xuất danh sách (duoc-CR-824 BE-5)
     for r in routes:
         doc = (r.endpoint.__doc__ or "").strip()
-        assert "bom" in r.tags and len(doc.splitlines()[0]) > 15 and re.search(r"Quyền `(bom|bom_formula|bom_where_used|product)\.\w+`", doc), r.path
+        assert "bom" in r.tags and len(doc.splitlines()[0]) > 15 and re.search(r"Quyền `(bom|bom_material|bom_formula|bom_where_used|product)\.\w+`", doc), r.path
     paths = [r.path for r in routes if r.methods and "GET" in r.methods and r.path.startswith("/api/boms")]
     assert paths.index("/api/boms/where-used") < paths.index("/api/boms/{bom_id}")                          # khai trước /{id}
     assert paths.index("/api/boms/export") < paths.index("/api/boms/{bom_id}")

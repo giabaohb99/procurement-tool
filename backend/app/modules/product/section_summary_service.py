@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.bom_codes import BomStatus
 from app.core.supplier_code_codes import SupplierCodeStatus
 from app.modules.attachment.model import FileLink
+from app.modules.bom.content_access import BomAccess
 from app.modules.bom.model import Bom
 from app.modules.bom.where_used_service import count_where_used
 from app.modules.product_supplier_code.model import ProductSupplierCode as Pair
@@ -35,7 +36,7 @@ def count_supplier_codes(query) -> dict:
     return {"total": int(total or 0), "pending": int(waiting or 0)}
 
 
-def build_section_summary(db: Session, product: Product, *, can_read: dict[str, bool], bom_scope, used_scope, pair_query) -> dict:
+def build_section_summary(db: Session, product: Product, *, can_read: dict[str, bool], bom_scope, used_scope, pair_query, access: BomAccess) -> dict:
     """Khóa nào người xem không có quyền thì là `null` (giao diện để trống, không hiện số 0 gây hiểu nhầm)."""
     purchases = files = None
     if can_read["product_purchase_history"]:
@@ -44,7 +45,7 @@ def build_section_summary(db: Session, product: Product, *, can_read: dict[str, 
         files = int(db.scalar(select(func.count()).where(FileLink.entity.in_(FILE_ENTITIES), FileLink.entity_id == product.id)) or 0)
     return {
         "boms": count_boms(db, product.id, bom_scope) if can_read["bom"] else None,
-        "where_used": count_where_used(db, product.id, used_scope, with_formula=can_read["bom_formula"]) if can_read["bom_where_used"] else None,
+        "where_used": count_where_used(db, product.id, used_scope, access=access) if can_read["bom_where_used"] else None,
         "purchases": purchases,
         "supplier_codes": count_supplier_codes(pair_query) if pair_query is not None else None,
         "files": files,

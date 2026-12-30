@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.auth import get_perm_profile, user_has_permission
 from app.core.scoping import scope_condition
+from app.modules.bom.content_access import resolve_access
 
 #  Đối tượng -> (module, model, các cột ghép thành nhãn, khóa quyền xem).
 _LABEL_SOURCES: dict[str, tuple[str, str, tuple[str, ...], str]] = {
@@ -37,7 +38,10 @@ def load_entity_labels(db: Session, user, logs) -> dict[tuple[str, int], str]:
             continue
         model = getattr(import_module(module), name)
         query = db.query(model.id, *(getattr(model, c) for c in columns)).filter(model.id.in_(wanted))
-        scope = scope_condition(model, perm_key, user, get_perm_profile(db, user), "read")
+        if entity == "bom":              # bản của mã nguyên liệu, bán thành phẩm cần thêm quyền loại đó
+            scope = resolve_access(db, user).bom_condition()
+        else:
+            scope = scope_condition(model, perm_key, user, get_perm_profile(db, user), "read")
         if scope is not None:
             query = query.filter(scope)
         for row_id, *parts in query:

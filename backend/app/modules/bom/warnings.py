@@ -31,7 +31,7 @@ TEXT = {
     "pack_qty_zero": "Có dòng tính theo thùng / hộp nhưng quy cách thùng / hộp của bản đang bằng 0, dòng đó không ra lượng",
     "internal_processor_line": "Nơi làm là nhà máy riêng nhưng có dòng do nơi gia công lo",
     "processor_out_of_legal_scope": "Hồ sơ pháp lý của mã không áp dụng cho nơi làm của bản này",
-    "unit_category_mismatch": "Đơn vị của dòng khác nhóm đơn vị tồn của thành phần, không đổi được",
+    "unit_category_mismatch": "Đơn vị của dòng không đổi được sang đơn vị tồn kho của mã, chọn lại đơn vị",
     "missing_density": "Thiếu tỷ trọng để đổi giữa thể tích và khối lượng",
     "unit_no_factor": "Đơn vị chưa có hệ số quy đổi",
     "component_no_stock_unit": "Thành phần chưa có đơn vị tồn",
@@ -39,7 +39,7 @@ TEXT = {
     "neck_mismatch": "Cổ chai và cổ nắp khác nhau",
     "carton_count_mismatch": "Số chai một thùng của thùng khác quy cách thùng của bản",
     "component_inactive": "Thành phần đã ngưng dùng",
-    "component_paused": "Thành phần đang tạm ngưng",
+    "component_paused": "Mã đang ở trạng thái Tạm ngưng, đổi mã khác hoặc mở lại mã",
     "pinned_bom_retired": "Bản ghim đã hết hiệu lực",
 }
 
@@ -127,7 +127,8 @@ def collect_bom_warnings(db: Session, bom: Bom, lines: list[BomLine]) -> list[di
         density = ln.density if ln.density is not None else _default_density(rows, bom, pin)
         conv = convert(Decimal(1), src, dest, Decimal(density) if density is not None else None)
         if not conv.ok and conv.warning in TEXT:
-            out.append(_w(conv.warning, ln.line_no, comp.code))
+            pair = f": dòng khai {src.name}, kho tính {dest.name}" if src is not None else ""
+            out.append(_w(conv.warning, ln.line_no, comp.code + pair))
 
     containers = {attrs[NECK][int(ln.component_id)] for ln in lines if ln.component_id and ln.line_role == bc.BomLineRole.CONTAINER
                   and int(ln.component_id) in attrs[NECK]}

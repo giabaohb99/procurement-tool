@@ -14,6 +14,7 @@ import json
 from fastapi import HTTPException
 from pydantic import ValidationError
 
+from app.core.item_role_limit import list_allowed_item_roles
 from app.core.product_codes import ITEM_ROLE_LABELS, ItemRole
 from app.modules.catalog.item_group_rules import is_material_group_name
 from app.modules.product.barcode_rules import normalize_barcode
@@ -150,6 +151,9 @@ def build(ctx: ToolContext, draft: dict, reserved: frozenset[str] = frozenset())
         missing.append("phân loại hàng (ví dụ Nhãn, Chai Hdpe, Nắp)")
     if missing:
         raise DraftProblem("Còn thiếu " + "; ".join(missing) + ".")
+    allowed = list_allowed_item_roles(ctx.profile, "product", "create")
+    if allowed is not None and int(role) not in allowed:           # duoc-CR-934
+        raise DraftProblem("Bạn chỉ được làm với một số loại hàng, không gồm loại mã này.")
 
     unit = find_active_unit(ctx.db, draft["unit"])
     unit_name = unit.name if unit else ""

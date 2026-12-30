@@ -185,9 +185,9 @@ def test_change_log_masks_formula_columns_at_read_time_not_at_write_time():
     masked = READ_GATED_COLUMNS["tab_bom_line"][1]
     cols = {c.name for c in BomLine.__table__.columns}
     assert masked <= cols                                                                       # tên cột che khớp model
-    assert {"qty", "loss_pct", "density", "component_id", "component_code", "component_text", "same_as_product_id", "note"} == masked
+    assert {"qty", "loss_pct", "density", "component_id", "component_code", "component_text", "component_bom_id", "same_as_product_id", "note"} == masked
     assert READ_GATED_COLUMNS["tab_bom"][1] == {"density"} <= {c.name for c in Bom.__table__.columns}
-    assert {"bom_id", "line_no", "line_role", "qty_basis", "unit_id", "supplied_by", "component_bom_id"}.isdisjoint(masked)
+    assert {"bom_id", "line_no", "line_role", "qty_basis", "unit_id", "supplied_by"}.isdisjoint(masked)
 
 
 def test_request_log_masks_formula_in_real_bodies():

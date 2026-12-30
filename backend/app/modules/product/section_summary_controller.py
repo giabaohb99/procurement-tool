@@ -6,7 +6,7 @@ from app.core.auth import get_perm_profile, require, user_has_permission
 from app.core.database import get_db
 from app.core.response import success
 from app.core.scoping import apply_scope, get_scoped, scope_condition
-from app.modules.bom.formula_access import can_read_formula, combine_bom_conditions, visible_bom_condition
+from app.modules.bom.content_access import combine_conditions, resolve_access
 from app.modules.bom.model import Bom
 from app.modules.product_supplier_code.model import ProductSupplierCode
 
@@ -28,11 +28,11 @@ def get_product_section_summary(pid: int, db: Session = Depends(get_db), user=De
     if product is None:
         raise HTTPException(404, "Không tìm thấy sản phẩm")
     can_read = {key: user_has_permission(db, user, key, "read") for key in TAB_KEYS}
-    can_read["bom_formula"] = can_read_formula(db, user)
     pair_query = None
     if can_read["product_supplier_code"]:
         pair_query = apply_scope(db.query(ProductSupplierCode).filter(ProductSupplierCode.product_id == pid), ProductSupplierCode,
                                  "product_supplier_code", user, profile, "read")
-    shown = visible_bom_condition(db, user)
-    bom_scope, used_scope = (combine_bom_conditions(scope_condition(Bom, key, user, profile, "read"), shown) for key in ("bom", "bom_where_used"))
-    return success(build_section_summary(db, product, can_read=can_read, pair_query=pair_query, bom_scope=bom_scope, used_scope=used_scope))
+    access = resolve_access(db, user)
+    bom_scope = access.bom_condition()
+    used_scope = combine_conditions(scope_condition(Bom, "bom_where_used", user, profile, "read"), bom_scope)
+    return success(build_section_summary(db, product, can_read=can_read, pair_query=pair_query, bom_scope=bom_scope, used_scope=used_scope, access=access))

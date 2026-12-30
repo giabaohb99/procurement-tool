@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.core import reference_guard
 from app.core.audit import record
 from app.core.auth import hash_password, perm_cache_clear
+from app.core.item_role_limit import ITEM_ROLE_DIM
 from app.core.password_policy import validate_password
 from app.modules.employee.model import Employee
 
@@ -345,7 +346,7 @@ def get_user_scope(db: Session, user_id: int, role_id: int) -> dict:
     """CR-086: phòng ban LƯU bằng id nhưng API vẫn trả TÊN — giao diện phân quyền (cả bản cũ lẫn
     v2) chọn phòng theo tên. Đổi tên phòng thì id đứng yên, tên trả ra tự chạy theo."""
     out = {"companies": [], "departments": [], "employees": [],
-           "exclude_companies": [], "exclude_departments": [], "exclude_employees": []}
+           "exclude_companies": [], "exclude_departments": [], "exclude_employees": [], "item_roles": []}
     rows = db.query(UserScope).filter(UserScope.user_id == user_id, UserScope.role_id == role_id).all()
     from app.modules.department.model import Department
     ids = [int(r.value) for r in rows if r.dim == "department" and (r.value or "").isdigit()]
@@ -357,6 +358,8 @@ def get_user_scope(db: Session, user_id: int, role_id: int) -> dict:
             out["exclude_companies" if r.is_exclude else "companies"].append(v)
         elif r.dim == "employee":
             out["exclude_employees" if r.is_exclude else "employees"].append(v)
+        elif r.dim == ITEM_ROLE_DIM:
+            out["item_roles"].append(v)
         else:
             # id → tên hiện hành; dòng chưa đổi được (tên không suy ra id) thì giữ nguyên tên
             name = dep_by_id.get(v, r.value) if isinstance(v, int) else r.value
@@ -365,7 +368,10 @@ def get_user_scope(db: Session, user_id: int, role_id: int) -> dict:
 
 
 def set_user_scope(db: Session, user_id: int, role_id: int, data: ScopeUpdate, actor_id: int) -> None:
-    db.query(UserScope).filter(UserScope.user_id == user_id, UserScope.role_id == role_id).delete()
+    replaced = db.query(UserScope).filter(UserScope.user_id == user_id, UserScope.role_id == role_id)
+    if data.item_roles is None:          # giao diện cũ không biết ô này: đừng xóa giới hạn người khác đã khai
+        replaced = replaced.filter(UserScope.dim != ITEM_ROLE_DIM)
+    replaced.delete()
 
     def add(dim, value, exc):
         db.add(UserScope(user_id=user_id, role_id=role_id, entity="", dim=dim, value=str(value),
@@ -388,12 +394,14 @@ def set_user_scope(db: Session, user_id: int, role_id: int, data: ScopeUpdate, a
         add("employee", e, False)
     for e in data.exclude_employees:
         add("employee", e, True)
+    for item_role in dict.fromkeys(data.item_roles or []):
+        add(ITEM_ROLE_DIM, int(item_role), False)
     db.commit()
     perm_cache_clear(user_id)
     #  Đếm chứ không liệt kê: một phạm vi rộng có thể là hàng trăm mã phòng ban.
     #  Con số cho biết ĐỘ RỘNG vừa đổi — chi tiết thì tra `tab_request_log` cùng
     #  `request_id`, ở đó có nguyên thân request.
-    kept = len(data.companies) + len(data.departments) + len(data.employees)
+    kept = len(data.companies) + len(data.departments) + len(data.employees) + len(data.item_roles or [])
     excluded = (len(data.exclude_companies) + len(data.exclude_departments)
                 + len(data.exclude_employees))
     role_name = (_role_names(db, [role_id]) or [f"#{role_id}"])[0]

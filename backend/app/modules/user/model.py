@@ -77,7 +77,7 @@ class UserScope(Base, AuditMixin):
 
     entity = ''  → áp CHUNG cho mọi chức năng (phạm vi tổng);
     entity = 'purchase_request'... → override riêng cho chức năng đó.
-    dim = company (value = company_id) | department (value = tên phòng ban).
+    dim = company (value = company_id) | department (value = tên phòng ban) | employee | item_role (value = số `ItemRole`, duoc-CR-934).
     is_exclude = True → loại trừ giá trị này.
     """
 
@@ -86,6 +86,6 @@ class UserScope(Base, AuditMixin):
     user_id: Mapped[int] = mapped_column(BigInteger, index=True)
     role_id: Mapped[int] = mapped_column(BigInteger, default=0, index=True)  # phạm vi theo từng vai trò của user
     entity: Mapped[str] = mapped_column(String(50), default="", index=True)  # dự phòng override theo chức năng
-    dim: Mapped[str] = mapped_column(String(20), default="company")          # company | department | employee
+    dim: Mapped[str] = mapped_column(String(20), default="company")          # company | department | employee | item_role
     value: Mapped[str] = mapped_column(String(100), default="")
     is_exclude: Mapped[bool] = mapped_column(Boolean, default=False)

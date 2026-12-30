@@ -24,6 +24,7 @@ import sys
 from pathlib import Path
 
 from app.core import code_sets  # noqa: F401  (nạp cho đủ sổ đăng ký)
+from app.core.bom_content import BOM_CONTENT_TYPES
 from app.core.status_catalog import all_sets
 
 _REL = Path("frontend-v2") / "src" / "shared" / "constants" / "statuses.ts"
@@ -103,6 +104,13 @@ def render() -> str:
                 f"\n/** {cs.title} — khóa → mã gửi lên backend. */\n"
                 f"export const {_const_name(name)}_CODE = {{\n{body},\n}} as const\n"
             )
+
+    #  Loại nội dung của định mức (duoc-CR-933): vai dòng nào, loại mã nào thuộc khóa quyền nào.
+    types = ",\n".join("  " + json.dumps({"entity": t.entity, "label": t.label, "line_roles": sorted(map(int, t.line_roles)),
+                                           "item_roles": sorted(map(int, t.item_roles)), "header_fields": list(t.header_fields)},
+                                          ensure_ascii=False) for t in BOM_CONTENT_TYPES)
+    parts.append("\n/** Loại nội dung của định mức; loại đầu tiên là loại gốc, mở bản. Khai ở `backend/app/core/bom_content.py`. */\n"
+                 f"export const BOM_CONTENT_TYPES = [\n{types},\n] as const\n")
 
     registry = ",\n".join(f"  {n}: {_const_name(n)}" for n in names)
     parts.append(

@@ -72,7 +72,7 @@ def test_approve_needs_its_own_approve_key_and_admin_has_everything(fk_db, world
 
 def test_supplier_codes_have_their_own_permission_key():
     """duoc-CR-927 thay quyết 1 của P5 (dùng ké `product`, `bom`, `supplier`) bằng khóa riêng của tab."""
-    assert "product_supplier_code" in ENTITIES and len(ENTITIES) == 108 == len(SCOPE_FIELDS)
+    assert "product_supplier_code" in ENTITIES and len(ENTITIES) == 109 == len(SCOPE_FIELDS)
 
 
 def test_every_controller_file_calls_apply_scope_or_get_scoped_itself():

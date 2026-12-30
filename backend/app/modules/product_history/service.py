@@ -12,8 +12,10 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.action_catalog import label_of_action
-from app.core.change_log_read_policy import audit_message_for_viewer, mask_changes_for_viewer, viewer_gates
+from app.core.change_log_read_policy import audit_message_for_viewer, mask_changes_for_viewer, open_bom_gates, viewer_gates
+from app.core.bom_content import ALL_CONTENT
 from app.modules.audit.model import AuditLog
+from app.modules.bom.content_access import load_user_view
 from app.modules.change_log.model import ChangeLog
 from app.modules.formula_view_session.access import can_view_stats
 from app.modules.formula_view_session.model import FormulaViewSession
@@ -85,6 +87,9 @@ def build_history(db: Session, user, spec: HistorySpec, object_id: int, *, befor
     request_ids = {k for k in (_request_key(r) for r in page) if k}
     changes, truncated = _changes_of_page(db, spec, object_id, request_ids)
     gates = viewer_gates(db, user)
+    if spec.name == "bom":                   # hỏi theo đúng bản này: người chỉ xem được bản mình lập vẫn đọc đủ lịch sử của nó
+        view = load_user_view(db, user, object_id)
+        gates = open_bom_gates(gates, visible=view.visible, everything=view.reads == ALL_CONTENT)
     by_request: dict[bytes, list[dict]] = {}
     for c in changes:
         by_request.setdefault(bytes(c.request_id), []).append(serialize_change(c))

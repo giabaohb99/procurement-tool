@@ -1286,7 +1286,7 @@ def test_c1_lich_su_mua_hang_che_ncc_o_backend_khi_thieu_quyen_supplier_read(wor
                                  qty_order=1, price=1000, amount=1000))
     world.db.commit()
 
-    khong_ncc = world.grant("a1", "product", scope="all")
+    khong_ncc = world.grant("a1", "product_purchase_history", scope="all")
     ra = read_body(ph_ctl.product_purchase_history("SP_A", "", filters=HistoryFilter(), pg=PAGE, db=world.db, user=khong_ncc.user))
     assert ra["total"] == 1, "phải có dòng thật rồi mới khẳng định"
     assert ra["items"][0]["supplier_code"] == "" and ra["items"][0]["supplier_name"] == ""

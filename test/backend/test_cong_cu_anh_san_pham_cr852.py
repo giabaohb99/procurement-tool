@@ -19,6 +19,7 @@ KEY = "ANHCR852"
 @pytest.fixture
 def ai_ctx(db, world, monkeypatch):
     monkeypatch.setattr(ToolContext, "can", lambda self, entity, action="read": True)
+    world.grant("a1", "product", "all")    # duoc-CR-934: công cụ lọc theo phạm vi của người hỏi
     return ToolContext(db=db, user=world.actor("a1").user)
 
 

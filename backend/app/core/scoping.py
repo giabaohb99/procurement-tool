@@ -17,6 +17,8 @@ from sqlalchemy import and_, exists, false, func, or_, select
 from sqlalchemy.sql.elements import False_
 
 from app.core.auth import get_perm_profile  # noqa: F401  (re-export tiện dùng)
+from app.core.bom_content import CONTENT_ENTITIES
+from app.core.item_role_limit import build_item_role_condition
 
 log = logging.getLogger("app.scoping")
 
@@ -119,6 +121,7 @@ SCOPE_FIELDS = {
     # `mo-hinh-du-lieu-san-pham.md`). Lọc chúng theo pháp nhân là cắt đứt chính
     # mối nối đó: đơn của công ty A trỏ vào mã sản phẩm do công ty B nhập.
     # Muốn giấu NCC thì tắt bằng QUYỀN `supplier.read`, không phải bằng phạm vi.
+    #  duoc-CR-934: giới hạn theo loại hàng của từng người áp riêng ở `core/item_role_limit.py`, không phải bằng cột ở đây.
     "product":          PUBLIC,
     "supplier":         PUBLIC,
     # Dữ liệu thị trường BÊN NGOÀI (tờ khai hải quan GTT02, bao-CR-470): không thuộc
@@ -398,11 +401,10 @@ SCOPE_FIELDS = {
     #  duoc-CR-812: pháp lý sản phẩm — dữ liệu gốc dùng chung mọi pháp nhân (tên pháp lý gắn mã, mà mã là PUBLIC); giấu thì
     #  tắt bằng QUYỀN `legal_name.read` (chỉ `admin` có sẵn), không bằng phạm vi.
     "legal_name":       PUBLIC,
-    #  duoc-CR-814: định mức sản phẩm — công thức gốc dùng chung mọi pháp nhân (mã là PUBLIC), không có cột chủ sở hữu để lọc dòng;
-    #  giấu bằng QUYỀN `bom.read` (chỉ `admin` có sẵn), không bằng phạm vi.
-    "bom":              PUBLIC,
+    #  duoc-CR-933: mỗi loại nội dung của định mức một khóa, lọc theo NGƯỜI LẬP bản. Định mức không có pháp nhân hay phòng ban nên chỉ
+    #  còn ba mức: của tôi, của người được chọn (ô Nhân sự ở phạm vi tài khoản), tất cả.
+    **{entity: {"owner": "created_by"} for entity in CONTENT_ENTITIES},
     #  duoc-CR-927: khóa của từng tab trang sản phẩm. Mã và định mức là dữ liệu gốc dùng chung nên cũng không lọc dòng.
-    "bom_formula":      PUBLIC,
     "bom_where_used":   PUBLIC,
     "product_purchase_history": PUBLIC,
     "product_history":  PUBLIC,
@@ -1166,7 +1168,8 @@ def _grant_scope_condition(model, entity: str, user, profile: dict, action: str 
         base = or_(rc, dept_add) if (rc is not None and dept_add is not None) else rc
         ec = _explicit_cond(model, entity, scopeconf, profile)   # thu hẹp: company include + mọi loại trừ
         sc = _source_limit_cond(model, entity, g)                # vai giới hạn theo nguồn (plan Sản xuất điều 52)
-        parts = [c for c in (base, ec, sc) if c is not None]
+        ic = build_item_role_condition(model, entity, g)         # chỉ một số loại hàng (duoc-CR-934)
+        parts = [c for c in (base, ec, sc, ic) if c is not None]
         if not parts:
             return None           # grant này thấy tất cả → không lọc
         conds.append(and_(*parts))

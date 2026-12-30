@@ -60,12 +60,13 @@ describe('BomActionBar', () => {
     expect(state.revise).not.toHaveBeenCalled()
   })
 
-  it('active bom: only "Lập bản sửa" as a button; an existing replacement (200) is reported and opened in edit mode', async () => {
+  it('active bom: "Lập bản sửa" is in the menu; an existing replacement (200) is reported and opened in edit mode', async () => {
     state.perms = new Set(['bom.create', 'bom.write', 'bom.delete'])
     state.revise.mockResolvedValue({ bom: { id: 9, status: 1, updated_by_name: 'Người B', updated_at: '2026-12-15 03:00:00' }, created: false, message: 'Đã có bản sửa đang mở' })
     renderBar(bom(3))
     expect(screen.queryByRole('button', { name: /^Sửa$/ })).toBeNull()
-    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: /Lập bản sửa/ }))
+    await openMenu()
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Lập bản sửa' }))
     await waitFor(() => expect(state.navigate).toHaveBeenCalledWith('/production/boms/9?edit=1'))
     expect(state.revise).toHaveBeenCalledTimes(1)
     expect(state.toast.mock.calls[0][0]).toContain('Đã có bản sửa đang mở')
@@ -76,16 +77,17 @@ describe('BomActionBar', () => {
     state.perms = new Set(['read', 'write', 'create', 'approve', 'export'].map((a) => `bom.${a}`))
     renderBar(bom(3))
     expect(screen.queryByRole('button', { name: /^Sửa$/ })).toBeNull()
-    expect(screen.getByRole('button', { name: /Lập bản sửa/ })).toBeInTheDocument()
+    expect(screen.getAllByRole('button').map((b) => b.textContent || b.getAttribute('aria-label'))).toEqual(['Đổi trạng thái', 'Thao tác khác'])
     await openMenu()
-    expect(screen.getAllByRole('menuitem').map((m) => m.textContent?.trim())).toEqual(['Xuất Excel'])
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent?.trim())).toEqual(['Lập bản sửa', 'Nhân bản', 'Đặt mặc định', 'Xuất Excel'])
   })
 
-  it('"Nhân bản" makes one copy per press even on double clicks, then opens it for editing', async () => {
+  it('"Nhân bản" makes one copy, then opens it for editing', async () => {
     state.perms = new Set(['bom.create'])
     state.duplicate.mockResolvedValue({ id: 12, code: 'BDM_X_05', status: 1 })
     renderBar(bom(4))
-    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: 'Nhân bản' }))
+    await openMenu()
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Nhân bản' }))
     await waitFor(() => expect(state.navigate).toHaveBeenCalledWith('/production/boms/12?edit=1'))
     expect(state.duplicate).toHaveBeenCalledTimes(1)
     expect(state.toast).toHaveBeenCalledWith('Đã nhân bản BDM_X_02 thành bản nháp BDM_X_05')
@@ -95,7 +97,8 @@ describe('BomActionBar', () => {
     state.perms = new Set(['bom.create'])
     state.duplicate.mockRejectedValue({ response: { status: 400, data: { error: { message: 'Mã được làm ra đã ngưng dùng' } } } })
     renderBar(bom(3))
-    fireEvent.click(screen.getByRole('button', { name: 'Nhân bản' }))
+    await openMenu()
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Nhân bản' }))
     await waitFor(() => expect(state.error).toHaveBeenCalledWith('Mã được làm ra đã ngưng dùng'))
     expect(state.navigate).not.toHaveBeenCalled()
   })
@@ -185,25 +188,27 @@ describe('BomActionBar', () => {
   })
 
   //  duoc-CR-824 đợt 2b: lối vào B08 (so với bản trước) và B04 (in).
-  it('"So với bản trước" links to the compare page only when the bom replaces another one and the viewer has bom.read', () => {
+  it('"So với bản trước" links to the compare page only when the bom replaces another one and the viewer has bom.read', async () => {
     state.perms = new Set(['bom.read'])
     const { unmount } = renderBar(bom(1, { replaces_bom_id: 2 }))
-    expect(screen.getByRole('link', { name: /So với bản trước/ })).toHaveAttribute('href', '/production/boms/compare?a=2&b=3')
+    await openMenu()
+    expect(screen.getByRole('menuitem', { name: /So với bản trước/ })).toHaveAttribute('href', '/production/boms/compare?a=2&b=3')
     unmount()
     renderBar(bom(1))
-    expect(screen.queryByRole('link', { name: /So với bản trước/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Thao tác khác' })).toBeNull()
   })
 
-  it('the "In" button needs bom.print and opens the choice dialog, not the sheet itself', async () => {
+  it('"In phiếu" needs bom.print and opens the choice dialog, not the sheet itself', async () => {
     state.perms = new Set(['bom.read'])
     const { unmount } = renderBar(bom(3))
-    expect(screen.queryByRole('button', { name: 'In' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Thao tác khác' })).toBeNull()
     unmount()
     state.perms = new Set(['bom.read', 'bom.print'])
     const open = vi.fn()
     vi.stubGlobal('open', open)
     renderBar(bom(3))
-    await userEvent.click(screen.getByRole('button', { name: 'In' }))
+    await openMenu()
+    await userEvent.click(screen.getByRole('menuitem', { name: 'In phiếu' }))
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
     expect(open).not.toHaveBeenCalled()
     vi.unstubAllGlobals()

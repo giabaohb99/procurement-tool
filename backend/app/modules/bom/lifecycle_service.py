@@ -78,7 +78,7 @@ def revise_bom(db: Session, bom_id: int, user_id: int) -> LifecycleResult:
     return LifecycleResult(new, created=True)
 
 
-def activate_bom(db: Session, bom_id: int, user_id: int) -> LifecycleResult:
+def activate_bom(db: Session, bom_id: int, user_id: int, *, name_chain: bool = False) -> LifecycleResult:
     """Nháp / chờ duyệt -> hiệu lực; chỉ nhận cờ mặc định khi bộ chưa có bản mặc định.
 
     Bản thay cũng vậy (duoc-CR-923): bản cũ giữ nguyên trạng thái, cờ mặc định và ngày. Đổi mặc định bằng `set_default_bom`, bỏ bản
@@ -95,7 +95,7 @@ def activate_bom(db: Session, bom_id: int, user_id: int) -> LifecycleResult:
         bom.status, bom.is_default, bom.updated_by = bc.BomStatus.ACTIVE, not taken, user_id
         flush_or_conflict(db, "Đã có bản mặc định khác cùng bộ, tải lại rồi thử lại")
         notes = roll_over_product(db, bom.product_id, user_id, today)
-        check_bom_graph(db, bom.product_id)
+        check_bom_graph(db, bom.product_id, name_chain=name_chain)
         commit_or_conflict(db, "Bản định mức vừa bị đổi bởi người khác, tải lại rồi thử lại")
     safe_record(db, user_id, bom.id, "bom_status", f"Lên hiệu lực {bom.code}" + (" (mặc định)" if bom.is_default else ""))
     record_notes(db, user_id, notes)
@@ -103,7 +103,7 @@ def activate_bom(db: Session, bom_id: int, user_id: int) -> LifecycleResult:
     return LifecycleResult(bom)
 
 
-def set_default_bom(db: Session, bom_id: int, user_id: int) -> LifecycleResult:
+def set_default_bom(db: Session, bom_id: int, user_id: int, *, name_chain: bool = False) -> LifecycleResult:
     """Đặt bản hiệu lực làm mặc định của bộ; cờ của bản đang mặc định bị xóa trước, đẩy xuống rồi mới đặt cờ mới."""
     with bom_write_guard(db):
         bom = lock_row(db, Bom, bom_id, NOT_FOUND)
@@ -119,7 +119,7 @@ def set_default_bom(db: Session, bom_id: int, user_id: int) -> LifecycleResult:
         flush_or_conflict(db, "Không bỏ được cờ mặc định cũ, tải lại rồi thử lại")
         bom.is_default, bom.updated_by = True, user_id
         flush_or_conflict(db, "Đã có bản mặc định khác cùng bộ, tải lại rồi thử lại")
-        check_bom_graph(db, bom.product_id)
+        check_bom_graph(db, bom.product_id, name_chain=name_chain)
         commit_or_conflict(db, "Bản định mức vừa bị đổi bởi người khác, tải lại rồi thử lại")
     safe_record(db, user_id, bom.id, "bom_status", f"Đặt mặc định {bom.code}")
     return LifecycleResult(bom)

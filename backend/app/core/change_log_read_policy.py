@@ -26,7 +26,7 @@ REASON_NO_PERMISSION = "no_permission"
 REASON_NOT_STORED = "not_stored"
 
 _BOM_READ: Gate = (("bom", "read"),)
-_FORMULA_READ: Gate = (("bom_formula", "read"),)      # duoc-CR-927: dòng sửa không mang vai nên không tách được bao bì khỏi công thức, đóng hết
+_FORMULA_READ: Gate = (("bom_formula", "read"),)      # mốc *xem đủ mọi loại*: dòng sửa không mang vai nên không tách được từng loại, đóng hết
 _SUPPLIER_CODE_READ: Gate = (("product_supplier_code", "read"),)
 _LEGAL_READ: Gate = (("legal_name", "read"),)
 _STOCK_VALUE_READ: Gate = (("stock_value", "read"),)   # bao-CR-810 D18: tiền phiếu kho
@@ -35,7 +35,7 @@ _PRODUCTION_PRICE_READ: Gate = (("production_price", "read"),)   # đơn giá gi
 #  Bảng -> (cổng, tập cột bị che). Đúng tám cột P4 đã che lúc ghi và `tab_bom.density`.
 READ_GATED_COLUMNS: dict[str, tuple[Gate, frozenset[str]]] = {
     "tab_bom_line": (_FORMULA_READ, frozenset({"qty", "loss_pct", "density", "component_id", "component_code",
-                                           "component_text", "same_as_product_id", "note"})),
+                                           "component_text", "component_bom_id", "same_as_product_id", "note"})),
     "tab_bom": (_FORMULA_READ, frozenset({"density"})),
     "tab_stock_doc_line": (_STOCK_VALUE_READ, frozenset({"unit_cost", "amount", "expense_amount", "sale_price", "sale_amount"})),
     "tab_stock_doc": (_STOCK_VALUE_READ, frozenset({"extra_cost"})),
@@ -90,8 +90,23 @@ def viewer_gates(db, user) -> frozenset[Pair]:
     from app.core.auth import user_has_permission
 
     held = frozenset(p for p in REQUIRED_PAIRS if user_has_permission(db, user, p[0], p[1]))
-    #  `bom_formula` chỉ có nghĩa khi đi kèm `bom` (như `bom/formula_access.can_read_formula`).
-    return held if _BOM_READ[0] in held else held - set(_FORMULA_READ)
+    #  Phạm vi định mức theo người lập (duoc-CR-933) mà một dòng nhật ký không cho biết bản của ai: ở màn chung chỉ mở cho người xem
+    #  được của mọi người. Lịch sử của MỘT bản thì mở lại theo đúng bản đó (`open_bom_gates`).
+    if held & {*_BOM_READ, *_FORMULA_READ}:
+        from app.modules.bom.content_access import resolve_access
+
+        access = resolve_access(db, user)
+        if access.bom_condition() is not None:
+            held -= set(_BOM_READ)
+        if not access.sees_all:
+            held -= set(_FORMULA_READ)
+    return held
+
+
+def open_bom_gates(gates: frozenset[Pair], *, visible: bool, everything: bool) -> frozenset[Pair]:
+    """Cổng khi xem lịch sử của MỘT bản định mức: `visible` mở được bản, `everything` xem được mọi loại nội dung của nó."""
+    gates = gates - {*_BOM_READ, *_FORMULA_READ}
+    return gates | set(_BOM_READ if visible else ()) | set(_FORMULA_READ if everything else ())
 
 
 def viewer_gates_of(db, viewer) -> frozenset[Pair]:

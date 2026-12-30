@@ -61,7 +61,9 @@ export function ProductReportSameCoreTable({ viewSelect }: { viewSelect: ReactNo
   const f = useProductReportFilters(SORT_KEYS)
   const { data, isLoading, isError, refetch } = useSameCore(f.params)
   const [productKeyword, setProductKeyword] = useState('')
-  const found = useBomComponentSearch(productKeyword, can('product', 'read')).products.map((p) => ({ value: String(p.id), label: `${p.code} · ${p.name}` }))
+  const [productOpen, setProductOpen] = useState(false)
+  const products = useBomComponentSearch(productKeyword, productOpen && can('product', 'read'))
+  const found = products.products.map((p) => ({ value: String(p.id), label: `${p.code} · ${p.name}`, keywords: products.searchedFor }))
   const picked = f.productId === undefined ? '' : String(f.productId)
   const pickedLabel = (() => {
     const own = data?.items.find((r) => r.product_id === f.productId)
@@ -74,8 +76,9 @@ export function ProductReportSameCoreTable({ viewSelect }: { viewSelect: ReactNo
 
   const search = <SearchField value={f.keyword} onChange={f.setKeyword} aria-label="Tìm mã hàng, mã ruột" placeholder="Tìm mã hàng, tên, mã ruột…" placeholderShort="Tìm mã, tên…" className="h-9 w-full" />
   const productSelect = can('product', 'read') && (
-    <SearchSelect ariaLabel="Cùng ruột với mã" clearable placeholder="Cùng ruột với mã…" searchPlaceholder="Gõ mã hàng hoặc mã ruột" emptyMessage="Gõ từ 2 ký tự để tìm mã."
-      value={picked} options={options} onSearchChange={setProductKeyword} onChange={(v) => f.setFilter(REPORT_KEYS.product, v || null)} />
+    <SearchSelect ariaLabel="Cùng ruột với mã" clearable placeholder="Cùng ruột với mã…" searchPlaceholder="Tìm mã hàng hoặc mã ruột…" emptyMessage={products.isFetching ? 'Đang tải…' : 'Không có mã nào khớp'}
+      value={picked} options={options} onSearchChange={setProductKeyword} onOpenChange={setProductOpen} onReachEnd={products.loadMore} loadingMore={products.isLoadingMore}
+      onChange={(v) => f.setFilter(REPORT_KEYS.product, v || null)} />
   )
   const charts = data && <ProductReportSameCoreCharts charts={data.charts} selectedId={picked} onSelect={(id) => f.setFilter(REPORT_KEYS.product, id)} />
   const renderExport = (compact: boolean) => (
