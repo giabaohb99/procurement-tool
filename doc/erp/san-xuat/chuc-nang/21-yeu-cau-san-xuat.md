@@ -151,7 +151,7 @@ Bảng ngoài chỉ hiện các ô chính. Bấm **nút cây viết** để ghi 
 
 Các ô khóa (Mã hàng, Phân loại, Tên hàng, Tên pháp lý, ĐVT) lấy từ danh mục Sản phẩm. Thấy sai thì sửa ở danh mục, không sửa ở đây.
 
-**Duyệt nhãn, khảo sát vật tư bao bì, dự trù nhãn, dự trù BTP không ghi ở yêu cầu.** Máy giữ bốn thông tin này theo dòng của *Đơn hàng sản xuất*, vì một dòng yêu cầu có thể lên hai đơn ở hai nơi gia công. Chỗ ghi trên màn còn chờ chốt, xem điểm 1 ở [mục 13](#13-điểm-còn-chờ-chốt).
+**Duyệt nhãn, khảo sát vật tư bao bì, dự trù nhãn, dự trù BTP không ghi ở yêu cầu.** Máy giữ bốn thông tin này theo dòng của *Đơn hàng sản xuất*, vì một dòng yêu cầu có thể lên hai đơn ở hai nơi gia công. Yêu cầu chỉ xem kết quả, ví dụ *Chưa lên đơn*, *Chưa duyệt*, *Đã duyệt 1/2 đơn* hoặc *Đã duyệt*. Chỗ ghi ở đơn hàng còn chờ chốt, xem điểm 1 ở [mục 13](#13-điểm-còn-chờ-chốt).
 
 *Số ngày sản xuất* máy tính: ngày yêu cầu sẵn kho trừ ngày lập yêu cầu. Ví dụ lập 02/01, cần sẵn kho 06/02 thì ghi 35 ngày.
 
