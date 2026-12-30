@@ -2,13 +2,14 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 1.3 | 29/12/2026 | NSU209 | Theo màn đã làm và plan điều 59 tới 73: sửa thẳng trên trang đơn, ba ô số lượng, bốn ô nhãn, ngày của nơi gia công ghi được từ lúc nháp, hộp Đổi trạng thái, thẻ Công nợ, đủ trường ở Thông tin chung. Lời hướng dẫn cho người dùng ở [tài liệu 22](22-huong-dan-yeu-cau-va-don-hang-san-xuat.md) | bao-CR-810 |
+| 1.4 | 30/12/2026 | NSU209 | Viết lại theo giao diện sáng 29/12 (mã 0f0b42186), vì chủ dự án chốt dùng lại giao diện này trên erp-v2. Luật máy chủ có sau đó mà vẫn đúng với giao diện này thì giữ: điều kiện *Đã có lịch SX*, số còn lại thấp nhất là 0, bỏ *Chờ duyệt* ở phần bộ phận, hủy và đóng đơn, quyền đơn giá theo công ty | bao-CR-810 |
+| 1.3 | 29/12/2026 | NSU209 | Viết theo giao diện mới. Giao diện này và bản tài liệu của nó nằm ở nhánh san-xuat-giao-dien-moi | bao-CR-810 |
 | 1.2 | 26/12/2026 | NSU209 | Nháp, đã sửa theo rà của Agent 4 và bản mẫu 1.1: đổi nơi gia công thì duyệt lại, *Thêm SP* cho đơn không từ yêu cầu, *Chờ tôi duyệt*, ô lọc, nút làm lại khi vào sổ lỗi | Cấp số khi bắt đầu lập trình |
 | 1.1 | 26/12/2026 | NSU209 | Sửa theo plan 0.7 và bản mẫu 1.0: ô *Công ty*, nút *Sửa*, *Đóng đơn* bỏ đặt tay, đơn đã hủy chỉ Quản lý sản xuất đổi, nhắc ba số, cột *HSD còn lại* | |
 | 1.0 | 26/12/2026 | NSU209 | Viết lại từ đầu theo hai chứng từ. Màn hình chưa lập trình | |
 | 0.4 | 25/12/2026 | chưa giao | Hết dùng: một đơn một mã hàng, một chứng từ. [Bản lưu để tra](../nghien-cuu/31-don-hang-gia-cong-ban-0-4.md) | |
 
-Tài liệu đi cặp với [`21` Yêu cầu sản xuất](21-yeu-cau-san-xuat.md). Tên nút, tên ô, tên thẻ lấy đúng theo [bản mẫu màn hình](../plans/261225-yeu-cau-va-don-hang-san-xuat/ban-mau-man-hinh.html) bản 2.7; danh sách trường đầy đủ kèm ai được sửa ở [danh sách trường](../plans/261225-yeu-cau-va-don-hang-san-xuat/danh-sach-truong.md). Lý do và các điều đã chốt nằm ở [plan](../plans/261225-yeu-cau-va-don-hang-san-xuat/plan.md).
+Tài liệu đi cặp với [`21` Yêu cầu sản xuất](21-yeu-cau-san-xuat.md). Tên nút, tên ô, tên thẻ lấy đúng theo màn đang dùng. [Bản mẫu màn hình](../plans/261225-yeu-cau-va-don-hang-san-xuat/ban-mau-man-hinh.html) trong kế hoạch nay là của giao diện mới, khác tài liệu này. Lý do và các điều đã chốt nằm ở [plan](../plans/261225-yeu-cau-va-don-hang-san-xuat/plan.md).
 
 ## Mục lục
 
@@ -73,7 +74,7 @@ Cách dùng giống Đơn mua hàng: có danh sách, có trạng thái, có duy�
 | Vai | Việc trên Đơn hàng sản xuất |
 |---|---|
 | **Chuyên viên Sản xuất** | Lên đơn, sửa đơn, tách đơn, gửi duyệt, in, ghi ngày mốc, ghi nhập kho, đính chứng từ, đóng đơn. Giai đoạn này kiêm luôn việc kho của đơn |
-| **Quản lý sản xuất** | Là một trong bảy bộ phận duyệt; theo dõi mọi đơn; làm được mọi việc của Chuyên viên trên đơn; **chỉ vai này** đổi người phụ trách, hủy đơn và mở lại đơn đã đóng |
+| **Quản lý sản xuất** | Là một trong bảy bộ phận duyệt; theo dõi mọi đơn; làm được mọi việc của Chuyên viên trên đơn; **chỉ vai này** hủy đơn và mở lại đơn đã đóng |
 | **Sáu bộ phận duyệt khác**: Pháp lý; Nguyên liệu, BTP; Vật tư bao bì; Giá vốn; Sự cố; QLDL | Ghi thông tin của mình cho từng sản phẩm rồi duyệt |
 | **Kinh doanh, Trưởng phòng Kinh doanh** | Không mở màn này. Xem tiến độ trên Yêu cầu sản xuất |
 
@@ -88,8 +89,8 @@ Tiếp ví dụ ở tài liệu 21: *YCSX00101* cần 5.000 gói mã A và 3.000
 | 05/01 | Chuyên viên | *Tách đơn*: đưa dòng B sang đơn mới *DHSX00202* | DHSX00201 về *Chưa gửi đơn*; DHSX00202 là *Bổ sung Pháp lý* |
 | 05/01 | Pháp lý | Duyệt DHSX00201 | *Chưa gửi đơn*, đang duyệt 1/7. Sáu bộ phận còn lại nhận việc cùng lúc |
 | 07/01 | Sáu bộ phận | Duyệt xong, ai trước cũng được | *Chưa gửi đơn*, đủ duyệt |
-| 08/01 | Chuyên viên | *In* đơn, gửi nơi gia công, ghi *Ngày gửi NCC* 08/01 | *Chưa có lịch SX*. Cảnh báo *Lưu ý* vì gửi sau 4 ngày |
-| 10/01 | Chuyên viên | Ghi *Ngày dự kiến có hàng* 18/01 | *Đã có lịch SX* |
+| 08/01 | Chuyên viên | *In* đơn, gửi nơi gia công, ghi *Ngày gửi đơn NCC* 08/01 | *Chưa có lịch SX*. Cảnh báo *Lưu ý* vì gửi sau 4 ngày |
+| 10/01 | Chuyên viên | Ghi *Ngày dự kiến NCC có hàng* 18/01 | *Đã có lịch SX* |
 | 18/01 | Chuyên viên | Nơi gia công làm xong 3.000 gói và 2 mẫu. Ghi hai lần: *Nhập thành phẩm* 3.000, *Nhập mẫu* 2 | Vẫn *Đã có lịch SX* |
 | 20/01 | Chuyên viên | Xe chở 3.000 gói về. Ghi *Nhận về kho* 3.000 | *Đang nhận hàng* |
 | 26/01 | Chuyên viên | Làm nốt 2.000 gói, dư 60. Ghi *Nhập thành phẩm* 2.000, *Nhập dư* 60 | *Đang nhận hàng* |
@@ -113,68 +114,47 @@ Cột cuối thấp nhất là 0. Nhãn *SX vượt* nghĩa là làm **dư**: �
 1. Vào **Sản xuất**, chọn **Đơn hàng sản xuất**, bấm nút **Lên đơn** hoặc thẻ **Chờ lên đơn**. Thẻ này liệt kê mọi dòng yêu cầu đã duyệt còn số chưa lên đơn: Yêu cầu, Mã hàng, Tên hàng, Số yêu cầu, Đã lên đơn, Còn chờ, Ngày cần hàng, Nơi gia công mong muốn. Lọc được theo công ty, nơi gia công mong muốn, mã hàng.
 2. **Tick** các dòng đi chung một nơi gia công, bấm **Lên đơn (2 dòng)**.
 3. Máy mở trang *Tạo Đơn hàng sản xuất mới*, điền sẵn các dòng và **Công ty** theo yêu cầu. Xem lại công ty, chọn **Nơi gia công**; cả đơn chỉ có một nơi.
-4. Chỉnh số lượng từng dòng (mục 5.4), bỏ dòng không cần. Còn thiếu dòng thì bấm **Thêm từ yêu cầu đang chờ** hoặc **Thêm sản phẩm ngoài yêu cầu**; một đơn có cả hai loại dòng được.
-5. Bấm **Lưu** để giữ nháp, hoặc **Gửi duyệt** để lưu rồi gửi luôn.
-
-Dưới mỗi dòng lấy từ yêu cầu có một dải chữ nhắc Kinh doanh cần gì: số yêu cầu, còn chờ lên đơn bao nhiêu, nơi gia công đề xuất, loại yêu cầu và những ô Kinh doanh đã ghi.
+4. Chỉnh **SL đặt** và **SL mẫu Lab** từng dòng, bỏ dòng không cần, bấm **Lưu**.
 
 | Tình huống | Máy làm gì |
 |---|---|
 | Đặt **ít hơn** số còn chờ, ví dụ còn chờ 5.000 đặt 3.000 | 2.000 còn lại vẫn nằm ở thẻ *Chờ lên đơn* |
 | Đặt **nhiều hơn**, ví dụ đặt 5.500 | Vẫn lưu, chỉ nhắc *có dòng đặt vượt số còn chờ của yêu cầu* |
-| Chọn nơi khác nơi Kinh doanh đề xuất | Vẫn lưu. Nơi đề xuất dưới dòng thành chữ đỏ; ô *Kiểm tra NCC* ghi *Khác nơi đề xuất* kèm mã hàng. Chọn trùng thì ghi *Đúng nơi đề xuất* |
+| Chọn nơi khác nơi Kinh doanh đề xuất | Vẫn lưu. Dưới dòng có câu nhắc kèm tên nơi Kinh doanh đề xuất; ô *Kiểm tra NCC* trên đơn ghi *Sai NCC*. Chọn trùng thì ghi *Đúng NCC* |
 | Đơn có dòng thuộc yêu cầu của **công ty khác** | Vẫn lưu, chỉ nhắc |
+
+Đơn mới lập là **nháp**. *Ngày đơn* máy đặt là ngày lập, không sửa. Bấm **Gửi duyệt** ở trang chi tiết khi đã xem lại xong.
 
 ### 5.2 Đơn không từ yêu cầu
 
-Bấm **Đơn không từ yêu cầu**, chọn công ty, nơi gia công, mã hàng, ghi số đặt. Có nhiều mã thì bấm **Thêm sản phẩm ngoài yêu cầu**. Nên ghi lý do vào *Ghi chú đơn*, ví dụ *đơn bù hàng hỏng*. Đơn này không tính vào tiến độ của yêu cầu nào.
+Bấm **Đơn không từ yêu cầu**, chọn công ty, nơi gia công, mã hàng, ghi số đặt. Có nhiều mã thì bấm **Thêm SP**. Nên ghi lý do vào *Ghi chú*, ví dụ *đơn bù hàng hỏng*. Đơn này không tính vào tiến độ của yêu cầu nào.
 
 ### 5.3 Sửa đơn sau khi đã lập
 
-Không có nút *Sửa*: mở đơn ra là sửa được ngay ở những ô đang mở. Ô nhập có khung; số máy tính và ô đang khóa là chữ thường.
-
-| Đơn đang | Sửa được | Lưu thế nào |
+| Muốn sửa | Khi nào | Bấm |
 |---|---|---|
-| *Nháp*, *Bị trả lại*, *Bị từ chối* | Công ty, nơi gia công, ba ô ghi chú, thêm và bỏ dòng, số lượng, đơn giá, chi tiết dòng | Bấm **Lưu** một lần cho cả đơn. Bấm **Gửi duyệt** thì máy lưu trước rồi gửi. Rời trang khi chưa lưu thì máy hỏi |
-| Đã gửi duyệt trở đi, chưa đóng | Ba ngày, ba ô ghi chú, số đặt, mẫu Lab, đơn giá, bốn ô nhãn và vật tư, ghi chú của dòng, lần nhập kho | Ô có chữ *Tự lưu* thì rời ô là lưu. Số đặt, mẫu Lab, lần nhập thì bấm **Lưu** trong chi tiết dòng |
-| Đã đóng hoặc đã hủy | Ba ô ghi chú | Tự lưu |
+| Công ty, nơi gia công, ghi chú, số lượng, bỏ dòng | Đơn còn *nháp*, *bị trả lại* hoặc *bị từ chối* | Nút **Sửa** ở đầu trang. Máy mở lại trang như lúc lập đơn |
+| Chỉ số đặt hoặc số mẫu của một dòng | Bất cứ lúc nào, trừ đơn đã đóng hoặc đã hủy | **Nút cây viết** ở dòng đó |
 
-Người phụ trách và hai ngày của nơi gia công luôn tự lưu, kể cả lúc đơn còn nháp.
+**Đổi nơi gia công hoặc công ty** khi đơn đã có bộ phận duyệt thì **cả bảy bộ phận duyệt lại từ đầu**, vì họ đã duyệt cho một nơi khác. Máy báo ngay lúc lưu. Sửa thứ khác thì giữ kết quả đã duyệt.
 
-**Đổi nơi gia công hoặc công ty** khi đơn đã có bộ phận duyệt thì **cả bảy bộ phận duyệt lại từ đầu**, vì họ đã duyệt cho một nơi khác. Máy báo ngay lúc chọn. *NCC duyệt nhãn* của các dòng cũng về *Chưa duyệt*. Sửa thứ khác thì giữ kết quả đã duyệt.
+Với cách thứ hai: bấm **nút cây viết** ở dòng sản phẩm, sửa *SL đặt* hoặc *SL mẫu Lab*, bấm **Lưu** rồi **Xác nhận**.
 
-**Sửa số đặt** được cả sau khi đã gửi nơi gia công và **không** phải duyệt lại. Máy ghi vào *Lịch sử thao tác*: ai sửa, từ số nào sang số nào. Sửa lúc đơn đang duyệt thì máy báo cho những người đã duyệt.
+Sửa số đặt được **cả sau khi đã gửi nơi gia công** và **không** phải duyệt lại. Máy ghi vào *Lịch sử thao tác*: ai sửa, từ số nào sang số nào. Sửa lúc đơn đang duyệt thì máy báo cho những người đã duyệt.
 
-**Hai người cùng sửa một đơn.** Người lưu sau không đè người lưu trước: máy báo phiếu vừa có người khác sửa, giữ nguyên chữ đang gõ và cho nút **Tải lại**.
+**Hai người cùng sửa một đơn:** màn này chưa phát hiện được, người bấm *Lưu* sau đè lên người trước. Sửa đơn chung thì nên báo nhau.
 
-### 5.4 Chi tiết một dòng
+### 5.4 Rút lại, nhân bản
 
-**Ba ô số lượng tính qua lại**, ví dụ quy cách 48: gõ 10 thùng ra 480 chai; gõ 500 chai ra 10 thùng lẻ 20. Số chai là số gốc máy lưu.
-
-Mở chi tiết dòng để ghi thêm, làm được cả khi đơn chưa lưu. Lúc đó **Ghi vào dòng** chỉ sửa bản đang gõ, vẫn phải bấm **Lưu** của đơn.
-
-| Ô | Ai ghi | Nghĩa |
-|---|---|---|
-| NCC duyệt nhãn: *Chưa duyệt*, *Đã duyệt* | Vật tư bao bì, Chuyên viên, Quản lý sản xuất | Nơi gia công đã đồng ý nhãn chưa |
-| Khảo sát VTBB: *Chưa khảo sát*, *Đã khảo sát* | Như trên | Đã xem nơi gia công có đủ vật tư bao bì chưa |
-| Đã dự trù nhãn (mã yêu cầu) | Như trên | Số phiếu đã dự trù nhãn |
-| Đã dự trù BTP (mã yêu cầu) | Nguyên liệu, Chuyên viên, Quản lý sản xuất | Số phiếu đã dự trù bán thành phẩm |
-| Đơn giá gia công | Người có quyền đơn giá của công ty đó | Trước thuế; dùng để tính công nợ |
-| Ghi chú của Sản xuất | Chuyên viên, Quản lý sản xuất | Riêng cho sản phẩm này |
-
-Bốn ô đầu ghi được tới khi đơn đóng hoặc hủy, chỉ để theo dõi, **không chặn** việc gì, và tự hiện sang yêu cầu của Kinh doanh. Bộ phận Vật tư bao bì, Nguyên liệu ghi ngay trong khung duyệt của mình.
-
-### 5.5 Rút lại, nhân bản
-
-- **Rút lại:** người gửi duyệt rút lại được khi **chưa ai duyệt**. Đơn về nháp để sửa rồi gửi lại.
+- **Rút lại:** người gửi duyệt rút lại được khi **chưa ai duyệt**. Nút nằm ở thẻ *Lịch sử phê duyệt*. Đơn về nháp để sửa rồi gửi lại.
 - **Nhân bản:** ra một đơn nháp mới cùng công ty, nơi gia công, mã hàng và số lượng. Đơn mới **không** gắn với yêu cầu cũ, nên số đã lên đơn của yêu cầu không đổi. Người bấm là người phụ trách đơn mới.
-- Nhân bản được từng dòng; dòng mới nằm ngay dưới dòng gốc và cũng không gắn yêu cầu.
+- Trang tạo và sửa đơn nhân bản được từng dòng; dòng mới nằm ngay dưới dòng gốc, không gắn yêu cầu, và máy nhắc kiểm lại số đặt.
 
 ## 6. Tách đơn
 
 **Dùng khi** một mã bị vướng mà các mã khác đi tiếp được. Không tách thì cả đơn phải chờ.
 
-Nút **Tách đơn** bấm được khi đơn **chưa có Ngày gửi NCC** và có từ **hai dòng**.
+Nút **Tách đơn** bấm được khi đơn **chưa có Ngày gửi đơn NCC** và có từ **hai dòng**.
 
 1. Bấm **Tách đơn**, tick các dòng cần đưa đi. Phải để lại ít nhất một dòng.
 2. Ô **Chuyển sang**: chọn *Đơn mới* hoặc một đơn nháp có sẵn của cùng nơi gia công.
@@ -198,34 +178,33 @@ Mỗi bộ phận khai là một người đích danh hoặc một nhóm. Khai t
 ### 7.2 Duyệt một đơn
 
 1. Mở đơn bằng một trong ba đường: *Trang cá nhân*, tab *Việc cần làm*; thông báo; hoặc nút lọc **Chờ tôi duyệt** ở danh sách đơn.
-2. Tới thẻ **Lịch sử phê duyệt**, bấm ô của bộ phận mình; ô tới lượt ghi *Cần bạn duyệt*.
-3. Khung hiện ra liệt kê **từng sản phẩm** của đơn. Chọn kết quả cho từng sản phẩm, ghi các ô của bộ phận. Đơn nhiều sản phẩm thì ghi dòng đầu rồi bấm **Chép sang các dòng còn lại**.
-4. Bấm **Lưu và duyệt**. Duyệt là ký một lần cho **cả đơn**.
+2. Tới thẻ **Lịch sử phê duyệt**, tìm ô của bộ phận mình, bấm **Duyệt**.
+3. Khung hiện ra liệt kê **từng sản phẩm** của đơn. Chọn trạng thái cho từng dòng, ghi các ô của bộ phận.
+4. Bấm **Lưu và duyệt**. Duyệt là cho **cả đơn**, không phải từng dòng.
 
-Có hai việc khác nhau, đừng lẫn: *kết quả cho sản phẩm* là ghi cho từng mã; *duyệt đơn* là ký cho cả đơn. Chưa tới lượt vẫn ghi trước được, bấm **Lưu**; lúc đó kết quả hiện màu xám *Ghi trước: Duyệt*. Ký xong mới thành *Duyệt* màu xanh.
+Muốn ghi trước mà chưa duyệt thì bấm *Ghi thông tin của bộ phận*, xong bấm **Lưu**. Đã duyệt thì phần của bộ phận **khóa**, mọi người chỉ xem.
 
-- Sản phẩm chưa chọn kết quả mà bấm *Lưu và duyệt* thì máy ghi *Duyệt*. Riêng Nguyên liệu phải tự chọn tình trạng tồn, thiếu thì máy nhắc.
-- Còn ô trống thì máy hỏi trước khi duyệt, vì duyệt xong phần của bộ phận bị **khóa**.
-- Sau khi khóa, Nguyên liệu và Vật tư bao bì **vẫn sửa được hai ngày đủ** và các ô nhãn, dự trù của mình; có ghi lịch sử.
-- Duyệt mà còn sản phẩm chưa đạt thì máy **nhắc**, không chặn.
+- Còn ô trống thì máy hỏi trước khi duyệt.
+- Dòng chưa chọn trạng thái mà bấm *Lưu và duyệt* thì máy ghi *Duyệt* cho dòng đó. Riêng Nguyên liệu, BTP phải tự chọn, thiếu thì máy nhắc.
+- Duyệt mà còn dòng chưa đạt thì máy **nhắc**, không chặn. Ví dụ Vật tư bao bì duyệt đơn trong khi một dòng để *Chưa đủ TT duyệt*.
 
 ### 7.3 Mỗi bộ phận ghi gì cho từng sản phẩm
 
-| Bộ phận | Kết quả cho sản phẩm | Các ô |
+| Bộ phận | Trạng thái của dòng | Các ô |
 |---|---|---|
-| **Pháp lý** | Duyệt, Chưa đủ TT duyệt, Hủy | Ngày sản xuất in trên bao bì; Đơn vị sản xuất trên nhãn; Đơn vị NCC bán hàng; Công ty nhận hóa đơn; Công ty cấu thành; Dòng hóa đơn; Rủi ro phải chấp nhận; Ghi chú |
-| **Nguyên liệu, BTP** | *Tình trạng tồn*: Đủ tồn, Chuyển kho, Mua, Tồn NCC, Chờ phối BTP | Ngày đủ (nội bộ; thuế); Mã định mức (nội bộ; thuế); bán thành phẩm: ngày sản xuất, công thức, màu; năm ô cấu thành; Ghi chú |
-| **Vật tư bao bì** | Như Pháp lý | Ngày đủ (nội bộ; thuế); Mã định mức (nội bộ; thuế); năm ô vật tư: Chai (xô, can), Nắp, Nhãn (túi), NDT, Thùng; năm ô cấu thành; Ghi chú |
+| **Pháp lý** | Duyệt, Hủy, Chưa đủ TT duyệt | NSX yêu cầu in trên bao bì (nếu có); Đơn vị sản xuất trên nhãn; Đơn vị NCC bán hàng; Công ty cấu thành; Công ty nhận hóa đơn từ NCC; Dòng hóa đơn; Rủi ro phải chấp nhận; Ghi chú |
+| **Nguyên liệu, BTP** | Đủ tồn, Chuyển kho, Mua, Tồn NCC, Chờ phối BTP | Ngày đủ NL/BTP (nội bộ; thuế); Mã BDM NL/BTP (nội bộ; thuế); Ngày sản xuất BTP; Công thức; Màu BTP; năm ô cấu thành; Ghi chú |
+| **Vật tư bao bì** | Như Pháp lý | Ngày đủ VTBB (nội bộ; thuế); Mã BDM VTBB (nội bộ; thuế); năm ô vật tư: Chai (xô, can), Nắp, Nhãn (túi), NDT, Thùng; năm ô cấu thành; Ghi chú |
 | **Giá vốn** | Như Pháp lý | Ghi chú |
-| **Sự cố** | Như Pháp lý | Mẫu Lab; Sự cố có liên quan; Ghi chú |
+| **Sự cố** | Như Pháp lý | Số lượng mẫu, chỉ xem; Sự cố có liên quan; Ghi chú |
 | **QLDL** | Như Pháp lý | Mã số chính sách giá; Hóa đơn lấy từ NCC; Ghi chú |
 | **Quản lý sản xuất** | Như Pháp lý | Ghi chú |
 
 - **Năm ô cấu thành:** nội bộ có ba (bên mình, khách hàng, NCC), thuế có hai (bên mình, NCC). Ví dụ nội bộ: bên mình ghi *Chai, nhãn, thùng*; thuế: bên mình ghi *Chai, nhãn*, NCC ghi *Thùng*.
 - **Năm ô vật tư** của Vật tư bao bì đi vào năm cột cuối của bản in gửi nơi gia công.
-- Ô công ty, đơn vị, mã định mức chọn từ danh mục có gõ tìm; tên chưa có trong danh mục vẫn gõ tay được.
-- Với **Nguyên liệu, BTP**, sản phẩm được coi là đạt khi ở *Đủ tồn* hoặc *Tồn NCC*. Các bộ phận khác, đạt là *Duyệt*.
-- *Mẫu Lab* của Sự cố chính là *Mẫu Lab* của dòng, sửa ở đâu cũng là một số.
+- Ô công ty, đơn vị, mã định mức gõ tay; tên chưa có trong danh mục thì máy vẫn lưu và nhắc một câu.
+- Với **Nguyên liệu, BTP**, dòng được coi là đạt khi ở *Đủ tồn* hoặc *Tồn NCC*. Các bộ phận khác, đạt là *Duyệt*.
+- *Số lượng mẫu* của Sự cố chính là *SL mẫu Lab* của dòng đơn. Muốn sửa thì mở chi tiết dòng; người của bộ phận Sự cố sửa được khi đang giữ việc duyệt.
 
 ### 7.4 Trả lại và Từ chối khác nhau ở đâu
 
@@ -233,30 +212,30 @@ Có hai việc khác nhau, đừng lẫn: *kết quả cho sản phẩm* là ghi
 |---|---|---|
 | Dùng khi | Đơn đúng hướng, cần sửa hoặc bổ sung | Đơn sai từ gốc |
 | Lý do | Bắt buộc | Bắt buộc |
-| Chuyên viên sửa nếu cần, rồi *Gửi duyệt lại* thì | Chỉ bộ phận **chưa duyệt** phải duyệt. Có đổi nơi gia công hoặc công ty thì cả bảy | **Cả bảy** bộ phận duyệt lại từ đầu |
+| Chuyên viên bấm *Sửa* nếu cần, rồi *Gửi duyệt lại* thì | Chỉ bộ phận **chưa duyệt** phải duyệt. Có đổi nơi gia công hoặc công ty thì cả bảy | **Cả bảy** bộ phận duyệt lại từ đầu |
 
 **Ví dụ.** Pháp lý, Nguyên liệu đã duyệt, Giá vốn *trả lại*. Gửi lại thì còn năm bộ phận phải duyệt: Giá vốn và bốn bộ phận chưa kịp duyệt. Nếu Giá vốn *từ chối* thì gửi lại phải qua đủ bảy, bắt đầu từ Pháp lý.
 
 ### 7.5 Đang chờ ai
 
-Thẻ *Lịch sử phê duyệt* có bảy ô, mỗi ô ghi một trong năm chữ: *Chưa tới lượt*, *Chờ duyệt*, *Đã duyệt*, *Trả lại*, *Từ chối*, kèm ngày và người ký. Dòng đầu thẻ ghi *Đã duyệt 2/7, đang chờ* kèm tên các bộ phận chưa duyệt. Bấm *Diễn biến duyệt* để xem từng lượt gửi, trả lại.
+Thẻ *Lịch sử phê duyệt* có bảy ô, mỗi ô ghi một trong năm chữ: *Chưa tới lượt*, *Chờ duyệt*, *Đã duyệt*, *Trả lại*, *Từ chối*, kèm ngày và người ký. Dưới phần *Hoạt động*, dòng **Đang chờ phản hồi** ghi tên các bộ phận chưa duyệt.
 
 ## 8. Gửi nơi gia công và các ngày mốc
 
 1. Đơn đủ duyệt thì bấm **In**. Khung in ghi rõ mẫu đang dùng; bấm **Tải tệp Excel** để gửi, hoặc **In** ra giấy.
-2. Ghi ba ngày ở thẻ *Thông tin chung*, hoặc ngay trên dòng thời gian trong chi tiết dòng. Bấm vào ô là ra lịch, hoặc gõ dd/mm/yyyy; ghi xong máy lưu ngay. Ba ngày dùng chung cho cả đơn và tự hiện sang yêu cầu của Kinh doanh. Gõ thiếu năm thì máy lấy năm gần hôm nay nhất, ví dụ ngày 28/12/2026 gõ 05/01 thì ra 05/01/2027.
+2. Ghi ba ngày ở thẻ *Thông tin chung*. Gõ dd/mm/yyyy hoặc bấm hình lịch; ghi xong máy lưu ngay. Gõ thiếu năm thì máy lấy năm gần hôm nay nhất, ví dụ ngày 28/12/2026 gõ 05/01 thì ra 05/01/2027.
 
 | Ô ngày | Mở khi | Ghi xong đơn sang |
 |---|---|---|
-| Ngày gửi NCC | Đơn đủ duyệt | *Chưa có lịch SX* |
-| Ngày NCC đủ NVL | Bất cứ lúc nào, đơn chưa đóng | Không đổi |
-| Ngày dự kiến có hàng | Bất cứ lúc nào, đơn chưa đóng | *Đã có lịch SX*, khi đã có *Ngày gửi NCC* |
+| Ngày gửi đơn NCC | Đơn đủ duyệt | *Chưa có lịch SX* |
+| Ngày NCC xác nhận đủ NVL | Bất cứ lúc nào, đơn chưa đóng, chưa hủy | Không đổi |
+| Ngày dự kiến NCC có hàng | Bất cứ lúc nào, đơn chưa đóng, chưa hủy | *Đã có lịch SX*, khi đã có *Ngày gửi đơn NCC* |
 
-Ghi hai ngày sau khi chưa có *Ngày gửi NCC* thì máy nhắc, không chặn, và trạng thái **chưa đổi**. Ví dụ đơn nháp ghi dự kiến 20/01 vẫn là *Nháp*; đủ duyệt rồi ghi ngày gửi 05/01 thì máy sang thẳng *Đã có lịch SX*. Dưới *Ngày dự kiến có hàng* có chữ *Sớm 5 ngày*, *Đúng hẹn* hoặc *Muộn 4 ngày* so với ngày Kinh doanh cần.
+Ghi hai ngày sau khi chưa có *Ngày gửi đơn NCC* thì máy nhắc, không chặn, và trạng thái **chưa đổi**. Ví dụ đơn nháp ghi ngày dự kiến 20/01 vẫn là *Chưa gửi đơn (nháp)*; đủ duyệt rồi ghi ngày gửi 05/01 thì máy sang thẳng *Đã có lịch SX*. *Ngày gửi đơn NCC* không được sau hôm nay.
 
-Nơi gia công đổi hẹn thì sửa lại ngày và ghi lý do vào ô **Biến động kế hoạch**. Xóa ngày thì trạng thái tự lùi lại. Xóa *Ngày gửi NCC* khi còn *Ngày dự kiến có hàng* thì máy hỏi: *Xóa cả hai*, *Chỉ xóa ngày gửi* hoặc *Thôi*.
+Nơi gia công đổi hẹn thì sửa lại ngày và ghi lý do vào ô **Diễn giải biến động kế hoạch sản xuất**. Xóa ngày thì trạng thái tự lùi lại. Xóa *Ngày gửi đơn NCC* khi còn *Ngày dự kiến NCC có hàng* thì máy hỏi: *Xóa cả hai*, *Chỉ xóa ngày gửi* hoặc *Thôi*. Đã xóa ngày gửi thì đơn về *Chưa gửi đơn*, dù còn ngày dự kiến.
 
-**Cảnh báo gửi đơn trễ.** Đếm từ ngày lập đơn tới *Ngày gửi NCC*; chưa gửi thì đếm tới hôm nay, tính cả ngày nghỉ.
+**Cảnh báo gửi đơn trễ.** Đếm từ *Ngày đơn* tới *Ngày gửi đơn NCC*; chưa gửi thì đếm tới hôm nay, tính cả ngày nghỉ.
 
 | Số ngày | Cảnh báo |
 |---|---|
@@ -272,7 +251,7 @@ Hai ngưỡng 3 và 5 đặt ở cấu hình. Đơn *Hủy đơn* và *Hoàn th�
 
 ### 9.1 Ghi ở đâu
 
-Mở chi tiết của dòng ở thẻ *Sản phẩm*. Trong đó có bảng **Nhập kho nhiều lần**, dưới các số và ngày của dòng.
+Ở thẻ *Sản phẩm*, bấm **nút cây viết** cuối dòng. Khung chi tiết dòng mở ra: phần trên là thông tin và số của dòng, phần dưới là bảng **Nhập kho nhiều lần**.
 
 Thẻ *Nhập kho* ngoài trang chỉ gom lại để **xem**; bấm một dòng ở đó cũng mở đúng khung này.
 
@@ -344,8 +323,8 @@ Máy xét từ trên xuống, đúng dòng nào trước thì lấy dòng đó.
 |---|---|---|
 | 1 | **Hoàn thành** | Đã bấm *Đóng đơn* |
 | 2 | **Đang nhận hàng** | Đã có hàng nhận về, chưa đóng đơn |
-| 3 | **Đã có lịch SX** | Có cả *Ngày gửi NCC* và *Ngày dự kiến có hàng* |
-| 4 | **Chưa có lịch SX** | Có *Ngày gửi NCC* |
+| 3 | **Đã có lịch SX** | Có cả *Ngày gửi đơn NCC* và *Ngày dự kiến NCC có hàng* |
+| 4 | **Chưa có lịch SX** | Có *Ngày gửi đơn NCC* |
 | 5 | **Bổ sung Pháp lý** | Chưa gửi đơn, Pháp lý để một dòng ở *Chưa đủ TT duyệt* |
 | 6 | **Chưa gửi đơn** | Các trường hợp còn lại. Kèm chữ nhỏ: *nháp*, *đang duyệt 3/7*, *đủ duyệt*, *bị trả lại*, *bị từ chối* |
 
@@ -370,18 +349,15 @@ Khi phòng có đủ thông tin để viết luật thì từng trạng thái s�
 
 ### 10.3 Đổi tay thế nào
 
-Bấm vào **nhãn trạng thái** cạnh số đơn, chọn trạng thái, bấm **Lưu**.
+Bấm **Đổi trạng thái**, chọn trạng thái, ghi **Lý do** (bắt buộc), bấm **Ghi**. Ô chọn chia hai nhóm: mười hai trạng thái đổi tay đứng trước; sáu trạng thái máy thường tự đặt đứng sau, chỉ chọn khi máy đặt sai.
 
-- Lựa chọn đầu là **Để máy tự đặt**, ghi rõ máy đang tính ra trạng thái nào.
-- Trạng thái chọn tay chia ba nhóm: *Đang vướng*, *Đang làm ở nơi gia công*, *Hàng đã về*. Lúc đầu chỉ hiện trạng thái hợp với đơn; bấm *Xem thêm* thì hiện hết và vẫn chọn được.
-- **Lý do** bắt buộc với *Tạm ngưng*, *Chờ phương án* và khi hủy đơn; còn lại không bắt buộc.
-- **Hủy đơn** là nút riêng, chỉ Quản lý sản xuất thấy.
+Từ lúc đó máy **không tự đổi nữa**, kể cả khi có thêm phiếu kho. Thẻ *Thông tin chung* ghi ai đặt tay, ngày nào, lý do gì và máy đang tính ra trạng thái nào. Hết lý do thì bấm **Trả về tự động**.
 
-Từ lúc đặt tay máy **không tự đổi nữa**, kể cả khi có thêm phiếu kho. Đầu trang ghi ai đặt, ngày nào, lý do gì. Tiến độ sang bước khác thì máy nhắc *Đơn đã sang bước ...*. Hết lý do thì bấm **Để máy tự đặt lại**.
+**Ví dụ.** Đơn đang *Đã có lịch SX*, nơi gia công bảo trì máy nên đổi tay sang *Tạm ngưng*. Tuần sau hàng về 3.000 gói, đơn vẫn ghi *Tạm ngưng*. Bấm *Trả về tự động* thì đơn sang *Đang nhận hàng*.
 
-**Ví dụ.** Đơn đang *Đã có lịch SX*, nơi gia công bảo trì máy nên đổi tay sang *Tạm ngưng*. Tuần sau hàng về 3.000 gói, đơn vẫn ghi *Tạm ngưng* kèm câu nhắc đơn đã sang bước *Đang nhận hàng*. Bấm *Để máy tự đặt lại* thì đơn sang *Đang nhận hàng*.
+Đơn đã *Hủy đơn* thì chỉ Quản lý sản xuất đổi được trạng thái hoặc bấm *Trả về tự động*.
 
-Đơn đã *Hủy đơn* thì chỉ Quản lý sản xuất đổi được trạng thái. Muốn kết thúc đơn thì dùng nút **Đóng đơn**; *Hoàn thành* không chọn tay được.
+Muốn kết thúc đơn thì dùng nút **Đóng đơn**; *Hoàn thành* không chọn tay được.
 
 ## 11. Đóng đơn, hủy đơn, mở lại
 
@@ -390,10 +366,10 @@ Từ lúc đặt tay máy **không tự đổi nữa**, kể cả khi có thêm 
 | **Đóng đơn**, nhận đủ | Chuyên viên, Quản lý sản xuất | Mọi dòng đã nhận về bằng hoặc hơn SL đặt | Đóng ngay, đơn *Hoàn thành* |
 | **Đóng đơn**, nhận thiếu | Chuyên viên, Quản lý sản xuất | Đã nhận về một phần | Phải ghi lý do; lý do hiện ở đầu đơn |
 | **Mở lại đơn** | Quản lý sản xuất | Đơn đã đóng | Đơn chạy tiếp, trạng thái máy tự tính lại |
-| **Hủy đơn** | Quản lý sản xuất | Bất cứ lúc nào. Đã có lần nhập vào sổ thì máy cảnh báo, không chặn | Bấm nhãn trạng thái, chọn *Hủy đơn*, ghi lý do. Đơn vẫn còn để tra |
+| **Hủy đơn** | Quản lý sản xuất | Bất cứ lúc nào. Đã có lần nhập vào sổ thì máy cảnh báo, không chặn | Qua *Đổi trạng thái*, kèm lý do. Đơn vẫn còn để tra |
 
 - Đơn đang đặt tay mà bấm *Đóng đơn* thì máy bỏ đặt tay, đơn thành *Hoàn thành*.
-- Đóng khi nhận thiếu thì **phần thiếu quay lại *Chờ lên đơn***. Ví dụ đặt 2.100, nhận 500 rồi đóng: 1.600 chờ lên đơn lại. Không cần nữa thì Quản lý sản xuất bấm **Bỏ phần còn lại** ở thẻ *Chờ lên đơn*, ghi lý do; đổi ý thì **Hoàn lại**.
+- Đóng khi nhận thiếu thì **phần thiếu quay lại *Chờ lên đơn***. Ví dụ đặt 2.100, nhận 500 rồi đóng: 1.600 chờ lên đơn lại. Không cần nữa thì Chuyên viên hoặc Quản lý sản xuất bấm **Bỏ phần còn lại** ở thẻ *Chờ lên đơn*, ghi lý do; đổi ý thì Quản lý sản xuất bấm **Hoàn lại**.
 - Nút *Đóng đơn* chưa hiện khi chưa nhận về gói nào. Đơn dừng lúc chưa có hàng thì là **hủy**.
 - Đủ hay thiếu xét theo **SL đặt**, không tính mẫu Lab. Ví dụ đặt 5.000 và 2 mẫu, nhận về 5.000 là đủ.
 - Lúc đóng, máy so ba số: đã sản xuất, có hóa đơn, đã nhận về. Chưa khớp thì máy **nhắc** kèm ba số, vẫn cho đóng. Ví dụ ở mục 4: đã sản xuất 5.062, đã nhận về 5.000 thì bị nhắc, vì 2 gói mẫu và 60 gói dư chưa về.
@@ -414,7 +390,7 @@ Từ lúc đặt tay máy **không tự đổi nữa**, kể cả khi có thêm 
 | *Tất cả cảnh báo* | Đơn nào *Lưu ý*, *Trễ đơn* |
 | Người phụ trách, Khoảng ngày đơn | Chuyên viên nào đang giữ đơn nào, trong tháng nào |
 
-Các ô lọc dùng chung được với nhau. Bấm tên cột *Số đơn*, *Ngày đơn*, *Gửi NCC* hoặc *Dự kiến có hàng* để sắp xếp. *Chờ tôi duyệt* và hai ô ở dòng cuối bảng chưa vẽ trên bản mẫu.
+Các ô lọc dùng chung được với nhau. Bấm tên cột *Số đơn*, *Ngày đơn*, *Gửi NCC* hoặc *Dự kiến có hàng* để sắp xếp.
 
 Cột: Số đơn, Ngày đơn, Nơi gia công, Sản phẩm, Trạng thái, Cảnh báo, Gửi NCC, Dự kiến có hàng, Đặt, Đã SX, Đã nhận, Người phụ trách. Bấm dòng để mở đơn; **Xuất Excel** tải đúng các dòng đang lọc.
 
@@ -426,9 +402,9 @@ Chín thẻ xếp dọc, mở sẵn hết, mỗi thẻ tải riêng.
 
 | Thẻ | Nội dung | Lát |
 |---|---|---|
-| 1. **Thông tin chung** | Ô nhập: Công ty, Nơi gia công, Người phụ trách, ba ngày, ba ghi chú. Chỉ xem: nguồn của đơn và phần theo dõi. Đủ trường ở mọi trạng thái, trống thì ghi rõ chưa có gì | 1 |
-| 2. **Sản phẩm** | Đơn nháp: ô gõ thẳng thùng, quy cách, chai, mẫu Lab, đơn giá. Đã gửi: Số đặt, Yêu cầu sẵn kho, Đơn giá gia công, Tạm tính, Đã SX, Có hóa đơn, Đã nhận về, Còn lại chưa SX. Hai cột tiền chỉ người có quyền đơn giá thấy | 1 |
-| 3. **Lịch sử phê duyệt** | Bảy ô bộ phận, bấm để mở khung, và *Diễn biến duyệt* | 1 |
+| 1. **Thông tin chung** | Mã đơn, Từ yêu cầu, Công ty, Nơi gia công, Người phụ trách, các ngày mốc, Trạng thái, Cảnh báo, ghi chú | 1 |
+| 2. **Sản phẩm** | Từng mã: SL đặt, Mẫu Lab, Gửi NCC, Đã SX, Có hóa đơn, Tiến độ nhận, Còn lại chưa SX; nút cây viết | 1 |
+| 3. **Lịch sử phê duyệt** | Bảy ô bộ phận và phần *Hoạt động* | 1 |
 | 4. **Nhập kho** | Mọi lần nhập của mọi dòng, chỉ xem. Nút *Danh sách nhận hàng* thuộc lát 2 | 1 |
 | 5. **Vật tư đã xuất** | Xem mục 14.4 | 2 |
 | 6. **Công nợ nơi gia công** | Xem mục 14.5 | 2 |
@@ -436,21 +412,15 @@ Chín thẻ xếp dọc, mở sẵn hết, mỗi thẻ tải riêng.
 | 8. **Trao đổi** | Hỏi đáp về đơn | 1 |
 | 9. **Lịch sử thao tác** | Ai làm gì, lúc nào | 1 |
 
-Mã đơn và trạng thái chỉ nằm ở đầu trang. Ngay dưới là các câu **cần chú ý**, chỉ hiện khi có việc: gửi trễ, khác nơi đề xuất, có hóa đơn mà hàng chưa về, trạng thái đặt tay đã cũ.
-
-Các ô máy tự tính ở *Thông tin chung*:
+Năm ô ở *Thông tin chung* máy tự tính:
 
 | Ô | Lấy từ |
 |---|---|
-| Thương hiệu, Người lập yêu cầu, Yêu cầu sẵn kho | Các yêu cầu của đơn. *Yêu cầu sẵn kho* lấy ngày sớm nhất trong các dòng |
-| Ngày đủ duyệt 7 bộ phận | Ngày bộ phận cuối cùng duyệt |
-| Ngày đủ NVL theo bộ phận | Ngày muộn nhất trong các *Ngày đủ, nội bộ* mà Nguyên liệu và Vật tư bao bì ghi. Còn thiếu một ngày thì ghi *Bộ phận chưa ghi đủ* |
-| Số ngày gửi đơn NCC | Từ ngày lập đơn tới ngày gửi, kèm nhãn *Lưu ý*, *Trễ đơn* |
-| NCC nhập kho gần nhất | Ngày của lần nhập thành phẩm, mẫu hoặc dư gần nhất |
-| Nhận hàng về gần nhất | Ngày nhận về kho công ty gần nhất, kèm số đã nhận trên số đặt |
-| Kiểm tra NCC | *Đúng nơi đề xuất*, *Khác nơi đề xuất* kèm mã hàng, hoặc *Không có nơi đề xuất* |
-| Có hóa đơn chưa nhận về | Số có hóa đơn trừ số đã nhận về, thấp nhất là 0 |
-| Thuế suất nơi gia công | Hồ sơ nơi gia công; chỉ người xem được đơn giá thấy |
+| Ngày nội bộ duyệt đủ điều kiện (7 bộ phận) | Ngày bộ phận cuối cùng duyệt |
+| Ngày đủ NVL (NL, VTBB) của NCC | Ngày muộn nhất trong các *Ngày đủ, nội bộ* mà Nguyên liệu và Vật tư bao bì ghi. Còn thiếu một ngày thì ghi *Chưa đủ* |
+| Kiểm tra NCC | So nơi gia công của đơn với nơi Kinh doanh đề xuất: *Đúng NCC* hoặc *Sai NCC* |
+| Ngày NCC sản xuất (nhập kho ngày cuối) | Ngày của lần nhập thành phẩm, mẫu hoặc dư gần nhất |
+| SL đã nhận hóa đơn, chưa nhận về | Số có hóa đơn trừ số đã nhận về |
 
 ## 14. Phần làm ở lát 2
 
@@ -474,15 +444,13 @@ Nút **Lập phiếu yêu cầu xuất kho**: mã có định mức thì máy đ
 
 ### 14.5 Công nợ nơi gia công
 
-Mức cơ bản: dòng nào có **Đơn giá gia công** thì mỗi lần *Nhập thành phẩm*, *Nhập mẫu*, *Nhập dư* sinh một khoản phải trả bằng số nhập nhân đơn giá. Hàng mẫu và hàng dư **có tính tiền**: đơn giá minh họa 1.000 đ, nhập 3.000 gói thành phẩm, 2 gói mẫu, 60 gói dư thì phải trả 3.062.000 đ. Không ghi đơn giá thì không sinh gì.
+Mức cơ bản: dòng nào có **Đơn giá gia công** thì mỗi lần *Nhập thành phẩm*, *Nhập mẫu*, *Nhập dư* sinh một khoản phải trả bằng số nhập nhân đơn giá. Hàng mẫu và hàng dư **có tính tiền**: đơn giá minh họa 1.000 đ, nhập 3.000 gói thành phẩm, 2 gói mẫu, 60 gói dư thì phải trả 3.062.000 đ. Không ghi đơn giá thì không sinh gì; ghi sau thì máy tính lại cho các lần nhập đã có.
 
-Đơn giá ghi ở bảng *Sản phẩm*. Nơi gia công có thuế suất thì khoản phải trả cộng thêm thuế.
+Đơn giá ghi ngay ở thẻ này, rời ô là lưu; đơn đã đóng hoặc đã hủy thì không sửa. Nơi gia công có thuế suất thì khoản phải trả cộng thêm thuế.
 
-Thẻ hiện số **Còn nợ** trên tổng phải trả, chia ba phần không chồng nhau: **Đã trả**, **Đang đề nghị** (có yêu cầu thanh toán, chưa chi), **Chưa đề nghị**. Ví dụ đơn giá minh họa 1.000 đ, không thuế, đã nhập 3.000 gói, đã chi 2.000.000 đ, đang đề nghị 600.000 đ: tổng phải trả 3.000.000 đ, đã trả 2.000.000 đ, đang đề nghị 600.000 đ, chưa đề nghị 400.000 đ, còn nợ 1.000.000 đ.
+Thẻ hiện bốn số: **Phải trả nơi gia công**, **Đã đề nghị thanh toán**, **Đã trả**, **Còn nợ**. Ví dụ đơn giá minh họa 1.000 đ, đã nhập 3.000 gói, đã lập một yêu cầu thanh toán 2.000.000 đ và đã chi: phải trả 3.000.000 đ, đã đề nghị 2.000.000 đ, đã trả 2.000.000 đ, còn nợ 1.000.000 đ.
 
-Bên dưới, mỗi lần nhập là một khoản: ngày nhập, số hóa đơn, sản phẩm, số nhập nhân đơn giá, trước thuế, thuế, thành tiền, tình trạng thanh toán. Chưa có khoản nào thì không có thẻ; đã nhập hàng mà chưa có đơn giá thì thẻ nhắc.
-
-Khoản đã có đề nghị hoặc đã trả thì **giữ nguyên số** khi đơn giá hay số nhập đổi về sau, và ghi *giữ số*.
+Khoản đã có đề nghị hoặc đã trả thì **giữ nguyên số** khi đơn giá hay số nhập đổi về sau; máy nhắc để xử lý với Tài chính.
 
 Nút **Tạo yêu cầu thanh toán** mở phiếu của phần Tài chính, điền sẵn nơi gia công và đơn. Duyệt và chi vẫn làm ở Tài chính.
 
@@ -496,7 +464,7 @@ Một đơn nhập ba lần chiếm ba dòng, nên **không cộng dồn** cột
 
 ## 15. Cách tính các con số
 
-Mọi số dưới đây tính cho một dòng đơn, đơn vị gói hoặc chai. Người dùng chỉ gõ số đặt và mẫu Lab; còn lại máy cộng từ phiếu kho đã vào sổ. Hủy phiếu thì số tự lùi.
+Mọi số dưới đây tính cho một dòng đơn, đơn vị gói hoặc chai. Người dùng chỉ gõ SL đặt và Mẫu Lab; còn lại máy cộng từ phiếu kho đã vào sổ. Hủy phiếu thì số tự lùi.
 
 | Số trên màn hình | Cách tính |
 |---|---|
@@ -513,8 +481,8 @@ Mọi số dưới đây tính cho một dòng đơn, đơn vị gói hoặc cha
 
 | Phần | Chuyên viên Sản xuất | Quản lý sản xuất | Bộ phận duyệt | Kinh doanh |
 |---|---|---|---|---|
-| Danh sách và chi tiết đơn | Lập, sửa, tách, in, ghi ngày, đổi trạng thái | Như Chuyên viên, thêm đổi người phụ trách | Xem | Không mở |
-| Số đặt, nhập kho trong chi tiết dòng | Ghi | Ghi | Xem; Sự cố sửa mẫu Lab lúc đang duyệt; Vật tư bao bì, Nguyên liệu ghi ô nhãn, dự trù của mình | Xem số trên yêu cầu |
+| Danh sách và chi tiết đơn | Lập, sửa, tách, in, ghi ngày mốc, đổi trạng thái | Như Chuyên viên | Xem | Không mở |
+| Số đặt, nhập kho trong chi tiết dòng | Ghi | Ghi | Xem; riêng Sự cố sửa được *SL mẫu Lab* lúc đang duyệt | Xem số trên yêu cầu |
 | Thông tin bảy bộ phận | Xem | Xem; ghi phần của mình | Ghi phần của mình, xem phần khác | Không thấy |
 | Đóng đơn | Có | Có | Không | Không |
 | Hủy đơn, mở lại đơn | Không | Có | Không | Không |
@@ -537,7 +505,7 @@ Mã *T* là mã trong [điều kiện nghiệm thu](../plans/261225-yeu-cau-va-d
 | T17, T21 | Ngày gửi mở khi đủ duyệt; cảnh báo trễ | 1 | 8 |
 | T18, T19, T20 | Sáu trạng thái tự đặt; đổi tay; hủy đơn chỉ Quản lý sản xuất | 1 | 10, 11 |
 | T22 | Sửa số đặt sau khi đã gửi | 1 | 5.3 |
-| Chưa có mã | Sửa thẳng khi đơn nháp, bị trả lại, bị từ chối; đổi nơi gia công thì duyệt lại; bốn ô nhãn, dự trù; hai người cùng sửa | 1 | 5.3, 5.4 |
+| Chưa có mã | Nút *Sửa* khi đơn nháp, bị trả lại, bị từ chối; đổi nơi gia công thì duyệt lại | 1 | 5.3 |
 | T23, T24, T25, T26 | Nhập kho nhiều lần, hỏi xác nhận, số tự cộng, Lab và hóa đơn | 1 | 9, 15 |
 | T27 | Đóng đơn, mở lại | 1 | 11 |
 | T28, T29, T31 | Đính tệp, trao đổi, lịch sử; lọc và xuất Excel; mỗi thẻ tải riêng | 1 | 12, 13 |
