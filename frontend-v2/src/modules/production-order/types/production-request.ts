@@ -45,14 +45,14 @@ export interface ProductionRequestListParams extends ListParams {
 
 /** Các ô chỉ có trong popup dòng, Kinh doanh gõ. */
 export interface RequestLineExtras {
-  request_kind: string
+  /** 1 Mới, 2 Xử lý (plan điều 59); máy chủ không nhận chữ. */
+  request_kind: number | string
   bdm_btp_code: string
-  /** 0 Chưa duyệt, 1 Đã duyệt. */
-  label_approval: number
-  /** 0 Chưa khảo sát, 1 Đã khảo sát. */
-  packaging_survey: number
-  label_plan_ref: string
-  semi_plan_ref: string
+  /** Bốn ô dưới ghi ở dòng đơn hàng, máy chủ gom chữ trả về đây, chỉ xem (plan điều 59, 61 L05). */
+  label_approval_text?: string
+  packaging_survey_text?: string
+  label_plan_text?: string
+  semi_plan_text?: string
   other_material_note: string
   customer_material_note: string
   note: string
@@ -176,6 +176,8 @@ export interface ProductionRequestLineInput extends RequestLineExtras {
   id: number | null
   product_id: number
   qty_carton: string
+  /** Có thì máy chủ lưu đúng số chai này; không có thì tính từ số thùng. */
+  qty?: string
   pack_size: number
   /** Lưu nháp được để trống (plan điều 31); gửi duyệt thì máy chủ đòi. */
   need_date: string | null

@@ -182,10 +182,6 @@ function toLine(line: StoredLine, request: MockRequest): ProductionRequestLine {
     blocked_statuses: blocked,
     request_kind: line.request_kind ?? 'Mới',
     bdm_btp_code: line.bdm_btp_code ?? '',
-    label_approval: line.label_approval ?? 0,
-    packaging_survey: line.packaging_survey ?? 0,
-    label_plan_ref: line.label_plan_ref ?? '',
-    semi_plan_ref: line.semi_plan_ref ?? '',
     other_material_note: line.other_material_note ?? '',
     customer_material_note: line.customer_material_note ?? '',
     min_sale_price: line.min_sale_price ?? null,
@@ -316,10 +312,6 @@ export async function copyRequest(id: number): Promise<IdCode> {
       ...toRequestLineInput(toRequestLineDraft(line)),
       id: null,
       need_date: null,
-      label_plan_ref: '',
-      semi_plan_ref: '',
-      label_approval: 0,
-      packaging_survey: 0,
     })),
   })
   return { id: saved.id, code: saved.code }
