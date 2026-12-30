@@ -3,7 +3,12 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const toasts = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), warning: vi.fn(), info: vi.fn() }))
+const toasts = vi.hoisted(() => ({
+  error: vi.fn(),
+  success: vi.fn(),
+  warning: vi.fn(),
+  info: vi.fn(),
+}))
 vi.mock('sonner', () => ({ toast: toasts }))
 vi.mock('@/shared/ui/confirm-dialog', () => ({ confirm: vi.fn(async () => true) }))
 vi.mock('@/core/authorization/use-permission', () => ({
@@ -21,11 +26,16 @@ DATA_SOURCE.approval = 'mock'
 DATA_SOURCE.receipt = 'mock'
 
 function openPage(id: number) {
-  const router = createMemoryRouter([{ path: `${appRoutes.production.orders}/:id`, element: <ProductionOrderDetailPage /> }], {
-    initialEntries: [appRoutes.production.orderDetail(id)],
-  })
+  const router = createMemoryRouter(
+    [{ path: `${appRoutes.production.orders}/:id`, element: <ProductionOrderDetailPage /> }],
+    {
+      initialEntries: [appRoutes.production.orderDetail(id)],
+    },
+  )
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
@@ -51,6 +61,32 @@ describe('M8 popup dòng đơn, nửa trên (dữ liệu mẫu)', () => {
     expect(within(dialog).getByRole('textbox', { name: 'SL đặt' })).toBeInTheDocument()
   })
 
+  it('bốn ô nhãn, khảo sát, dự trù: ô chữ lưu khi rời ô; ô không có trong can_set_checks thì chỉ xem', async () => {
+    openPage(31)
+    fireEvent.click(await screen.findByRole('button', { name: /Chi tiết & nhập kho .* dòng 1/ }))
+    const dialog = await screen.findByRole('dialog')
+    await within(dialog).findByText(/^Dòng 1: /)
+    expect(within(dialog).getByLabelText('Trạng thái NCC duyệt nhãn')).toHaveTextContent(
+      'Chưa duyệt',
+    )
+    expect(within(dialog).getByLabelText('Khảo sát VTBB')).toHaveTextContent('Chưa khảo sát')
+    const ref = within(dialog).getByLabelText('Đã dự trù nhãn, mã yêu cầu')
+    fireEvent.change(ref, { target: { value: ' YC-12 ' } })
+    fireEvent.blur(ref)
+    await waitFor(() => expect(order(31).lines[0].checks).toEqual({ label_plan_ref: 'YC-12' }))
+    expect(toasts.success).toHaveBeenCalledWith('Đã lưu')
+  })
+
+  it('đơn đã đóng: bốn ô chỉ xem', async () => {
+    order(31).closed = true
+    openPage(31)
+    fireEvent.click(await screen.findByRole('button', { name: /Chi tiết & nhập kho .* dòng 1/ }))
+    const dialog = await screen.findByRole('dialog')
+    await within(dialog).findByText(/^Dòng 1: /)
+    expect(within(dialog).getByText('Đã dự trù BTP, mã yêu cầu')).toBeInTheDocument()
+    expect(within(dialog).queryByLabelText('Đã dự trù BTP, mã yêu cầu')).toBeNull()
+  })
+
   it('không đổi gì thì Đóng đóng luôn, không gọi lưu', async () => {
     openPage(31)
     fireEvent.click(await screen.findByRole('button', { name: /Chi tiết & nhập kho .* dòng 1/ }))
@@ -64,7 +100,9 @@ describe('M8 popup dòng đơn, nửa trên (dữ liệu mẫu)', () => {
   it('SL đặt về 0 thì báo đỏ ngay tại ô', async () => {
     openPage(31)
     fireEvent.click(await screen.findByRole('button', { name: /Chi tiết & nhập kho .* dòng 1/ }))
-    const input = await within(await screen.findByRole('dialog')).findByRole('textbox', { name: 'SL đặt' })
+    const input = await within(await screen.findByRole('dialog')).findByRole('textbox', {
+      name: 'SL đặt',
+    })
     fireEvent.focus(input)
     fireEvent.change(input, { target: { value: '0' } })
     fireEvent.blur(input)

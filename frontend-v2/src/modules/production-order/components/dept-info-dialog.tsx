@@ -3,7 +3,14 @@ import { useRef, useState } from 'react'
 
 import { Button } from '@/shared/ui/button'
 import { confirm } from '@/shared/ui/confirm-dialog'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { ReadOnlyValue } from '@/shared/ui/read-only-value'
@@ -32,7 +39,13 @@ interface DeptInfoDialogProps {
  * nghĩa máy chủ trả (chữ, ngày, số, chọn), không viết cứng ô nào. Người của bộ phận, chưa duyệt: Lưu; mở từ Duyệt thêm
  * Lưu và duyệt; đã duyệt hoặc người khác: chỉ xem.
  */
-export function DeptInfoDialog({ orderId, orderCode, deptCode, approving, onClose }: DeptInfoDialogProps) {
+export function DeptInfoDialog({
+  orderId,
+  orderCode,
+  deptCode,
+  approving,
+  onClose,
+}: DeptInfoDialogProps) {
   const { data, isLoading } = useDeptInfo(orderId, deptCode)
   //  Có sửa chưa lưu thì hỏi trước khi đóng (Đóng, Esc, bấm ra ngoài): khối Nguyên liệu hơn mười ô mỗi dòng.
   const dirtyRef = useRef(false)
@@ -54,7 +67,9 @@ export function DeptInfoDialog({ orderId, orderCode, deptCode, approving, onClos
       <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>
-            {data ? `${data.dept_name}: thông tin ghi cho ${orderCode ?? 'đơn'}` : 'Thông tin bộ phận'}
+            {data
+              ? `${data.dept_name}: thông tin ghi cho ${orderCode ?? 'đơn'}`
+              : 'Thông tin bộ phận'}
           </DialogTitle>
           <DialogDescription>{data ? subtitle(data) : 'Đang tải...'}</DialogDescription>
         </DialogHeader>
@@ -81,7 +96,9 @@ export function DeptInfoDialog({ orderId, orderCode, deptCode, approving, onClos
 
 function subtitle(info: DeptInfo): string {
   if (info.locked) {
-    const by = [info.approved_at && `ngày ${formatDate(info.approved_at)}`, info.approved_by_name].filter(Boolean).join(', ')
+    const by = [info.approved_at && `ngày ${formatDate(info.approved_at)}`, info.approved_by_name]
+      .filter(Boolean)
+      .join(', ')
     return by ? `Đã duyệt ${by} · Đã duyệt nên khóa` : 'Đã duyệt nên khóa'
   }
   return info.can_edit ? 'Chỉ bộ phận này sửa được' : 'Chỉ xem'
@@ -126,12 +143,16 @@ function DeptForm({
 
   const patchRow = (index: number, patch: Partial<DeptRowInput>) => {
     onDirty()
-    setRows((current) => current.map((row, position) => (position === index ? { ...row, ...patch } : row)))
+    setRows((current) =>
+      current.map((row, position) => (position === index ? { ...row, ...patch } : row)),
+    )
   }
   const patchValue = (index: number, key: string, value: string | null) => {
     onDirty()
     setRows((current) =>
-      current.map((row, position) => (position === index ? { ...row, values: { ...row.values, [key]: value } } : row)),
+      current.map((row, position) =>
+        position === index ? { ...row, values: { ...row.values, [key]: value } } : row,
+      ),
     )
   }
 
@@ -157,7 +178,8 @@ function DeptForm({
     if (empty > 0) {
       const ok = await confirm({
         title: `Duyệt phần ${info.dept_name}`,
-        message: `Còn ${empty} ô chưa ghi. Duyệt xong phần này bị khóa, không sửa được nữa. Vẫn duyệt?`,
+        //  Plan điều 69: máy ghi Duyệt cho dòng chưa chọn trạng thái, trừ khối Nguyên liệu (phải tự chọn tình trạng tồn).
+        message: `Còn ${empty} ô chưa ghi.${['nl', 'nvl'].includes(info.dept_code.toLowerCase()) ? '' : ' Dòng chưa chọn trạng thái sẽ được ghi Duyệt.'} Duyệt xong phần này bị khóa, không sửa được nữa. Vẫn duyệt?`,
         confirmLabel: 'Vẫn duyệt',
         cancelLabel: 'Ghi tiếp',
       })
@@ -173,7 +195,11 @@ function DeptForm({
           const draft = rows[index]
           const prefix = `dòng ${index + 1}`
           return (
-            <section key={row.order_line_id} className="rounded-md border p-3" aria-label={`Dòng ${index + 1}`}>
+            <section
+              key={row.order_line_id}
+              className="rounded-md border p-3"
+              aria-label={`Dòng ${index + 1}`}
+            >
               <h3 className="mb-2 text-sm font-medium">
                 Dòng {index + 1}: {row.product_code} {row.product_name}
                 <span className="ml-2 text-xs font-normal text-muted-foreground">
@@ -186,7 +212,11 @@ function DeptForm({
                   {editable ? (
                     <Select
                       //  Mã 0 (chưa chọn) máy chủ không đưa vào state_options: để trống cho ô hiện chữ gợi ý.
-                      value={info.state_options.some((option) => option.value === draft.state) ? String(draft.state) : ''}
+                      value={
+                        info.state_options.some((option) => option.value === draft.state)
+                          ? String(draft.state)
+                          : ''
+                      }
                       onValueChange={(value) => patchRow(index, { state: Number(value) })}
                     >
                       <SelectTrigger className="w-full" aria-label={`Trạng thái ${prefix}`}>
@@ -201,7 +231,11 @@ function DeptForm({
                       </SelectContent>
                     </Select>
                   ) : (
-                    <ReadOnlyValue>{info.state_options.find((option) => option.value === row.state)?.label ?? <Empty />}</ReadOnlyValue>
+                    <ReadOnlyValue>
+                      {info.state_options.find((option) => option.value === row.state)?.label ?? (
+                        <Empty />
+                      )}
+                    </ReadOnlyValue>
                   )}
                 </div>
                 {row.qty_sample !== undefined && (
@@ -273,11 +307,7 @@ function DeptForm({
           </Button>
         )}
         {editable && approving && (
-          <Button
-            type="button"
-            disabled={pending}
-            onClick={() => void approveWithCheck()}
-          >
+          <Button type="button" disabled={pending} onClick={() => void approveWithCheck()}>
             {approve.isPending && <Loader2 className="size-4 animate-spin" />}
             Lưu và duyệt
           </Button>
@@ -290,8 +320,11 @@ function DeptForm({
 /** Ô chưa ghi: trạng thái khối chưa chọn, hai ngày đủ (khi có) và mọi ô theo định nghĩa máy chủ trả. */
 export function countEmptyCells(info: DeptInfo, rows: DeptRowInput[]): number {
   return rows.reduce((total, row) => {
-    const blank = (value: string | null | undefined) => (value == null || value.trim() === '' ? 1 : 0)
-    const dates = info.has_ready_dates ? blank(row.ready_date_internal) + blank(row.ready_date_tax) : 0
+    const blank = (value: string | null | undefined) =>
+      value == null || value.trim() === '' ? 1 : 0
+    const dates = info.has_ready_dates
+      ? blank(row.ready_date_internal) + blank(row.ready_date_tax)
+      : 0
     const fields = info.fields.reduce((sum, field) => sum + blank(row.values[field.field_key]), 0)
     return total + (row.state === 0 ? 1 : 0) + dates + fields
   }, 0)
@@ -314,7 +347,11 @@ function DateField({
     <div className="min-w-0">
       <Label className="mb-1.5">{label}</Label>
       {editable ? (
-        <DateCellInput aria-label={ariaLabel} value={value ?? ''} onChange={(next) => onChange(next || null)} />
+        <DateCellInput
+          aria-label={ariaLabel}
+          value={value ?? ''}
+          onChange={(next) => onChange(next || null)}
+        />
       ) : (
         <ReadOnlyValue>{value ? formatDate(value) : <Empty />}</ReadOnlyValue>
       )}
@@ -337,10 +374,20 @@ function FieldInput({
   onChange: (value: string | null) => void
 }) {
   if (field.data_type === 2) {
-    return <DateField label={field.label} ariaLabel={ariaLabel} value={value} editable={editable} onChange={onChange} />
+    return (
+      <DateField
+        label={field.label}
+        ariaLabel={ariaLabel}
+        value={value}
+        editable={editable}
+        onChange={onChange}
+      />
+    )
   }
   const shown =
-    field.data_type === 4 ? (field.options?.find((option) => option.value === value)?.label ?? value) : value
+    field.data_type === 4
+      ? (field.options?.find((option) => option.value === value)?.label ?? value)
+      : value
   return (
     <div className="min-w-0">
       <Label className="mb-1.5">{field.label}</Label>

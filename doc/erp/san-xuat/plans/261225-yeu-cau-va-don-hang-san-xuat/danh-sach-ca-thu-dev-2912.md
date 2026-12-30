@@ -3,23 +3,24 @@
 | Phiên bản | Ngày | Người sửa | Nội dung | CR |
 |---|---|---|---|---|
 | 0.1 | 29/12/2026 | NSU209 (A1 Điều phối) | Mười ca nên thử trước và bảng tra số chứng từ sau lượt dựng tối 29/12 | bao-CR-810 |
+| 0.2 | 30/12/2026 | NSU209 (A1 Điều phối) | Viết lại mười ca theo giao diện cũ (erp-v2 trả về bản 0f0b42186) | bao-CR-810 |
 
 Vào https://deverp.degoholding.vn, phân hệ Sản xuất, đổi tài khoản thử bằng menu đổi nhanh. Toàn bộ là dữ liệu giả, sửa thoải mái.
 
-## Mười ca nên thử trước
+## Mười ca nên thử trước (giao diện cũ, từ 30/12)
 
 | Ca | Tài khoản | Mở phiếu | Làm gì | Phải thấy |
 |---|---|---|---|---|
-| 1 | SX_CV | DHSX00094 rồi DHSX00092 | So thẻ Thông tin chung của đơn nháp với đơn hoàn thành | Cùng số trường, cùng thứ tự; đơn nháp ghi rõ chưa có gì |
-| 2 | SX_CV | DHSX00001 | Ghi Ngày dự kiến có hàng vào đơn nháp | Tự lưu, trạng thái vẫn là Nháp |
-| 3 | SX_CV | DHSX00001 | Bấm bút chì ở một dòng sản phẩm | Chi tiết dòng đủ nhóm Thời gian, Tiến độ, Nhãn; chưa có thì ghi 0 |
-| 4 | SX_KD | Tạo yêu cầu mới | Gõ 250 chai, quy cách 20 | Ô thùng tự ra 12,5 |
-| 5 | SX_KD, SX_TPKD | Yêu cầu vừa tạo | Gửi duyệt, Trưởng phòng trả lại, sửa, gửi lại, duyệt | Bị trả lại thì sửa thẳng được, không có nút Sửa |
-| 6 | SX_CV | Yêu cầu vừa duyệt | Lên đơn | Đơn có sẵn mã, số lượng, nơi gia công đề xuất |
-| 7 | SX_VT, SX_KD | DHSX00103 rồi YCSX00076 | Vật tư bao bì đổi NCC duyệt nhãn, Kinh doanh mở yêu cầu xem | Yêu cầu đổi theo ngay |
-| 8 | SX_KD | YCSX00072 | Bấm vào dòng sản phẩm | Hai đơn ở hai nơi gia công, ghi 1/2 đơn có ngày |
-| 9 | SX_CV2, SX_CV | DHSX00101 | Xem Công nợ nơi gia công, rồi đổi sang SX_CV | SX_CV2 thấy giá và công nợ; SX_CV không thấy số nào, cả trong lịch sử |
-| 10 | SX_QL | DHSX00057 | Đóng đơn khi mới nhận 600 trên 1.000, rồi mở lại | Bắt ghi lý do; mở lại được |
+| 1 | SX_CV | DHSX00094 rồi DHSX00092 | Xem Thông tin chung của đơn nháp và đơn hoàn thành | Hai cột, ô có khung như Đơn mua hàng; cùng số trường |
+| 2 | SX_KD | Tạo yêu cầu mới | Chọn mã hàng, quy cách 12, 5 thùng; mở bút chì chọn Loại yêu cầu là Xử lý | Lưu được; số chai ra 60 |
+| 3 | SX_KD, SX_TPKD | Yêu cầu vừa tạo | Gửi duyệt, Trưởng phòng trả lại, sửa, gửi lại, duyệt | Bị trả lại thì có nút Sửa và thấy lý do |
+| 4 | SX_CV | Yêu cầu vừa duyệt | Lên đơn, bấm Sửa rồi Lưu | Quy cách thùng của dòng giữ nguyên |
+| 5 | SX_CV | DHSX00103, bút chì ở dòng 1 | Đổi Trạng thái NCC duyệt nhãn, ghi mã dự trù | Lưu được, đóng mở lại vẫn còn |
+| 6 | SX_KD | YCSX00076, bút chì ở dòng | Xem bốn ô nhãn, dự trù | Chỉ xem, hiện đúng số vừa ghi ở đơn |
+| 7 | SX_VT, SX_PL | DHSX00103, bút chì ở dòng 1 | Xem ai sửa được bốn ô | SX_VT sửa được ba ô, SX_PL chỉ xem |
+| 8 | SX_CV2, SX_CV | DHSX00101 | Xem Công nợ nơi gia công, rồi đổi sang SX_CV | SX_CV2 thấy giá và công nợ; SX_CV không thấy số nào, cả trong lịch sử |
+| 9 | SX_CV | DHSX00056 | Nhập kho thêm một lần, rồi nhận về | Số đã nhận tự cộng, yêu cầu cập nhật theo |
+| 10 | SX_CV, SX_QL | DHSX00057 | SX_CV đóng đơn khi nhận thiếu, SX_QL mở lại | Bắt ghi lý do; chỉ Quản lý mở lại được |
 
 ## Bảng tra tất cả chứng từ mẫu
 

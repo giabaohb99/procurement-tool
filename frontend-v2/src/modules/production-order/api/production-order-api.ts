@@ -3,9 +3,22 @@ import { apiGet, apiPatch, apiPost, apiPut, downloadFile } from '@/core/api'
 import { orderStatusDef } from '../config/order-status'
 import { REQUEST_STATUS } from '../config/request-status'
 import { MOCK_ME, MOCK_TODAY, mockName, mockProduct } from '../mock/mock-catalog'
-import { effectiveOrderStatus, lineQuantities, orderWarning, requestLineProgress } from '../mock/mock-calc'
+import {
+  effectiveOrderStatus,
+  lineQuantities,
+  orderWarning,
+  requestLineProgress,
+} from '../mock/mock-calc'
 import { getMockDb } from '../mock/mock-db'
-import { MockApiError, matchesQuery, mockDelay, mockNotFound, paginate, qty, sortRows } from '../mock/mock-util'
+import {
+  MockApiError,
+  matchesQuery,
+  mockDelay,
+  mockNotFound,
+  paginate,
+  qty,
+  sortRows,
+} from '../mock/mock-util'
 import type { MockOrder, MockRequest, MockRequestLine } from '../mock/mock-types'
 import type { CopyResult, IdCode, PageResult } from '../types/common'
 import type {
@@ -15,6 +28,7 @@ import type {
   OrderApprovalBranch,
   OrderDatesPatch,
   OrderHeaderPatch,
+  OrderLineChecks,
   OrderLinePackage,
   OrderPrintPreview,
   ReceivingList,
@@ -50,6 +64,7 @@ import {
   mockStatusAuto,
   mockOrderLog,
   mockPatchDates,
+  mockPatchLineChecks,
   mockPatchOrder,
   mockPrefill,
   mockSaveOrder,
@@ -64,15 +79,21 @@ const BASE = '/api/production-orders'
  * Mẫu cho mọi hàm của thư mục: một hàm xuất ra, bên trong hỏi `isMock(khu)`; nhánh mock dựng đúng
  * dạng máy chủ trả từ kho `mock/`, nhánh thật gọi `@/core/api`. Màn và hook không biết nguồn nào.
  */
-export async function listProductionOrders(params: ProductionOrderListParams = {}): Promise<ProductionOrderListResult> {
+export async function listProductionOrders(
+  params: ProductionOrderListParams = {},
+): Promise<ProductionOrderListResult> {
   if (isMock('order')) return mockListOrders(params)
   //  Máy chủ nhận nhiều trạng thái dạng `status=10,20` (parse_int_list), không phải mảng.
   const { status, ...rest } = params
-  return apiGet<ProductionOrderListResult>(BASE, { params: { ...rest, status: status?.length ? status.join(',') : undefined } })
+  return apiGet<ProductionOrderListResult>(BASE, {
+    params: { ...rest, status: status?.length ? status.join(',') : undefined },
+  })
 }
 
 /** Thẻ Chờ lên đơn (mục 6.2). */
-export async function listWaitingLines(params: WaitingLineParams = {}): Promise<PageResult<WaitingLine>> {
+export async function listWaitingLines(
+  params: WaitingLineParams = {},
+): Promise<PageResult<WaitingLine>> {
   if (isMock('order')) return mockListWaitingLines(params)
   return apiGet<PageResult<WaitingLine>>(`${BASE}/waiting-lines`, { params })
 }
@@ -96,8 +117,11 @@ export async function restoreRemaining(requestLineId: number): Promise<void> {
  * Xuất Excel danh sách đơn theo bộ lọc đang xem; có `ids` thì chỉ các đơn đã chọn (A1 chốt câu 3; `ids`
  * là đề xuất thêm cho mục 6.1). Dữ liệu mẫu không có tệp nên báo lỗi rõ.
  */
-export async function exportProductionOrders(params: ProductionOrderListParams & { ids?: number[] }): Promise<void> {
-  if (isMock('order')) throw new MockApiError('Xuất Excel chạy được khi màn đã nối máy chủ. Đang xem dữ liệu mẫu.')
+export async function exportProductionOrders(
+  params: ProductionOrderListParams & { ids?: number[] },
+): Promise<void> {
+  if (isMock('order'))
+    throw new MockApiError('Xuất Excel chạy được khi màn đã nối máy chủ. Đang xem dữ liệu mẫu.')
   const { ids, status, ...rest } = params
   await downloadFile(`${BASE}/export`, 'don-hang-san-xuat.xlsx', {
     ...rest,
@@ -109,7 +133,9 @@ export async function exportProductionOrders(params: ProductionOrderListParams &
 /** Điền sẵn trang tạo đơn theo các dòng yêu cầu đã tick (mục 6.3). Trang sửa cũng gọi để biết số còn chờ. */
 export async function getOrderPrefill(requestLineIds: number[]): Promise<OrderPrefill> {
   if (isMock('order')) return mockPrefill(requestLineIds)
-  return apiGet<OrderPrefill>(`${BASE}/prefill`, { params: { request_line_ids: requestLineIds.join(',') } })
+  return apiGet<OrderPrefill>(`${BASE}/prefill`, {
+    params: { request_line_ids: requestLineIds.join(',') },
+  })
 }
 
 /** Gói chính của trang chi tiết (mục 6.4). */
@@ -119,26 +145,49 @@ export async function getProductionOrder(id: number): Promise<ProductionOrderDet
 }
 
 /** Tạo (`id` null) hoặc sửa cả đơn (mục 6.3). Cảnh báo không chặn đi kèm kết quả. */
-export async function saveProductionOrder(id: number | null, input: OrderSaveInput): Promise<OrderSaveResult> {
+export async function saveProductionOrder(
+  id: number | null,
+  input: OrderSaveInput,
+): Promise<OrderSaveResult> {
   if (isMock('order')) return mockSaveOrder(id, input)
-  return id === null ? apiPost<OrderSaveResult>(BASE, input) : apiPut<OrderSaveResult>(`${BASE}/${id}`, input)
+  return id === null
+    ? apiPost<OrderSaveResult>(BASE, input)
+    : apiPut<OrderSaveResult>(`${BASE}/${id}`, input)
 }
 
 /** Sửa nhanh ô chữ, người phụ trách, ngày đơn (mục 6.5). */
-export async function patchProductionOrder(id: number, patch: OrderHeaderPatch): Promise<OrderMutationResult> {
+export async function patchProductionOrder(
+  id: number,
+  patch: OrderHeaderPatch,
+): Promise<OrderMutationResult> {
   if (isMock('order')) return mockPatchOrder(id, patch)
   return apiPatch<OrderMutationResult>(`${BASE}/${id}`, patch)
 }
 
 /** Ba ngày mốc; lưu xong máy tính lại trạng thái (mục 6.5). */
-export async function patchOrderDates(id: number, patch: OrderDatesPatch): Promise<OrderMutationResult> {
+export async function patchOrderDates(
+  id: number,
+  patch: OrderDatesPatch,
+): Promise<OrderMutationResult> {
   if (isMock('order')) return mockPatchDates(id, patch)
   return apiPatch<OrderMutationResult>(`${BASE}/${id}/dates`, patch)
 }
 
+/** Đổi một hay vài trong bốn ô nhãn, khảo sát, dự trù của dòng (hợp đồng 0.9 mục 6.11); trả gói chính. */
+export async function patchLineChecks(
+  id: number,
+  lineId: number,
+  patch: Partial<OrderLineChecks>,
+): Promise<OrderMutationResult> {
+  if (isMock('order')) return mockPatchLineChecks(id, lineId, patch)
+  return apiPatch<OrderMutationResult>(`${BASE}/${id}/lines/${lineId}/checks`, patch)
+}
+
 /** Nhân bản thành đơn nháp mới (plan điều 58, hợp đồng 8.5). */
 export async function copyProductionOrder(id: number): Promise<CopyResult> {
-  const created = isMock('order') ? await mockCopyOrder(id) : await apiPost<IdCode>(`${BASE}/${id}/copy`, {})
+  const created = isMock('order')
+    ? await mockCopyOrder(id)
+    : await apiPost<IdCode>(`${BASE}/${id}/copy`, {})
   return { ...created, message: `Đã nhân bản thành đơn nháp ${created.code}` }
 }
 
@@ -168,9 +217,16 @@ export async function listSplitTargets(id: number): Promise<SplitTarget[]> {
 }
 
 /** Tách các dòng sang đơn mới (`targetId` null) hoặc đơn nháp cùng nơi gia công. */
-export async function splitProductionOrder(id: number, lineIds: number[], targetId: number | null): Promise<SplitResult> {
+export async function splitProductionOrder(
+  id: number,
+  lineIds: number[],
+  targetId: number | null,
+): Promise<SplitResult> {
   if (isMock('order')) return mockSplitOrder(id, lineIds, targetId)
-  return apiPost<SplitResult>(`${BASE}/${id}/split`, { line_ids: lineIds, target_order_id: targetId })
+  return apiPost<SplitResult>(`${BASE}/${id}/split`, {
+    line_ids: lineIds,
+    target_order_id: targetId,
+  })
 }
 
 /** 18 trạng thái kèm nhóm, cờ chỉ Quản lý, cờ chọn được (mục 6.7). */
@@ -179,7 +235,11 @@ export async function listOrderStatuses(): Promise<OrderStatusOption[]> {
   return apiGet<OrderStatusOption[]>(`${BASE}/meta/statuses`)
 }
 
-export async function setOrderStatus(id: number, status: number, reason: string): Promise<OrderMutationResult> {
+export async function setOrderStatus(
+  id: number,
+  status: number,
+  reason: string,
+): Promise<OrderMutationResult> {
   if (isMock('order')) return mockSetStatus(id, status, reason)
   return apiPost<OrderMutationResult>(`${BASE}/${id}/status`, { status, reason })
 }
@@ -190,7 +250,10 @@ export async function resetOrderStatusAuto(id: number): Promise<OrderMutationRes
 }
 
 /** Đóng đơn (mục 6.8); chưa nhận đủ thì lý do bắt buộc. */
-export async function closeProductionOrder(id: number, reason: string): Promise<OrderMutationResult> {
+export async function closeProductionOrder(
+  id: number,
+  reason: string,
+): Promise<OrderMutationResult> {
   if (isMock('order')) return mockCloseOrder(id, reason)
   return apiPost<OrderMutationResult>(`${BASE}/${id}/close`, { reason })
 }
@@ -206,7 +269,11 @@ export async function getDeptInfo(id: number, deptCode: string): Promise<DeptInf
   return apiGet<DeptInfo>(`${BASE}/${id}/depts/${deptCode}`)
 }
 
-export async function saveDeptInfo(id: number, deptCode: string, rows: DeptRowInput[]): Promise<DeptActionResult> {
+export async function saveDeptInfo(
+  id: number,
+  deptCode: string,
+  rows: DeptRowInput[],
+): Promise<DeptActionResult> {
   if (isMock('order')) return mockSaveDept(id, deptCode, rows)
   return apiPut<DeptActionResult>(`${BASE}/${id}/depts/${deptCode}`, { rows })
 }
@@ -223,7 +290,12 @@ export async function approveDept(
 }
 
 /** Trả lại để sửa, hoặc từ chối cả đơn; lý do bắt buộc. */
-export async function decideDept(id: number, deptCode: string, kind: 'return' | 'reject', reason: string): Promise<DeptActionResult> {
+export async function decideDept(
+  id: number,
+  deptCode: string,
+  kind: 'return' | 'reject',
+  reason: string,
+): Promise<DeptActionResult> {
   if (isMock('order')) return mockDecideDept(id, deptCode, kind, reason)
   return apiPost<DeptActionResult>(`${BASE}/${id}/depts/${deptCode}/${kind}`, { reason })
 }
@@ -242,7 +314,8 @@ export async function getOrderPrintPreview(id: number): Promise<OrderPrintPrevie
 
 /** Tải tệp Excel đơn gửi nơi gia công. */
 export async function downloadOrderPrint(id: number, code: string): Promise<void> {
-  if (isMock('order')) throw new MockApiError('Tải tệp chạy được khi màn đã nối máy chủ. Đang xem dữ liệu mẫu.')
+  if (isMock('order'))
+    throw new MockApiError('Tải tệp chạy được khi màn đã nối máy chủ. Đang xem dữ liệu mẫu.')
   await downloadFile(`${BASE}/${id}/print`, `${code}-don-gui-ncc.xlsx`, { format: 'xlsx' })
 }
 
@@ -253,7 +326,8 @@ export async function getReceivingList(id: number): Promise<ReceivingList> {
 }
 
 export async function downloadReceivingList(id: number, code: string): Promise<void> {
-  if (isMock('order')) throw new MockApiError('Tải tệp chạy được khi màn đã nối máy chủ. Đang xem dữ liệu mẫu.')
+  if (isMock('order'))
+    throw new MockApiError('Tải tệp chạy được khi màn đã nối máy chủ. Đang xem dữ liệu mẫu.')
   await downloadFile(`${BASE}/${id}/receiving-list`, `${code}-danh-sach-nhan-hang.xlsx`)
 }
 
@@ -263,7 +337,8 @@ export function toOrderListItem(order: MockOrder): ProductionOrderListItem {
   const db = getMockDb()
   const status = effectiveOrderStatus(order)
   const sums = order.lines.map((line) => lineQuantities(order, line))
-  const total = (key: 'qty_produced' | 'qty_received') => sums.reduce((acc, row) => acc + row[key], 0)
+  const total = (key: 'qty_produced' | 'qty_received') =>
+    sums.reduce((acc, row) => acc + row[key], 0)
   return {
     id: order.id,
     code: order.code,
@@ -293,7 +368,9 @@ function waitingForMe(order: MockOrder): boolean {
   return order.approval_state === 2 && order.branches.some((b) => b.state === 2)
 }
 
-async function mockListOrders(params: ProductionOrderListParams): Promise<ProductionOrderListResult> {
+async function mockListOrders(
+  params: ProductionOrderListParams,
+): Promise<ProductionOrderListResult> {
   await mockDelay()
   const db = getMockDb()
   const all = db.orders.map((order) => ({ order, row: toOrderListItem(order) }))
@@ -313,8 +390,14 @@ async function mockListOrders(params: ProductionOrderListParams): Promise<Produc
   const statusCounts: Record<string, number> = {}
   for (const { row } of base) statusCounts[row.status] = (statusCounts[row.status] ?? 0) + 1
   const rows = base.map(({ row }) => row)
-  const filtered = params.status?.length ? rows.filter((row) => params.status?.includes(row.status)) : rows
-  const sorted = sortRows(sortRows(filtered, 'code', 'desc'), params.sort ?? 'order_date', params.order ?? 'desc')
+  const filtered = params.status?.length
+    ? rows.filter((row) => params.status?.includes(row.status))
+    : rows
+  const sorted = sortRows(
+    sortRows(filtered, 'code', 'desc'),
+    params.sort ?? 'order_date',
+    params.order ?? 'desc',
+  )
   return {
     ...paginate(sorted, params.page, params.page_size),
     status_counts: statusCounts,
@@ -365,7 +448,9 @@ async function mockListWaitingLines(params: WaitingLineParams): Promise<PageResu
   const source = params.skipped
     ? db.requests
         .filter((request) => request.base_status === REQUEST_STATUS.WAITING_ORDER)
-        .flatMap((request) => request.lines.filter((line) => line.skip).map((line) => ({ request, line })))
+        .flatMap((request) =>
+          request.lines.filter((line) => line.skip).map((line) => ({ request, line })),
+        )
     : openWaitingLines()
   const rows = source
     .map(({ request, line }) => toWaitingLine(request, line))
@@ -380,14 +465,19 @@ async function mockListWaitingLines(params: WaitingLineParams): Promise<PageResu
 }
 
 function findRequestLine(requestLineId: number): MockRequestLine {
-  const line = getMockDb().requests.flatMap((r) => r.lines).find((l) => l.id === requestLineId)
+  const line = getMockDb()
+    .requests.flatMap((r) => r.lines)
+    .find((l) => l.id === requestLineId)
   if (!line) throw mockNotFound('dòng yêu cầu')
   return line
 }
 
 async function mockSkip(requestLineId: number, reason: string): Promise<void> {
   await mockDelay()
-  if (!reason.trim()) throw new MockApiError('Cần ghi lý do bỏ phần còn lại', 400, [{ field: 'reason', message: 'Cần ghi lý do' }])
+  if (!reason.trim())
+    throw new MockApiError('Cần ghi lý do bỏ phần còn lại', 400, [
+      { field: 'reason', message: 'Cần ghi lý do' },
+    ])
   const line = findRequestLine(requestLineId)
   const remaining = requestLineProgress(getMockDb(), line).qty_remaining
   if (remaining <= 0) throw new MockApiError('Dòng này không còn số chờ lên đơn')

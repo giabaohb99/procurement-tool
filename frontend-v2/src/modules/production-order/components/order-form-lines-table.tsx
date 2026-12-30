@@ -24,7 +24,13 @@ const COLUMNS: LinesTableColumn[] = [
   { key: 'product_code', header: 'Mã hàng *', width: 140, minWidth: 120, hideable: false },
   { key: 'product_name', header: 'Tên sản phẩm', width: 180, wrap: true },
   { key: 'unit_name', header: 'ĐVT', width: 56, compactHidden: true },
-  { key: 'wish_processor_name', header: 'NCC Kinh doanh đề xuất', width: 150, wrap: true, compactHidden: true },
+  {
+    key: 'wish_processor_name',
+    header: 'NCC Kinh doanh đề xuất',
+    width: 150,
+    wrap: true,
+    compactHidden: true,
+  },
   { key: 'qty_available', header: 'Còn chờ lên đơn', width: 110, align: 'right' },
   { key: 'qty_ordered', header: 'SL đặt *', width: 130, minWidth: 120, hideable: false },
   { key: 'qty_sample', header: 'SL mẫu Lab', width: 100 },
@@ -98,6 +104,7 @@ export function OrderFormLinesTable({
                 product_name: product.name,
                 legal_name: product.legal_name,
                 unit_name: product.unit_name,
+                pack_size: undefined,
               })
             }
           />,
@@ -122,10 +129,16 @@ export function OrderFormLinesTable({
             aria-label={`Số đặt dòng ${position}`}
             value={line.qty_ordered}
             className={cn('h-8', lineErrors.qty_ordered && 'border-destructive')}
-            onChange={(value) => onChangeLine(index, { ...line, qty_ordered: value, copied_qty: false })}
+            onChange={(value) =>
+              onChangeLine(index, { ...line, qty_ordered: value, copied_qty: false })
+            }
           />,
           hints.map((hint) => (
-            <p key={hint} data-line-hint className="text-xs whitespace-normal text-amber-700 dark:text-amber-400">
+            <p
+              key={hint}
+              data-line-hint
+              className="text-xs whitespace-normal text-amber-700 dark:text-amber-400"
+            >
               {hint}
             </p>
           )),

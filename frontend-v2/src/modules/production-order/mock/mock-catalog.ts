@@ -13,15 +13,76 @@ export const MOCK_ME_ID = 2
  * Quyền của người xem dữ liệu mẫu. Mặc định là Chuyên viên (plan điều 30: không có `cancel`); bài kiểm bật
  * `canCancel` để thử luồng của Quản lý sản xuất (Hủy đơn, Mở lại, Hoàn lại).
  */
-export const MOCK_VIEWER = { canCancel: false, canPrice: true }
+/** canPrice: sửa đơn giá (`can_edit_price`); canViewPrice: xem đơn giá, công nợ (`can_view_price`). */
+export const MOCK_VIEWER = { canCancel: false, canPrice: true, canViewPrice: true }
 
 export const MOCK_PRODUCTS: MockProduct[] = [
-  { id: 1, code: 'HH-A', name: 'Hàng hóa A', legal_name: 'Tên pháp lý A', unit_name: 'Gói', pack_size: 100, shelf_life_months: 24, brand_name: 'Thương hiệu X', category_name: 'Thành phẩm' },
-  { id: 2, code: 'HH-B', name: 'Hàng hóa B', legal_name: 'Tên pháp lý B', unit_name: 'Chai', pack_size: 24, shelf_life_months: 36, brand_name: 'Thương hiệu X', category_name: 'Thành phẩm' },
-  { id: 3, code: 'HH-C', name: 'Hàng hóa C', legal_name: 'Tên pháp lý C', unit_name: 'Hộp', pack_size: 20, shelf_life_months: 24, brand_name: 'Thương hiệu Y', category_name: 'Thành phẩm' },
-  { id: 4, code: 'HH-D', name: 'Hàng hóa D', legal_name: 'Tên pháp lý D', unit_name: 'Túi', pack_size: 48, shelf_life_months: 36, brand_name: 'Thương hiệu Y', category_name: 'Thành phẩm' },
-  { id: 5, code: 'HH-E', name: 'Hàng hóa E', legal_name: 'Tên pháp lý E', unit_name: 'Chai', pack_size: 10, shelf_life_months: 24, brand_name: 'Thương hiệu X', category_name: 'Thành phẩm' },
-  { id: 6, code: 'HH-F', name: 'Hàng hóa F', legal_name: 'Tên pháp lý F', unit_name: 'Gói', pack_size: 60, shelf_life_months: 36, brand_name: 'Thương hiệu Y', category_name: 'Thành phẩm' },
+  {
+    id: 1,
+    code: 'HH-A',
+    name: 'Hàng hóa A',
+    legal_name: 'Tên pháp lý A',
+    unit_name: 'Gói',
+    pack_size: 100,
+    shelf_life_months: 24,
+    brand_name: 'Thương hiệu X',
+    category_name: 'Thành phẩm',
+  },
+  {
+    id: 2,
+    code: 'HH-B',
+    name: 'Hàng hóa B',
+    legal_name: 'Tên pháp lý B',
+    unit_name: 'Chai',
+    pack_size: 24,
+    shelf_life_months: 36,
+    brand_name: 'Thương hiệu X',
+    category_name: 'Thành phẩm',
+  },
+  {
+    id: 3,
+    code: 'HH-C',
+    name: 'Hàng hóa C',
+    legal_name: 'Tên pháp lý C',
+    unit_name: 'Hộp',
+    pack_size: 20,
+    shelf_life_months: 24,
+    brand_name: 'Thương hiệu Y',
+    category_name: 'Thành phẩm',
+  },
+  {
+    id: 4,
+    code: 'HH-D',
+    name: 'Hàng hóa D',
+    legal_name: 'Tên pháp lý D',
+    unit_name: 'Túi',
+    pack_size: 48,
+    shelf_life_months: 36,
+    brand_name: 'Thương hiệu Y',
+    category_name: 'Thành phẩm',
+  },
+  {
+    id: 5,
+    code: 'HH-E',
+    name: 'Hàng hóa E',
+    legal_name: 'Tên pháp lý E',
+    unit_name: 'Chai',
+    pack_size: 10,
+    shelf_life_months: 24,
+    brand_name: 'Thương hiệu X',
+    category_name: 'Thành phẩm',
+  },
+  {
+    id: 6,
+    code: 'HH-F',
+    name: 'Hàng hóa F',
+    legal_name: 'Tên pháp lý F',
+    unit_name: 'Gói',
+    pack_size: 60,
+    shelf_life_months: 36,
+    brand_name: 'Thương hiệu Y',
+    category_name: 'Thành phẩm',
+  },
 ]
 
 export const MOCK_PROCESSORS: MockNamed[] = [
