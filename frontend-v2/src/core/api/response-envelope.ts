@@ -20,6 +20,22 @@ export interface ErrorEnvelope {
 
 export type ApiEnvelope<T> = SuccessEnvelope<T> | ErrorEnvelope
 
+/** Không tới được máy chủ (mất mạng): axios chỉ có câu *Network Error*, không có phản hồi. */
+export const OFFLINE_SAVE_MESSAGE = 'Chưa lưu được vì mất kết nối. Kiểm tra mạng rồi lưu lại.'
+export const OFFLINE_LOAD_MESSAGE = 'Không tải được vì mất kết nối. Kiểm tra mạng.'
+/** Id chung của thông báo mất kết nối khi ghi: http-client và phân hệ cùng báo thì chỉ hiện một. */
+export const OFFLINE_SAVE_TOAST_ID = 'offline-save'
+
+/**
+ * Lỗi axios không có phản hồi vì mất mạng: lệnh ghi và lệnh đọc mỗi loại một câu tiếng Việt. Lỗi có phản hồi, hết giờ
+ * chờ, hay đối tượng không phải lỗi axios thì trả `''` để giữ câu cũ.
+ */
+export function describeOfflineError(error: unknown): string {
+  const err = error as { isAxiosError?: boolean; response?: unknown; message?: string; config?: { method?: string } }
+  if (!err?.isAxiosError || err.response || err.message !== 'Network Error') return ''
+  return (err.config?.method ?? 'get').toLowerCase() === 'get' ? OFFLINE_LOAD_MESSAGE : OFFLINE_SAVE_MESSAGE
+}
+
 //  Câu trơn của backend trước bao-CR-538 — gặp câu này mới cần ghép `details`.
 const LEGACY_VALIDATION_MESSAGE = 'Dữ liệu không hợp lệ'
 
@@ -33,6 +49,8 @@ const LEGACY_VALIDATION_MESSAGE = 'Dữ liệu không hợp lệ'
 export function extractErrorMessage(error: unknown): string {
   const fallback = 'Có lỗi xảy ra, vui lòng thử lại'
   if (!error || typeof error !== 'object') return fallback
+  const offline = describeOfflineError(error)
+  if (offline) return offline
 
   const err = error as {
     response?: {
@@ -74,7 +92,7 @@ const AXIOS_STATUS_MESSAGE = /^Request failed with status code (\d{3})$/
 /**
  * bao-CR-810 (biên bản 21/12/2026, L1): phản hồi KHÔNG có phong bì (502 của nginx / Cloudflare khi máy chủ khởi động lại,
  * thân là trang HTML) thì axios chỉ có câu tiếng Anh *Request failed with status code 502*. Đổi sang câu tiếng Việt theo mã.
- * Câu khác (vd *Network Error*) giữ nguyên để các màn đang dò đúng chữ đó không lệch. Trả `''` khi không phải câu đó.
+ * Câu khác giữ nguyên (*Network Error* của lỗi mất mạng thật đã đổi ở `describeOfflineError`). Trả `''` khi không phải câu đó.
  */
 export function describeAxiosStatusMessage(message: string | undefined): string {
   const match = AXIOS_STATUS_MESSAGE.exec(message ?? '')

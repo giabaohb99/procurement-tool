@@ -4,7 +4,12 @@ import { toast } from 'sonner'
 import { authEvents } from '@/core/auth/auth-events'
 import { env } from '@/core/config/env'
 import { tokenStorage } from './token-storage'
-import { extractErrorMessage, type SuccessEnvelope } from './response-envelope'
+import {
+  extractErrorMessage,
+  OFFLINE_SAVE_MESSAGE,
+  OFFLINE_SAVE_TOAST_ID,
+  type SuccessEnvelope,
+} from './response-envelope'
 
 /** Cờ nội bộ gắn thêm vào config của từng request. */
 interface RequestConfig extends InternalAxiosRequestConfig {
@@ -90,7 +95,9 @@ httpClient.interceptors.response.use(
     // GET là nạp nền — để màn hình tự hiển thị trạng thái lỗi của nó.
     const method = (config?.method ?? 'get').toLowerCase()
     if (method !== 'get' && !config?._silent) {
-      toast.error(extractErrorMessage(error))
+      const message = extractErrorMessage(error)
+      //  Mất mạng: dùng chung id với câu phân hệ tự báo để hai nơi cùng báo chỉ hiện một thông báo.
+      toast.error(message, message === OFFLINE_SAVE_MESSAGE ? { id: OFFLINE_SAVE_TOAST_ID } : undefined)
     }
 
     return Promise.reject(error)

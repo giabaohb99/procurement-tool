@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -17,6 +17,9 @@ vi.mock('@/core/authorization/use-permission', () => ({
 
 import { appRoutes } from '@/shared/constants/app-routes'
 import { DATA_SOURCE } from '../api/data-source'
+import * as orderApi from '../api/production-order-api'
+import { OFFLINE_SAVE_TOAST_ID } from '@/core/api'
+import { OFFLINE_MESSAGE } from '../hooks/use-save-mutation'
 import { getMockDb, resetMockDb } from '../mock/mock-db'
 import { ProductionOrderDetailPage } from './production-order-detail-page'
 
@@ -48,6 +51,9 @@ beforeEach(() => {
   localStorage.clear()
   Object.values(toasts).forEach((fn) => fn.mockClear())
 })
+
+//  Lỗi axios khi không tới được máy chủ: không có `response`.
+const OFFLINE_ERROR = Object.assign(new Error('Network Error'), { isAxiosError: true, response: undefined })
 
 describe('M8 popup dòng đơn, nửa trên (dữ liệu mẫu)', () => {
   it('mở từ nút của dòng: tiêu đề, dòng phụ, ô khóa của dòng và từ yêu cầu', async () => {
@@ -93,6 +99,46 @@ describe('M8 popup dòng đơn, nửa trên (dữ liệu mẫu)', () => {
     fireEvent.focus(ref)
     fireEvent.blur(ref)
     await waitFor(() => expect(order(31).lines[0].checks).toEqual({ semi_plan_ref: 'BTP-NGUOI-KHAC', label_plan_ref: 'YC-1' }))
+  })
+
+  it('mất mạng: rời ô dự trù báo ngay chưa lưu được, chữ đang gõ còn nguyên, có mạng rời ô lại thì lưu', async () => {
+    const spy = vi.spyOn(orderApi, 'patchLineChecks').mockRejectedValueOnce(OFFLINE_ERROR)
+    try {
+      openPage(31)
+      fireEvent.click(await screen.findByRole('button', { name: /Chi tiết & nhập kho .* dòng 1/ }))
+      const dialog = await screen.findByRole('dialog')
+      await within(dialog).findByText(/^Dòng 1: /)
+      onlineManager.setOnline(false)
+      const ref = within(dialog).getByLabelText<HTMLInputElement>('Đã dự trù nhãn, mã yêu cầu')
+      fireEvent.change(ref, { target: { value: 'YC-OFF' } })
+      fireEvent.blur(ref)
+      await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(OFFLINE_MESSAGE, { id: OFFLINE_SAVE_TOAST_ID }))
+      expect(ref.value).toBe('YC-OFF')
+      expect(order(31).lines[0].checks).toBeUndefined()
+      onlineManager.setOnline(true)
+      fireEvent.focus(ref)
+      fireEvent.blur(ref)
+      await waitFor(() => expect(order(31).lines[0].checks).toEqual({ label_plan_ref: 'YC-OFF' }))
+    } finally {
+      onlineManager.setOnline(true)
+      spy.mockRestore()
+    }
+  })
+
+  it('mất mạng: ô Ghi chú NCC báo ngay chưa lưu được, chữ còn nguyên', async () => {
+    const spy = vi.spyOn(orderApi, 'patchProductionOrder').mockRejectedValueOnce(OFFLINE_ERROR)
+    try {
+      openPage(31)
+      const note = await screen.findByLabelText<HTMLTextAreaElement>('Ghi chú NCC')
+      onlineManager.setOnline(false)
+      fireEvent.change(note, { target: { value: 'gọi lại NCC' } })
+      fireEvent.blur(note)
+      await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(OFFLINE_MESSAGE, { id: OFFLINE_SAVE_TOAST_ID }))
+      expect(note.value).toBe('gọi lại NCC')
+    } finally {
+      onlineManager.setOnline(true)
+      spy.mockRestore()
+    }
   })
 
   it('đơn đã đóng: bốn ô chỉ xem', async () => {
