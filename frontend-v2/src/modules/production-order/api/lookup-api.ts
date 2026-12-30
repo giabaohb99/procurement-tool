@@ -8,19 +8,14 @@ export interface LookupOption {
   name: string
 }
 
-/** Nơi gia công kèm thuế suất dạng tỉ lệ; máy chủ chỉ trả `vat_rate` cho người có quyền xem đơn giá. */
-export interface ProcessorOption extends LookupOption {
-  vat_rate?: string | null
-}
-
 /**
  * Danh sách chọn của bộ lọc và form: nơi gia công, công ty, người phụ trách. Agent 5 chốt hai đường gọn
  * `meta/processors` (NCC có cờ nơi gia công còn dùng) và `meta/owners` (người đang phụ trách đơn).
  */
-export async function listProcessors(): Promise<ProcessorOption[]> {
+export async function listProcessors(): Promise<LookupOption[]> {
   if (isMock('order')) return getMockDb().processors
-  const data = await apiGet<(ProcessorOption & { code: string })[]>('/api/production-orders/meta/processors')
-  return data.map(({ id, name, vat_rate }) => ({ id, name, vat_rate }))
+  const data = await apiGet<{ id: number; code: string; name: string }[]>('/api/production-orders/meta/processors')
+  return data.map(({ id, name }) => ({ id, name }))
 }
 
 /**

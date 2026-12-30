@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { toast } from 'sonner'
 
@@ -19,13 +19,8 @@ import {
   getReceivingList,
   listOrderBranches,
   saveDeptInfo,
-  getOrderStatusOptions,
-  listOwnerOptions,
+  listOrderStatuses,
   listSplitTargets,
-  patchLineChecks,
-  patchReadyDates,
-  searchDeptLookup,
-  type DeptReadyDates,
   patchOrderDates,
   reopenProductionOrder,
   resetOrderStatusAuto,
@@ -44,8 +39,6 @@ import { listCompanies, listOrderOwners, listProcessors } from '../api/lookup-ap
 import { getOrderPayables, patchLinePrice } from '../api/production-payable-api'
 import { MockApiError } from '../mock/mock-util'
 import { branchesFromStages } from '../utils/approval-branches'
-import { APPROVAL_STATE, orderHeadStatus } from '../config/order-status'
-import { useSaveMutation } from './use-save-mutation'
 import type {
   ApprovalStage,
   DeptActionResult,
@@ -53,7 +46,6 @@ import type {
   OrderApprovalBranch,
   OrderDatesPatch,
   OrderHeaderPatch,
-  OrderLineChecks,
   OrderMutationResult,
   OrderSaveInput,
   ProductionOrderListParams,
@@ -89,7 +81,7 @@ function useInvalidateWaiting() {
 
 export function useSkipRemaining() {
   const invalidate = useInvalidateWaiting()
-  return useSaveMutation({
+  return useMutation({
     mutationFn: ({ requestLineId, reason }: { requestLineId: number; reason: string }) => skipRemaining(requestLineId, reason),
     onSuccess: invalidate,
   })
@@ -97,7 +89,7 @@ export function useSkipRemaining() {
 
 export function useRestoreRemaining() {
   const invalidate = useInvalidateWaiting()
-  return useSaveMutation({
+  return useMutation({
     mutationFn: (requestLineId: number) => restoreRemaining(requestLineId),
     onSuccess: invalidate,
   })
@@ -147,37 +139,19 @@ export function useProductionOrder(id: number | null) {
   })
 }
 
-interface SaveOrderVariables {
-  id: number | null
-  input: OrderSaveInput
-  /** Dòng vừa bị xóa trắng đơn giá: lưu cả đơn không gửi giá là giữ giá cũ, nên xóa phải đi đường đơn giá. */
-  clearedPriceLineIds?: number[]
-}
-
 /**
- * Lưu cả đơn. Báo thành công, cảnh báo vàng của máy chủ, và câu duyệt lại từ đầu ở đây để trang chỉ lo phần màn.
- * Lỗi máy chủ đã có thông báo tự động ở `httpClient`; lỗi dữ liệu mẫu phải tự báo.
+ * Lưu cả đơn. Báo thành công, cảnh báo vàng của máy chủ, và câu duyệt lại từ đầu ở đây để trang chỉ lo
+ * chuyển sang chi tiết. Lỗi máy chủ đã có thông báo tự động ở `httpClient`; lỗi dữ liệu mẫu phải tự báo.
  */
 export function useSaveProductionOrder() {
-  const queryClient = useQueryClient()
   const invalidate = useInvalidateWaiting()
-  return useSaveMutation({
-    mutationFn: async ({ id, input, clearedPriceLineIds = [] }: SaveOrderVariables) => {
-      const result = await saveProductionOrder(id, input)
-      if (id !== null) for (const lineId of clearedPriceLineIds) await patchLinePrice(id, lineId, { unit_price: null })
-      return result
-    },
+  return useMutation({
+    mutationFn: ({ id, input }: { id: number | null; input: OrderSaveInput }) => saveProductionOrder(id, input),
     onSuccess: (result, { id }) => {
       toast.success(id === null ? `Đã tạo đơn ${result.code}` : `Đã lưu đơn ${result.code}`)
       showWarnings(result.warnings)
       if (result.approval_reset) toast.info('Đã đổi nơi gia công hoặc công ty: lần gửi duyệt sau bảy bộ phận duyệt lại từ đầu')
-      //  Máy chủ trả gói chính đầy đủ: đặt thẳng vào bộ đệm, tải lại có hỏng thì trang cũng không quay về số cũ.
-      if (id !== null && 'lines' in result) queryClient.setQueryData(queryKeys.productionOrder.detail(id), result)
-      return Promise.all([
-        invalidate(),
-        queryClient.invalidateQueries({ queryKey: queryKeys.approval.all }),
-        queryClient.invalidateQueries({ queryKey: ['audit-logs', 'production_order'] }),
-      ])
+      return invalidate()
     },
     onError: (error) => {
       if (error instanceof MockApiError) toast.error(extractErrorMessage(error))
@@ -206,12 +180,7 @@ export function useOrderBranches(id: number): { data: OrderApprovalBranch[] | nu
 /** Báo kết quả chung của mọi thao tác ghi trên trang chi tiết: trạng thái vừa đổi và cảnh báo không chặn. */
 function announce(result: OrderMutationResult, success?: string) {
   if (success) toast.success(success)
-  //  Đơn chưa đủ duyệt thì nhãn đầu trang ghi tình trạng duyệt (Nháp, Đang duyệt 2/7), không ghi trạng thái tiến độ; báo
-  //  *Đã có lịch SX* lúc đó là nói ngược với nhãn (Agent 2 rà 29/12). Đặt tay thì nhãn theo trạng thái nên vẫn báo.
-  const changed = result.status_changed
-  if (changed && (result.approval_state === APPROVAL_STATE.APPROVED || orderHeadStatus(result).label === changed.to_label)) {
-    toast.info(`Trạng thái đơn: ${changed.to_label}`)
-  }
+  if (result.status_changed) toast.info(`Trạng thái đơn: ${result.status_changed.to_label}`)
   showWarnings(result.warnings)
 }
 
@@ -233,22 +202,22 @@ export function useOrderMutations(id: number) {
     if (error instanceof MockApiError) toast.error(extractErrorMessage(error))
   }
   return {
-    patch: useSaveMutation({
+    patch: useMutation({
       mutationFn: (patch: OrderHeaderPatch) => patchProductionOrder(id, patch),
       onSuccess: (result) => settle(result, 'Đã lưu'),
       onError,
     }),
-    patchDates: useSaveMutation({
+    patchDates: useMutation({
       mutationFn: (patch: OrderDatesPatch) => patchOrderDates(id, patch),
       onSuccess: (result) => settle(result, 'Đã lưu ngày'),
       onError,
     }),
-    submit: useSaveMutation({
-      mutationFn: (version: number | undefined) => submitProductionOrder(id, version),
+    submit: useMutation({
+      mutationFn: () => submitProductionOrder(id),
       onSuccess: (result) => settle(result, `Đã gửi duyệt ${result.code}`),
       onError,
     }),
-    split: useSaveMutation({
+    split: useMutation({
       mutationFn: ({ lineIds, targetId }: { lineIds: number[]; targetId: number | null }) =>
         splitProductionOrder(id, lineIds, targetId),
       onSuccess: (result) => {
@@ -257,22 +226,22 @@ export function useOrderMutations(id: number) {
       },
       onError,
     }),
-    setStatus: useSaveMutation({
+    setStatus: useMutation({
       mutationFn: ({ status, reason }: { status: number; reason: string }) => setOrderStatus(id, status, reason),
       onSuccess: (result) => settle(result, 'Đã đổi trạng thái'),
       onError,
     }),
-    statusAuto: useSaveMutation({
+    statusAuto: useMutation({
       mutationFn: () => resetOrderStatusAuto(id),
       onSuccess: (result) => settle(result, 'Đã trả về trạng thái tự động'),
       onError,
     }),
-    close: useSaveMutation({
+    close: useMutation({
       mutationFn: (reason: string) => closeProductionOrder(id, reason),
       onSuccess: (result) => settle(result, `Đã đóng đơn ${result.code}`),
       onError,
     }),
-    reopen: useSaveMutation({
+    reopen: useMutation({
       mutationFn: () => reopenProductionOrder(id),
       onSuccess: (result) => settle(result, `Đã mở lại đơn ${result.code}`),
       onError,
@@ -280,20 +249,13 @@ export function useOrderMutations(id: number) {
   }
 }
 
-/** Lựa chọn của hộp Đổi trạng thái: đọc lại mỗi lần mở vì trạng thái hợp hay không đổi theo tiến độ. */
-export function useOrderStatusOptions(id: number) {
+/** Bảng 18 trạng thái của máy chủ: đọc một lần, giữ suốt phiên. */
+export function useOrderStatuses(enabled = true) {
   return useQuery({
-    queryKey: queryKeys.productionOrder.card(id, 'status-options'),
-    queryFn: () => getOrderStatusOptions(id),
-  })
-}
-
-/** Người chọn được làm phụ trách đơn này. */
-export function useOwnerCandidates(id: number) {
-  return useQuery({
-    queryKey: queryKeys.productionOrder.card(id, 'owner-options'),
-    queryFn: () => listOwnerOptions(id),
-    staleTime: LOOKUP_STALE,
+    queryKey: queryKeys.productionOrder.statuses(),
+    queryFn: listOrderStatuses,
+    staleTime: Infinity,
+    enabled,
   })
 }
 
@@ -327,18 +289,18 @@ export function useDeptMutations(id: number) {
     if (error instanceof MockApiError) toast.error(extractErrorMessage(error))
   }
   return {
-    save: useSaveMutation({
+    save: useMutation({
       mutationFn: ({ code, rows }: { code: string; rows: DeptRowInput[] }) => saveDeptInfo(id, code, rows),
       onSuccess: done('Đã lưu thông tin bộ phận'),
       onError,
     }),
-    approve: useSaveMutation({
+    approve: useMutation({
       mutationFn: ({ code, rows, comment }: { code: string; rows: DeptRowInput[]; comment: string }) =>
         approveDept(id, code, rows, comment),
       onSuccess: done('Đã lưu và duyệt'),
       onError,
     }),
-    decide: useSaveMutation({
+    decide: useMutation({
       mutationFn: ({ code, kind, reason }: { code: string; kind: 'return' | 'reject'; reason: string }) =>
         decideDept(id, code, kind, reason),
       onSuccess: (result, { kind }) => done(kind === 'return' ? 'Đã trả lại đơn' : 'Đã từ chối đơn')(result),
@@ -347,57 +309,12 @@ export function useDeptMutations(id: number) {
   }
 }
 
-/** Sửa hai ngày đủ của khối đã duyệt: lưu ngay, ngày đủ của đơn tính lại theo. */
-export function useReadyDates(id: number, deptCode: string) {
-  const queryClient = useQueryClient()
-  return useSaveMutation({
-    mutationFn: (row: DeptReadyDates) => patchReadyDates(id, deptCode, [row]),
-    onSuccess: () => {
-      toast.success('Đã lưu ngày đủ')
-      return Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.productionOrder.all }),
-        queryClient.invalidateQueries({ queryKey: ['audit-logs', 'production_order'] }),
-      ])
-    },
-    onError: (error) => {
-      if (error instanceof MockApiError) toast.error(extractErrorMessage(error))
-    },
-  })
-}
-
-/** Gợi ý của ô có danh mục trong khung bộ phận. */
-export function useDeptLookup(source: string, q: string, productId?: number) {
-  return useQuery({
-    queryKey: ['production-order', 'lookup', 'dept', source, q, productId ?? 0],
-    queryFn: () => searchDeptLookup(source, q, productId),
-    staleTime: LOOKUP_STALE,
-    placeholderData: keepPreviousData,
-  })
-}
-
 /** Phần của dòng trong popup dòng đơn; chỉ gọi khi popup mở. */
 export function useOrderLine(id: number, lineId: number | null) {
   return useQuery({
     queryKey: queryKeys.productionOrder.line(id, lineId ?? 0),
     queryFn: () => getOrderLine(id, lineId as number),
     enabled: lineId !== null,
-  })
-}
-
-/** Đổi một trong bốn ô nhãn, vật tư bao bì: lưu ngay, yêu cầu đổi theo nên làm mới cả hai nhánh. */
-export function useLineChecks(orderId: number, lineId: number) {
-  const queryClient = useQueryClient()
-  const invalidate = useInvalidateWaiting()
-  return useSaveMutation({
-    mutationFn: (patch: Partial<OrderLineChecks>) => patchLineChecks(orderId, lineId, patch),
-    onSuccess: (result) => {
-      toast.success('Đã lưu')
-      showWarnings(result?.warnings)
-      return Promise.all([invalidate(), queryClient.invalidateQueries({ queryKey: ['audit-logs', 'production_order'] })])
-    },
-    onError: (error) => {
-      if (error instanceof MockApiError) toast.error(extractErrorMessage(error))
-    },
   })
 }
 
@@ -428,17 +345,13 @@ export function useOrderPayables(id: number) {
 
 export function usePatchLinePrice(id: number) {
   const queryClient = useQueryClient()
-  return useSaveMutation({
+  return useMutation({
     mutationFn: ({ lineId, unit_price }: { lineId: number; unit_price: string | null }) =>
       patchLinePrice(id, lineId, { unit_price }),
     onSuccess: (result) => {
       toast.success('Đã lưu đơn giá')
       showWarnings(result.warnings)
-      //  Đơn giá nằm ở dòng của gói chính, công nợ tính theo: làm mới cả hai.
-      return Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.productionOrder.detail(id) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.productionOrder.card(id, 'payables') }),
-      ])
+      return queryClient.invalidateQueries({ queryKey: queryKeys.productionOrder.card(id, 'payables') })
     },
     onError: (error) => {
       if (error instanceof MockApiError) toast.error(extractErrorMessage(error))

@@ -61,23 +61,17 @@ beforeEach(() => {
 })
 
 describe('M7 chi tiết Đơn hàng sản xuất (dữ liệu mẫu)', () => {
-  it('đơn nháp: đầu trang, liên kết yêu cầu, ngày gửi khóa', async () => {
-    openPage(50)
+  it('đơn nháp: đầu trang, liên kết yêu cầu, ngày gửi khóa, nút Sửa sang trang sửa', async () => {
+    const router = openPage(50)
     expect(await screen.findByRole('heading', { name: 'DHSX00050' })).toBeInTheDocument()
-    //  Một nhãn duy nhất, không kèm Chưa gửi đơn; mã đơn chỉ có ở tiêu đề (plan điều 63).
-    expect(screen.getAllByText('Nháp')).toHaveLength(1)
-    expect(screen.queryByText('Chưa gửi đơn')).toBeNull()
-    expect(screen.getAllByText('DHSX00050')).toHaveLength(1)
+    expect(screen.getAllByText('nháp').length).toBeGreaterThan(0)
     expect(screen.getByRole('link', { name: 'YCSX00027' })).toHaveAttribute('href', routes.requestDetail(27))
-    //  Đơn nháp cũng đủ trường (plan điều 72): ngày gửi chờ đủ duyệt, hai ngày của NCC và ba ghi chú ghi được ngay.
-    expect(screen.queryByRole('textbox', { name: 'Ngày gửi NCC' })).toBeNull()
     expect(screen.getByText('Mở khi đơn đủ duyệt')).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: 'Ngày NCC đủ NVL' })).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: 'Ngày dự kiến có hàng' })).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: 'Ghi chú NCC' })).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: 'Biến động kế hoạch' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Danh sách nhận hàng' })).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Ngày gửi đơn NCC' })).toBeNull()
     expect(screen.getByRole('note')).toHaveTextContent('dữ liệu mẫu')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sửa' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe(routes.orderEdit(50)))
   })
 
   it('Gửi duyệt: Pháp lý chờ duyệt, nút Gửi duyệt mất, lưới hiện Đang duyệt 0/7', async () => {
@@ -87,9 +81,9 @@ describe('M7 chi tiết Đơn hàng sản xuất (dữ liệu mẫu)', () => {
     expect(order(50).approval_state).toBe(2)
     expect(order(50).branches.find((b) => b.dept === 'pl')?.state).toBe(2)
     await waitFor(() => expect(screen.queryByRole('button', { name: /Gửi duyệt/ })).toBeNull())
-    expect((await screen.findAllByText('Đang duyệt 0/7')).length).toBeGreaterThan(0)
+    expect(await screen.findByText('Đang duyệt 0/7')).toBeInTheDocument()
     const legal = screen.getByRole('listitem', { name: 'Pháp lý' })
-    expect(within(legal).getByText('Cần bạn duyệt')).toBeInTheDocument()
+    expect(within(legal).getByText('Chờ duyệt')).toBeInTheDocument()
     expect(within(screen.getByRole('listitem', { name: 'Giá vốn' })).getByText('Chưa tới lượt')).toBeInTheDocument()
   })
 
@@ -97,30 +91,19 @@ describe('M7 chi tiết Đơn hàng sản xuất (dữ liệu mẫu)', () => {
     openPage(43)
     expect(await screen.findByRole('heading', { name: 'DHSX00043' })).toBeInTheDocument()
     expect(screen.getByText('Đủ duyệt 7/7')).toBeInTheDocument()
-    expect(screen.getByText('Đủ duyệt, chưa gửi đơn')).toBeInTheDocument()
     //  Plan điều 38: hai ngày sau ghi được trước ngày gửi, chỉ nhắc.
     expect(screen.getAllByText('Chưa có ngày gửi đơn')).toHaveLength(2)
-    expect(screen.getByRole('textbox', { name: 'Ngày dự kiến có hàng' })).toBeInTheDocument()
-    typeDate('Ngày gửi NCC', '26/12/2026')
+    expect(screen.getByRole('textbox', { name: 'Ngày dự kiến NCC có hàng' })).toBeInTheDocument()
+    typeDate('Ngày gửi đơn NCC', '26/12/2026')
     await waitFor(() => expect(toasts.info).toHaveBeenCalledWith('Trạng thái đơn: Chưa có lịch SX'))
     expect(order(43).sent_date).toBe('2026-12-26')
     await waitFor(() => expect(screen.queryByText('Chưa có ngày gửi đơn')).toBeNull())
   })
 
-  it('đơn nháp ghi ngày dự kiến: lưu được, không báo Đã có lịch SX trong khi nhãn vẫn là Nháp', async () => {
-    openPage(50)
-    await screen.findByRole('heading', { name: 'DHSX00050' })
-    typeDate('Ngày dự kiến có hàng', '30/12/2026')
-    await waitFor(() => expect(order(50).expected_date).toBe('2026-12-30'))
-    await waitFor(() => expect(toasts.success).toHaveBeenCalledWith('Đã lưu ngày'))
-    expect(toasts.info).not.toHaveBeenCalled()
-    expect(screen.getByText('Nháp')).toBeInTheDocument()
-  })
-
   it('điều 26: xóa ngày gửi khi còn ngày dự kiến hỏi ba lựa chọn; Xóa cả hai thì cả hai về trống', async () => {
     openPage(40)
     await screen.findByRole('heading', { name: 'DHSX00040' })
-    typeDate('Ngày gửi NCC', '')
+    typeDate('Ngày gửi đơn NCC', '')
     fireEvent.click(await screen.findByRole('button', { name: 'Xóa cả hai' }))
     await waitFor(() => expect(order(40).sent_date).toBeNull())
     expect(order(40).expected_date).toBeNull()
@@ -129,33 +112,28 @@ describe('M7 chi tiết Đơn hàng sản xuất (dữ liệu mẫu)', () => {
   it('điều 26: Chỉ xóa ngày gửi giữ ngày dự kiến, ô dự kiến vẫn mở và nhắc chưa có ngày gửi', async () => {
     openPage(40)
     await screen.findByRole('heading', { name: 'DHSX00040' })
-    typeDate('Ngày gửi NCC', '')
+    typeDate('Ngày gửi đơn NCC', '')
     fireEvent.click(await screen.findByRole('button', { name: 'Chỉ xóa ngày gửi' }))
     await waitFor(() => expect(order(40).sent_date).toBeNull())
     expect(order(40).expected_date).toBe('2026-12-28')
-    expect(await screen.findByRole('textbox', { name: 'Ngày dự kiến có hàng' })).toHaveValue('28/12/2026')
+    expect(await screen.findByRole('textbox', { name: 'Ngày dự kiến NCC có hàng' })).toHaveValue('28/12/2026')
     expect(screen.getAllByText('Chưa có ngày gửi đơn').length).toBeGreaterThan(0)
   })
 
   it('điều 26: Thôi thì không đổi gì, ô trở về ngày đang lưu', async () => {
     openPage(40)
     await screen.findByRole('heading', { name: 'DHSX00040' })
-    typeDate('Ngày gửi NCC', '')
+    typeDate('Ngày gửi đơn NCC', '')
     fireEvent.click(await screen.findByRole('button', { name: 'Thôi' }))
     expect(order(40).sent_date).toBe('2026-12-12')
-    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Ngày gửi NCC' })).toHaveValue('12/12/2026'))
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Ngày gửi đơn NCC' })).toHaveValue('12/12/2026'))
   })
 
-  it('đơn đã gửi duyệt: ba ô ghi chú tự lưu; chưa sản xuất thì cột Còn lại không có nhãn', async () => {
+  it('Ghi chú của đơn là ô khóa; nhãn cột Còn lại theo bản mẫu', async () => {
     openPage(43)
     await screen.findByRole('heading', { name: 'DHSX00043' })
-    for (const name of ['Ghi chú đơn', 'Ghi chú NCC', 'Biến động kế hoạch']) {
-      expect(screen.getByRole('textbox', { name })).toBeInTheDocument()
-    }
-    //  Ba ngày và ba ô chữ đều ghi rõ là tự lưu (A1 chốt L30).
-    expect(screen.getAllByText('Tự lưu')).toHaveLength(6)
-    //  Chưa làm chai nào thì không gắn nhãn thiếu / đủ / vượt.
-    expect(screen.queryByText(/^(Chưa SX hết|SX đủ|SX vượt)$/)).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Ghi chú' })).toBeNull()
+    expect(screen.getAllByText(/^(Chưa SX hết|SX đủ|SX vượt)$/).length).toBeGreaterThan(0)
   })
 
   it('lưu ô chữ hỏng thì giữ chữ đang gõ và báo tại ô (Agent 6 ráp thử, lỗi 2)', async () => {
@@ -183,7 +161,7 @@ describe('M7 chi tiết Đơn hàng sản xuất (dữ liệu mẫu)', () => {
   it('đơn đặt tay có dải đặt tay kèm lý do; ô chữ hiện chữ đã lưu', async () => {
     getMockDb().orders.find((o) => o.id === 47)!.plan_change_note = 'Lùi lịch'
     openPage(47)
-    expect(await screen.findByText(/^Trạng thái .*đặt/)).toHaveTextContent('Đang soát lại nội dung nhãn')
+    expect(await screen.findByText(/Trạng thái đang đặt tay/)).toHaveTextContent('Đang soát lại nội dung nhãn')
     expect(screen.getByDisplayValue('Lùi lịch')).toBeInTheDocument()
   })
 
@@ -191,21 +169,19 @@ describe('M7 chi tiết Đơn hàng sản xuất (dữ liệu mẫu)', () => {
     const closed = getMockDb().orders.find((o) => o.closed)!
     openPage(closed.id)
     await screen.findByRole('heading', { name: closed.code })
-    expect(screen.queryByRole('textbox', { name: 'Ngày gửi NCC' })).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Ngày gửi đơn NCC' })).toBeNull()
     expect(screen.queryByText('Mở khi đơn đủ duyệt')).toBeNull()
     expect(screen.queryByText('Chưa có ngày gửi đơn')).toBeNull()
   })
 
-  it('lưu ngày bị máy chủ báo lỗi: báo tại ô, ngày vừa gõ còn nguyên (L30)', async () => {
+  it('lưu ngày bị máy chủ báo lỗi thì ô trở về ngày đang lưu', async () => {
     openPage(40)
     await screen.findByRole('heading', { name: 'DHSX00040' })
     //  Đơn bị đóng ở nơi khác sau khi trang đã mở: máy chủ từ chối lưu ngày.
     getMockDb().orders.find((o) => o.id === 40)!.closed = true
-    typeDate('Ngày dự kiến có hàng', '30/12/2026')
-    //  Máy chủ từ chối thì hiện đúng câu của máy chủ, nhãn Tự lưu đổi thành Chưa lưu được.
-    expect(await screen.findByText('Đơn đã đóng hoặc đã hủy, không sửa ngày được')).toBeInTheDocument()
-    expect(screen.getByText('Chưa lưu được')).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: 'Ngày dự kiến có hàng' })).toHaveValue('30/12/2026')
+    typeDate('Ngày dự kiến NCC có hàng', '30/12/2026')
+    await waitFor(() => expect(toasts.error).toHaveBeenCalled())
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Ngày dự kiến NCC có hàng' })).toHaveValue('28/12/2026'))
   })
 
   it('mã đơn không có: báo không tìm thấy', async () => {

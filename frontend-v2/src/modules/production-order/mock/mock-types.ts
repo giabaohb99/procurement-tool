@@ -1,4 +1,3 @@
-import type { OrderLineChecks } from '../types/production-order'
 /**
  * Kiểu dữ liệu THÔ của kho dữ liệu mẫu (giống bảng của thiết kế dữ liệu, không phải dạng API trả).
  * Hàm mock ở `api/` đọc kho này rồi dựng đúng dạng của `hop-dong-api.md`, kể cả trường tính sẵn.
@@ -29,8 +28,6 @@ export interface MockRequestLine {
   box_qty: number
   /** Quy cách thùng gõ trên dòng (plan điều 27); trống thì lấy quy cách danh mục. */
   pack_size?: number
-  /** Số chai, gói người dùng gửi lên (plan điều 59); trống thì bằng thùng x quy cách như cũ. */
-  qty?: number
   need_date: string
   wish_processor_id: number | null
   note: string
@@ -68,10 +65,6 @@ export interface MockOrderLine {
   note: string
   /** Đơn giá gia công của dòng; trống là chưa có (plan điều 49). Thuế suất theo nơi gia công. */
   unit_price?: number | null
-  /** Quy cách thùng gõ trên dòng đơn; trống thì lấy của dòng yêu cầu hoặc danh mục. */
-  pack_size?: number
-  /** Bốn ô nhãn và vật tư bao bì (plan điều 59); trống là chưa ghi. */
-  checks?: Partial<OrderLineChecks>
   /** Khóa phòng: pl, nl, vt, gv, sc, dl, ql. */
   depts: Record<string, MockDeptBlock>
 }
@@ -113,8 +106,6 @@ export interface MockManualStatus {
   reason: string
   by_name: string
   at: string
-  /** Trạng thái tự động lúc đặt tay (plan điều 70). */
-  auto?: number
 }
 
 export interface MockOrder {

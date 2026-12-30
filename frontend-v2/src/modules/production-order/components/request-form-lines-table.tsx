@@ -7,59 +7,31 @@ import { Button } from '@/shared/ui/button'
 import { NumberInput } from '@/shared/ui/number-input'
 import { SearchSelect } from '@/shared/ui/search-select'
 import { cn } from '@/shared/utils/cn'
+import { formatQuantity } from '@/shared/utils/format-money'
 import type { RequestOption } from '../types/production-request'
 import {
   applyProduct,
-  cartonRemainderText,
-  setBottleQty,
-  setCartonQty,
-  setPackSize,
+  requestLineQty,
   type RequestLineDraft,
   type RequestLineErrors,
   type RequestLineField,
 } from '../utils/request-line-draft'
-import { formatUnitPrice } from '@/shared/utils/format-money'
-import { REQUEST_KIND, requestKindLabel } from '../config/request-line-fields'
 import { DateCellInput } from './date-cell-input'
+import { RequestProductName } from './request-product-name'
 import { RequestProductSelect } from './request-product-select'
 
-/** Bảy cột của bảng nhập lúc nháp, bị trả lại (plan điều 62; mẫu `vReqEdit` bản 2.6). */
 const COLUMNS: LinesTableColumn[] = [
-  { key: 'product', header: 'Sản phẩm *', width: 230, minWidth: 170, hideable: false },
-  { key: 'qty_carton', header: 'Thùng *', width: 110, minWidth: 95, hideable: false },
-  { key: 'pack_size', header: 'Quy cách *', width: 105, minWidth: 90, hideable: false },
-  { key: 'qty', header: 'Chai, gói *', width: 125, minWidth: 105, hideable: false },
-  {
-    key: 'need_date',
-    header: 'Ngày yêu cầu sẵn kho *',
-    width: 185,
-    control: 'date',
-    hideable: false,
-  },
+  { key: 'line_no', header: 'No.', width: 48, align: 'center' },
+  { key: 'product_code', header: 'Mã hàng *', width: 150, minWidth: 130, hideable: false },
+  { key: 'product_name', header: 'Tên sản phẩm', width: 190, wrap: true },
+  { key: 'category_name', header: 'Phân loại', width: 110, compactHidden: true },
+  { key: 'unit_name', header: 'ĐVT', width: 60, compactHidden: true },
+  { key: 'qty_carton', header: 'SL (thùng) *', width: 105, minWidth: 100, hideable: false },
+  { key: 'qty', header: 'SL (chai, gói)', width: 110, align: 'right' },
+  { key: 'need_date', header: 'Ngày yêu cầu sẵn kho *', width: 185, control: 'date', hideable: false },
   { key: 'wish_processor', header: 'NCC đề xuất', width: 170 },
-  { key: 'actions', header: '', width: 120, align: 'center', hideable: false },
+  { key: 'actions', header: 'Thao tác', width: 120, align: 'center', hideable: false },
 ].map((column) => ({ ...column, sortable: false }) as LinesTableColumn)
-
-/**
- * Các ô đã ghi trong chi tiết dòng, bày thành dải ngắn dưới dòng (plan điều 71; mẫu `extra`). Loại yêu cầu chỉ ghi khi là
- * *Xử lý* vì *Mới* là mặc định.
- */
-export function requestLineExtras(line: RequestLineDraft): { label: string; value: string }[] {
-  return [
-    {
-      label: 'Loại',
-      value: line.request_kind === REQUEST_KIND.NEW ? '' : requestKindLabel(line.request_kind),
-    },
-    { label: 'Mã BDM BTP', value: line.bdm_btp_code.trim() },
-    {
-      label: 'Giá bán thấp nhất',
-      value: line.min_sale_price > 0 ? formatUnitPrice(line.min_sale_price) : '',
-    },
-    { label: 'Vật tư khác', value: line.other_material_note.trim() },
-    { label: 'NVL khách mang qua', value: line.customer_material_note.trim() },
-    { label: 'Yêu cầu khác', value: line.note.trim() },
-  ].filter((item) => item.value)
-}
 
 interface RequestFormLinesTableProps {
   lines: RequestLineDraft[]
@@ -73,8 +45,6 @@ interface RequestFormLinesTableProps {
   onOpenLine: (index: number) => void
   /** Ô ngày đang chứa chữ không đọc được thành ngày. */
   onDateInvalid: (lineKey: string, invalid: boolean) => void
-  /** Ngày lập, để nhắc ngày yêu cầu sẵn kho đứng trước nó (L09, chỉ nhắc). */
-  requestDate: string
 }
 
 /** Bảng dòng gõ được của trang tạo và sửa Yêu cầu sản xuất (M3). */
@@ -87,7 +57,6 @@ export function RequestFormLinesTable({
   onDuplicateLine,
   onOpenLine,
   onDateInvalid,
-  requestDate,
 }: RequestFormLinesTableProps) {
   const processorOptions = processors.map((processor) => ({
     value: String(processor.id),
@@ -111,7 +80,9 @@ export function RequestFormLinesTable({
     )
 
     switch (key) {
-      case 'product':
+      case 'line_no':
+        return position
+      case 'product_code':
         return withError(
           'product_id',
           <RequestProductSelect
@@ -121,56 +92,27 @@ export function RequestFormLinesTable({
             invalid={Boolean(lineErrors.product_id)}
             onPick={(product) => onChangeLine(index, applyProduct(line, product))}
           />,
-          line.product_name && (
-            <p className="text-xs whitespace-normal text-muted-foreground">
-              {line.product_name}
-              {line.unit_name && ` · ${line.unit_name}`}
-            </p>
-          ),
         )
+      case 'product_name':
+        return <RequestProductName name={line.product_name} legalName={line.legal_name} />
+      case 'category_name':
+        return line.category_name
+      case 'unit_name':
+        return line.unit_name
       case 'qty_carton':
         return withError(
           'qty_carton',
           <NumberInput
             aria-label={`Số thùng dòng ${position}`}
             value={line.qty_carton}
-            maxDecimals={3}
             className={cn('h-8', lineErrors.qty_carton && 'border-destructive')}
-            onChange={(value) => onChangeLine(index, setCartonQty(line, value))}
+            onChange={(value) => onChangeLine(index, { ...line, qty_carton: value })}
           />,
-        )
-      case 'pack_size':
-        return withError(
-          'pack_size',
-          <NumberInput
-            aria-label={`Quy cách thùng dòng ${position}`}
-            value={line.pack_size}
-            decimals={false}
-            className={cn('h-8', lineErrors.pack_size && 'border-destructive')}
-            onChange={(value) => onChangeLine(index, setPackSize(line, value))}
-          />,
-          //  Chưa có quy cách vẫn gõ được hai ô số lượng; chỉ nhắc, gửi duyệt mới đòi (plan điều 59).
-          line.product_id != null && line.pack_size <= 0 && !lineErrors.pack_size && (
-            <p className="text-xs whitespace-normal text-amber-700 dark:text-amber-400">
-              Chưa có quy cách
-            </p>
-          ),
         )
       case 'qty':
         return withError(
-          'qty',
-          <NumberInput
-            aria-label={`Số chai, gói dòng ${position}`}
-            value={line.qty}
-            maxDecimals={3}
-            className={cn('h-8', lineErrors.qty && 'border-destructive')}
-            onChange={(value) => onChangeLine(index, setBottleQty(line, value))}
-          />,
-          cartonRemainderText(line) && (
-            <p className="text-xs whitespace-normal text-muted-foreground">
-              {cartonRemainderText(line)}
-            </p>
-          ),
+          'pack_size',
+          <span className="tabular-nums">{formatQuantity(requestLineQty(line))}</span>,
         )
       case 'need_date':
         return withError(
@@ -183,17 +125,8 @@ export function RequestFormLinesTable({
             onInvalidChange={(invalid) => onDateInvalid(line.key, invalid)}
           />,
           //  Dòng đã lưu mà trống ngày (yêu cầu nhân bản, plan điều 58): nhắc ngay, không đợi bấm Gửi duyệt.
-          line.id != null && !line.need_date && !lineErrors.need_date ? (
-            <p className="text-xs whitespace-normal text-amber-700 dark:text-amber-400">
-              Chưa nhập ngày
-            </p>
-          ) : (
-            //  L09: ngày yêu cầu sẵn kho trước ngày lập thì chỉ nhắc, không chặn.
-            line.need_date && line.need_date < requestDate && !lineErrors.need_date && (
-              <p className="text-xs whitespace-normal text-amber-700 dark:text-amber-400">
-                Trước ngày lập yêu cầu
-              </p>
-            )
+          line.id != null && !line.need_date && !lineErrors.need_date && (
+            <p className="text-xs whitespace-normal text-amber-700 dark:text-amber-400">Chưa nhập ngày</p>
           ),
         )
       case 'wish_processor':
@@ -210,8 +143,7 @@ export function RequestFormLinesTable({
               onChangeLine(index, {
                 ...line,
                 wish_processor_id: value ? Number(value) : null,
-                wish_processor_name:
-                  processors.find((processor) => String(processor.id) === value)?.name ?? '',
+                wish_processor_name: processors.find((processor) => String(processor.id) === value)?.name ?? '',
               })
             }
           />
@@ -266,49 +198,17 @@ export function RequestFormLinesTable({
       <LinesTable
         columns={COLUMNS}
         rows={lines}
-        storageKey="production-request-form-lines-v2"
+        storageKey="production-request-form-lines"
         rowKey={(line) => line.key}
         renderCell={renderCell}
-        renderSubRow={(line, index) => (
-          <LineExtrasStrip line={line} position={index + 1} onOpen={() => onOpenLine(index)} />
-        )}
         title={`Danh sách sản phẩm (${lines.length} dòng)`}
         emptyMessage="Chưa có sản phẩm nào."
       />
       <p className="text-xs text-muted-foreground">
-        Gõ số thùng hoặc số chai, ô còn lại máy tự tính theo quy cách.
+        Bảng chỉ hiện các ô chính. Nút cây viết ở cột Thao tác mở đủ mọi ô của dòng: loại yêu cầu, mã BDM BTP, dự trù
+        nhãn, dự trù BTP, vật tư khác, NVL khách mang qua, NCC duyệt nhãn, khảo sát VTBB, giá bán (chỉ ghi nhận, máy
+        không kiểm), yêu cầu khác.
       </p>
-    </div>
-  )
-}
-
-/**
- * Dải dưới mỗi dòng ở phiếu nháp (plan điều 71; mẫu `kdr`): các ô đã ghi trong chi tiết dòng. Chưa ghi gì thì là đường
- * dẫn mời ghi; bấm là mở popup dòng.
- */
-function LineExtrasStrip({
-  line,
-  position,
-  onOpen,
-}: {
-  line: RequestLineDraft
-  position: number
-  onOpen: () => void
-}) {
-  const extras = requestLineExtras(line)
-  return (
-    <div
-      className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm"
-      data-testid={`line-extras-${position}`}
-    >
-      {extras.map((item) => (
-        <span key={item.label}>
-          <span className="text-muted-foreground">{item.label}:</span> {item.value}
-        </span>
-      ))}
-      <button type="button" className="text-sm text-primary hover:underline" onClick={onOpen}>
-        {extras.length > 0 ? 'Sửa' : 'Thêm loại yêu cầu, mã BDM BTP, vật tư khác, ghi chú'}
-      </button>
     </div>
   )
 }

@@ -1,31 +1,12 @@
 import { ORDER_STATUS, orderStatusDef } from '../config/order-status'
-import { parseRequestKind, requestKindLabel } from '../config/request-line-fields'
 import { REQUEST_STATUS, requestStatusDef } from '../config/request-status'
-import {
-  effectiveOrderStatus,
-  lineQuantities,
-  orderWarning,
-  requestBlockedStatuses,
-  requestLineProgress,
-  requestLineQty,
-  requestLineSync,
-  requestStatus,
-} from '../mock/mock-calc'
+import { effectiveOrderStatus, lineQuantities, orderWarning, requestBlockedStatuses, requestLineProgress, requestStatus } from '../mock/mock-calc'
 import { MOCK_TODAY, mockName, mockProduct } from '../mock/mock-catalog'
 import { getMockDb } from '../mock/mock-db'
 import { toRequestLineDraft, toRequestLineInput } from '../utils/request-line-draft'
 import type { IdCode } from '../types/common'
 import type { MockRequest, MockRequestLine } from '../mock/mock-types'
-import {
-  matchesQuery,
-  mockDelay,
-  MockApiError,
-  mockNotFound,
-  nextCode,
-  paginate,
-  qty,
-  sortRows,
-} from '../mock/mock-util'
+import { matchesQuery, mockDelay, MockApiError, mockNotFound, nextCode, paginate, qty, sortRows } from '../mock/mock-util'
 import type {
   ProductionRequestDetail,
   ProductionRequestInput,
@@ -34,7 +15,6 @@ import type {
   ProductionRequestListItem,
   ProductionRequestListParams,
   RequestLineExtras,
-  RequestLineSyncTexts,
   RequestLinkedOrders,
   RequestOption,
   RequestProductOption,
@@ -51,8 +31,7 @@ type StoredLine = MockRequestLine &
   Partial<Omit<RequestLineExtras, 'note'>> & { pack_size?: number; min_sale_price?: string | null }
 
 /** Yêu cầu mẫu gốc không có ngày duyệt; duyệt trên màn thì ghi thêm vào đây. */
-/** `content_version` của dữ liệu mẫu (L25): mỗi lần lưu cả phiếu tăng một. */
-type StoredRequest = MockRequest & { approved_at?: string; content_version?: number }
+type StoredRequest = MockRequest & { approved_at?: string }
 
 const APPROVER = 'Trưởng phòng Kinh doanh'
 const CURRENT_USER_ID = 1
@@ -73,27 +52,6 @@ function findRequest(id: number): MockRequest {
   const request = getMockDb().requests.find((row) => row.id === id)
   if (!request) throw mockNotFound('yêu cầu sản xuất')
   return request
-}
-
-/**
- * Bốn chữ đồng bộ từ dòng đơn hàng (plan điều 59, L05). Dữ liệu mẫu chưa ghi bốn ô ấy trên đơn nên chỉ có hai mức: chưa lên
- * đơn, hoặc đã lên đơn mà bên Sản xuất chưa ghi.
- */
-function syncTexts(hasOrder: boolean): RequestLineSyncTexts {
-  if (!hasOrder) {
-    return {
-      label_approval_text: 'Chưa lên đơn',
-      packaging_survey_text: 'Chưa lên đơn',
-      label_plan_text: '',
-      semi_plan_text: '',
-    }
-  }
-  return {
-    label_approval_text: 'Chưa duyệt',
-    packaging_survey_text: 'Chưa khảo sát',
-    label_plan_text: '',
-    semi_plan_text: '',
-  }
 }
 
 function packSizeOf(line: StoredLine): number {
@@ -121,8 +79,7 @@ function producedOf(lineId: number): number {
  * lực, dòng bỏ hết không tính. Chưa duyệt thì chưa có số.
  */
 function receivedPercent(request: MockRequest): number | null {
-  if (request.base_status !== REQUEST_STATUS.WAITING_ORDER || request.lines.length === 0)
-    return null
+  if (request.base_status !== REQUEST_STATUS.WAITING_ORDER || request.lines.length === 0) return null
   const percents = request.lines.flatMap((line) => {
     const progress = requestLineProgress(getMockDb(), line)
     const target = progress.qty - progress.qty_skipped
@@ -150,23 +107,6 @@ function toListItem(request: MockRequest): ProductionRequestListItem {
     blocked_statuses: requestBlockedStatuses(db, request),
     requester_id: request.owner_id,
     requester_name: mockName(db.users, request.owner_id),
-    ...latestExpected(request),
-  }
-}
-
-/** Cột *Dự kiến có hàng* của danh sách (plan điều 71): dòng có dự kiến muộn nhất, kèm ngày yêu cầu của dòng đó. */
-function latestExpected(request: MockRequest): {
-  expected_date: string | null
-  expected_need_date: string | null
-} {
-  const dated = request.lines
-    .map((line) => ({ line, expected: requestLineSync(getMockDb(), line).expected_date }))
-    .filter((item): item is { line: MockRequestLine; expected: string } => Boolean(item.expected))
-    .sort((a, b) => a.expected.localeCompare(b.expected))
-  const last = dated.at(-1)
-  return {
-    expected_date: last?.expected ?? null,
-    expected_need_date: last ? last.line.need_date || null : null,
   }
 }
 
@@ -177,10 +117,7 @@ function filterRequests(params: ProductionRequestListParams): ProductionRequestL
         params.q,
         request.code,
         mockName(getMockDb().companies, request.company_id),
-        ...request.lines.flatMap((line) => [
-          mockProduct(line.product_id).code,
-          mockProduct(line.product_id).name,
-        ]),
+        ...request.lines.flatMap((line) => [mockProduct(line.product_id).code, mockProduct(line.product_id).name]),
       ),
     )
     .map(toListItem)
@@ -195,9 +132,7 @@ function filterRequests(params: ProductionRequestListParams): ProductionRequestL
     )
 }
 
-export async function listRequests(
-  params: ProductionRequestListParams,
-): Promise<ProductionRequestList> {
+export async function listRequests(params: ProductionRequestListParams): Promise<ProductionRequestList> {
   await mockDelay()
   const rows = filterRequests(params)
   const statusCounts: Record<string, number> = {}
@@ -210,11 +145,7 @@ export async function listRequests(
     (params.sort ?? 'request_date') as keyof ProductionRequestListItem,
     params.order ?? 'desc',
   )
-  return {
-    ...paginate(sorted, params.page, params.page_size),
-    status_counts: statusCounts,
-    can_copy: true,
-  }
+  return { ...paginate(sorted, params.page, params.page_size), status_counts: statusCounts, can_copy: true }
 }
 
 export async function exportRequests(): Promise<void> {
@@ -249,11 +180,8 @@ function toLine(line: StoredLine, request: MockRequest): ProductionRequestLine {
     qty_skipped: qty(progress.qty_skipped),
     qty_remaining: qty(progress.qty_remaining),
     blocked_statuses: blocked,
-    request_kind: parseRequestKind(line.request_kind),
-    request_kind_label: requestKindLabel(line.request_kind),
+    request_kind: line.request_kind ?? 'Mới',
     bdm_btp_code: line.bdm_btp_code ?? '',
-    ...syncTexts(Number(progress.qty_ordered) > 0),
-    ...requestLineSync(getMockDb(), line),
     other_material_note: line.other_material_note ?? '',
     customer_material_note: line.customer_material_note ?? '',
     min_sale_price: line.min_sale_price ?? null,
@@ -302,11 +230,8 @@ function toDetail(request: MockRequest): ProductionRequestDetail {
       can_return: pending,
       can_create_order: approved && lines.some((line) => Number(line.qty_remaining) > 0),
       can_copy: true,
-      can_return_approved: approved && lines.every((line) => Number(line.qty_ordered) === 0),
     },
     lines,
-    created_at: `${request.request_date}T08:${String(request.id % 60).padStart(2, '0')}:15`,
-    content_version: (request as StoredRequest).content_version ?? 1,
   }
 }
 
@@ -343,11 +268,7 @@ export async function getRequestOrders(id: number): Promise<RequestLinkedOrders>
       }
     }),
   )
-  return {
-    order_count: new Set(items.map((item) => item.order_id)).size,
-    can_open_order: true,
-    items,
-  }
+  return { order_count: new Set(items.map((item) => item.order_id)).size, can_open_order: true, items }
 }
 
 export async function getRequestReceipts(id: number): Promise<RequestReceipts> {
@@ -366,19 +287,13 @@ export async function getRequestReceipts(id: number): Promise<RequestReceipts> {
           qty: qty(receipt.qty),
           lot_no: receipt.lot_no,
           warehouse_label:
-            receipt.kind === 4
-              ? 'Kho công ty'
-              : `Kho ${mockName(getMockDb().processors, order.processor_id)}`,
+            receipt.kind === 4 ? 'Kho công ty' : `Kho ${mockName(getMockDb().processors, order.processor_id)}`,
           order_code: order.code,
           order_id: order.id,
         })),
     )
     .sort((a, b) => b.doc_date.localeCompare(a.doc_date))
-  return {
-    doc_count: new Set(items.map((item) => item.stock_doc_code)).size,
-    can_open_order: true,
-    items,
-  }
+  return { doc_count: new Set(items.map((item) => item.stock_doc_code)).size, can_open_order: true, items }
 }
 
 /**
@@ -402,23 +317,10 @@ export async function copyRequest(id: number): Promise<IdCode> {
   return { id: saved.id, code: saved.code }
 }
 
-export async function saveRequest(
-  id: number | null,
-  input: ProductionRequestInput,
-): Promise<ProductionRequestDetail> {
+export async function saveRequest(id: number | null, input: ProductionRequestInput): Promise<ProductionRequestDetail> {
   await mockDelay()
   const db = getMockDb()
   let request = id === null ? null : findRequest(id)
-  //  L25: có người vừa lưu sau lúc mình tải thì từ chối, không đè.
-  if (
-    request &&
-    input.content_version !== undefined &&
-    input.content_version !== toDetail(request).content_version
-  ) {
-    const stale = new MockApiError('Phiếu vừa có người sửa, tải lại để xem bản mới', 409)
-    ;(stale.response.data.error as { code?: string }).code = 'stale_document'
-    throw stale
-  }
   if (!request) {
     const nextId = Math.max(...db.requests.map((row) => row.id)) + 1
     request = {
@@ -439,80 +341,22 @@ export async function saveRequest(
   let nextLineId = Math.max(0, ...usedIds)
   const requestId = request.id
   request.company_id = input.company_id
-  ;(request as StoredRequest).content_version =
-    ((request as StoredRequest).content_version ?? 1) + 1
   request.brand_name = mockName(brandOptions(), input.brand_id)
   request.note = input.note
-  request.lines = input.lines.map(
-    ({ id: lineId, qty_carton, qty: qtyText, ...line }, index): StoredLine => {
-      //  Mã dòng mới theo cùng luật dữ liệu gốc (số yêu cầu x 100 + thứ tự), trùng thì lấy số kế tiếp.
-      const wanted = requestId * 100 + index + 1
-      const newId = usedIds.includes(wanted) ? (nextLineId += 1) : wanted
-      const stored: StoredLine = {
-        ...line,
-        need_date: line.need_date ?? '',
-        id: lineId ?? newId,
-        line_no: index + 1,
-        box_qty: Number(qty_carton),
-      }
-      //  Máy chủ lưu đúng số chai người dùng gửi (plan điều 59): 1.000 chai quy cách 12 vẫn là 1.000.
-      if (qtyText !== undefined && qtyText !== '') stored.qty = Number(qtyText)
-      return stored
-    },
-  )
+  request.lines = input.lines.map(({ id: lineId, qty_carton, ...line }, index): StoredLine => {
+    //  Mã dòng mới theo cùng luật dữ liệu gốc (số yêu cầu x 100 + thứ tự), trùng thì lấy số kế tiếp.
+    const wanted = requestId * 100 + index + 1
+    const newId = usedIds.includes(wanted) ? (nextLineId += 1) : wanted
+    return { ...line, need_date: line.need_date ?? '', id: lineId ?? newId, line_no: index + 1, box_qty: Number(qty_carton) }
+  })
   if (input.submit) submitTo(request)
-  return toDetail(request)
-}
-
-/** Gợi ý mã định mức của dữ liệu mẫu (L07): mỗi mã hàng một bảng BDM-<mã>-01. */
-export async function lookupBoms(
-  q: string,
-  productId?: number,
-): Promise<{ value: string; label: string }[]> {
-  await mockDelay()
-  const products = getMockDb().products.filter((product) => !productId || product.id === productId)
-  const keyword = q.trim().toLowerCase()
-  return products
-    .map((product) => ({
-      value: `BDM-${product.code}-01`,
-      label: `BDM-${product.code}-01 · ${product.code}`,
-    }))
-    .filter((option) => !keyword || option.label.toLowerCase().includes(keyword))
-    .slice(0, 20)
-}
-
-/** Trả lại để sửa khi đã duyệt mà chưa lên đơn (plan điều 71): về Bị trả lại kèm lý do; đã có đơn thì 409. */
-export async function returnApprovedRequest(
-  id: number,
-  reason: string,
-): Promise<ProductionRequestDetail> {
-  await mockDelay()
-  const request = findRequest(id)
-  if (!toDetail(request).actions.can_return_approved) {
-    throw new MockApiError('Yêu cầu đã lên đơn nên không trả lại được', 409)
-  }
-  Object.assign(request, { base_status: REQUEST_STATUS.RETURNED, reason })
   return toDetail(request)
 }
 
 function submitTo(request: MockRequest) {
   const errors = request.lines.flatMap((line) => [
-    ...(requestLineQty(line) > 0
-      ? []
-      : [
-          {
-            field: `lines[${line.line_no}].qty`,
-            message: `Dòng ${line.line_no}: chưa có số lượng`,
-          },
-        ]),
-    ...(line.need_date
-      ? []
-      : [
-          {
-            field: `lines[${line.line_no}].need_date`,
-            message: `Dòng ${line.line_no}: chưa có ngày yêu cầu sẵn kho`,
-          },
-        ]),
+    ...(line.box_qty > 0 ? [] : [{ field: `lines[${line.line_no}].qty_carton`, message: `Dòng ${line.line_no}: chưa có số thùng` }]),
+    ...(line.need_date ? [] : [{ field: `lines[${line.line_no}].need_date`, message: `Dòng ${line.line_no}: chưa có ngày yêu cầu sẵn kho` }]),
   ])
   if (errors.length > 0) {
     const more = errors.length > 1 ? ` (và ${errors.length - 1} lỗi khác)` : ''
@@ -534,11 +378,7 @@ export async function cancelRequest(id: number, reason: string): Promise<void> {
   Object.assign(findRequest(id), { base_status: REQUEST_STATUS.CANCELLED, reason })
 }
 
-export async function decideRequest(
-  id: number,
-  kind: 'approve' | 'return',
-  text: string,
-): Promise<void> {
+export async function decideRequest(id: number, kind: 'approve' | 'return', text: string): Promise<void> {
   await mockDelay()
   Object.assign(
     findRequest(id),
@@ -557,8 +397,7 @@ export async function listOptions(kind: RequestOptionKind): Promise<RequestOptio
   await mockDelay()
   const db = getMockDb()
   if (kind === 'brand') return brandOptions()
-  if (kind === 'requester')
-    return db.users.filter((user) => db.requests.some((row) => row.owner_id === user.id))
+  if (kind === 'requester') return db.users.filter((user) => db.requests.some((row) => row.owner_id === user.id))
   return kind === 'company' || kind === 'own_company' ? db.companies : db.processors
 }
 

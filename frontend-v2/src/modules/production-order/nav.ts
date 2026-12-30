@@ -1,5 +1,5 @@
 import { Activity, ClipboardList, PackageCheck } from 'lucide-react'
-import { redirect, type RouteObject } from 'react-router-dom'
+import type { RouteObject } from 'react-router-dom'
 
 import type { ModuleNavItem } from '@/app/router/module-definition'
 import { appRoutes } from '@/shared/constants/app-routes'
@@ -47,9 +47,8 @@ export const productionOrderRoutes: RouteObject[] = [
     lazy: async () => ({ Component: (await import('./pages/production-request-form-page')).ProductionRequestFormPage }),
   },
   {
-    //  Không còn trang sửa riêng (plan điều 60): đường cũ mở thẳng trang chi tiết để link đã gửi không hỏng.
     path: `${appRoutes.production.requests}/:id/edit`,
-    loader: ({ params }) => redirect(appRoutes.production.requestDetail(params.id ?? '')),
+    lazy: async () => ({ Component: (await import('./pages/production-request-form-page')).ProductionRequestFormPage }),
   },
   {
     path: `${appRoutes.production.requests}/:id`,
@@ -65,9 +64,8 @@ export const productionOrderRoutes: RouteObject[] = [
     lazy: async () => ({ Component: (await import('./pages/production-order-form-page')).ProductionOrderFormPage }),
   },
   {
-    //  Không còn trang sửa riêng (plan điều 60): đường cũ mở thẳng trang chi tiết để link đã gửi không hỏng.
     path: `${appRoutes.production.orders}/:id/edit`,
-    loader: ({ params }) => redirect(appRoutes.production.orderDetail(params.id ?? '')),
+    lazy: async () => ({ Component: (await import('./pages/production-order-form-page')).ProductionOrderFormPage }),
   },
   {
     path: `${appRoutes.production.orders}/:id`,
