@@ -73,11 +73,32 @@ def test_loai_yeu_cau_so_kem_nhan_mac_dinh_moi(sx):
     assert [(ln["request_kind"], ln["request_kind_label"]) for ln in out["lines"]] == [(2, "Xử lý"), (1, "Mới")]
 
 
-def test_loai_yeu_cau_chu_hoac_so_la_bi_chan(sx):
+def test_loai_yeu_cau_so_la_bi_chan_chu_cua_man_cu_doi_sang_so(sx):
+    """Số khác 1, 2 trả 422. Màn cũ (0f0b42186, erp-v2 dùng lại từ 30/12) gửi ô chữ: *Xử lý* ra 2, chữ khác hoặc trống ra 1."""
     c = sx.client_as(sales(sx.world, "a1"))
-    for bad in ("Mới", 3, 0, None):
+    for bad in (3, 0):
         res = c.post(REQ_URL, json=request_body(sx.world, sx.cat, lines=[_line(sx, request_kind=bad)]))
         assert res.status_code == 422, bad
+    for text, kind in (("Mới", 1), ("Xử lý", 2), (" xử lý ", 2), ("", 1), (None, 1), ("2", 2)):
+        out = data(c.post(REQ_URL, json=request_body(sx.world, sx.cat, lines=[_line(sx, qty="10", request_kind=text)])))
+        assert out["lines"][0]["request_kind"] == kind, text
+
+
+def test_man_cu_lap_sua_gui_duyet_van_chay(sx):
+    """Thân đúng như màn cũ gửi: request_date, request_kind chữ, bốn ô nhãn ở dòng yêu cầu, không qty, không content_version."""
+    c = sx.client_as(sales(sx.world, "a1"))
+    old_line = {"product_id": sx.cat.p1.id, "qty_carton": "50", "pack_size": 100, "need_date": "2099-01-20",
+                "wish_processor_id": sx.cat.ngc.id, "request_kind": "Xử lý", "bdm_btp_code": "", "label_plan_ref": "NH",
+                "semi_plan_ref": "", "other_material_note": "", "customer_material_note": "", "label_approval": 1,
+                "packaging_survey": 0, "min_sale_price": None, "note": ""}
+    body = request_body(sx.world, sx.cat, lines=[old_line])
+    out = data(c.post(REQ_URL, json=body))
+    assert out["lines"][0]["qty"] == "5000.000" and out["lines"][0]["request_kind"] == 2
+    old_line["id"] = out["lines"][0]["id"]
+    old_line["qty_carton"] = "0"
+    res = c.put(f"{REQ_URL}/{out['id']}", json={**body, "submit": True, "lines": [old_line]})
+    assert res.status_code == 400 and [e["field"] for e in res.json()["error"]["details"]["errors"]] == [
+        "lines[1].qty_carton"], "màn cũ gắn lỗi số lượng vào ô số thùng"
 
 
 def test_excel_xuat_co_cot_loai_yeu_cau(sx):
