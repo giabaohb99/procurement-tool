@@ -71,6 +71,7 @@ export async function mockGetPayables(orderId: number): Promise<OrderPayables> {
       payable_id: receipt.id,
       date: receipt.receipt_date,
       stock_doc_code: receipt.code,
+      stock_doc_id: receipt.id,
       product_code: mockProduct(line.product_id).code,
       qty: receipt.qty.toFixed(3),
       unit_price: line.unit_price.toFixed(4),

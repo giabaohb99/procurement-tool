@@ -524,6 +524,8 @@ export interface PayableEntry {
   payable_id: number
   date: string
   stock_doc_code: string
+  /** Phiếu kho của lần nhập, để mở ở phân hệ Kho; null là chưa ghi sổ. Máy chủ cũ chưa trả. */
+  stock_doc_id?: number | null
   product_code: string
   qty: string
   unit_price: string | null

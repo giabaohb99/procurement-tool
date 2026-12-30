@@ -194,7 +194,9 @@ function EntriesTable({ entries }: { entries: PayableEntry[] }) {
                   <tr className="border-t bg-muted/30">
                     <td colSpan={5} className="px-3 py-3">
                       <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 lg:grid-cols-4">
-                        <PlainField label="Phiếu nhập">{entry.stock_doc_code}</PlainField>
+                        <PlainField label="Phiếu nhập">
+                          <StockDocCode entry={entry} />
+                        </PlainField>
                         <PlainField label="Trước thuế">{vnd(entry.amount)}</PlainField>
                         <PlainField label="Thuế" emptyText="Không tính thuế">
                           {Number(entry.vat) > 0 && vnd(entry.vat)}
@@ -215,6 +217,17 @@ function EntriesTable({ entries }: { entries: PayableEntry[] }) {
         </tbody>
       </table>
     </div>
+  )
+}
+
+/** Số phiếu nhập; người xem được phiếu kho thì bấm mở phiếu, người khác chỉ thấy chữ. */
+function StockDocCode({ entry }: { entry: PayableEntry }) {
+  const { can } = usePermission()
+  if (!entry.stock_doc_id || !can('stock_doc', 'read')) return entry.stock_doc_code || 'Chưa ghi sổ'
+  return (
+    <Link className="text-primary hover:underline" to={appRoutes.inventory.stockDocDetail(entry.stock_doc_id)}>
+      {entry.stock_doc_code}
+    </Link>
   )
 }
 

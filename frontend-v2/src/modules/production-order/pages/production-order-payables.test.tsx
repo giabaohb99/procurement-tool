@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -120,6 +120,22 @@ describe('Thẻ Công nợ nơi gia công (plan điều 64; dữ liệu mẫu)',
     expect(screen.queryByText('Tạm tính')).toBeNull()
     expect(spy).not.toHaveBeenCalled()
     spy.mockRestore()
+  })
+
+  it('số phiếu nhập: xem được phiếu kho thì là link mở phiếu, không thì là chữ', async () => {
+    const detail = async () => {
+      openPage(31)
+      const body = await card()
+      fireEvent.click(within(body).getAllByRole('button', { name: /^Chi tiết khoản/ })[0])
+      return within(body)
+    }
+    const plain = await detail()
+    expect(plain.getByText('PN00120')).toBeInTheDocument()
+    expect(plain.queryByRole('link', { name: 'PN00120' })).toBeNull()
+    cleanup()
+    state.perms.add('stock_doc.read')
+    const linked = await detail()
+    expect(linked.getByRole('link', { name: 'PN00120' })).toHaveAttribute('href', expect.stringMatching(/^\/inventory\/docs\/\d+$/))
   })
 
   it('không có quyền đơn giá: không có thẻ, không có cột đơn giá', async () => {
