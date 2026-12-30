@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const toasts = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), warning: vi.fn(), info: vi.fn() }))
 vi.mock('sonner', () => ({ toast: toasts }))
+const confirmMock = vi.hoisted(() => vi.fn(async (_options: { title: string }) => false))
+vi.mock('@/shared/ui/confirm-dialog', () => ({ confirm: confirmMock }))
 vi.mock('@/core/authorization/use-permission', () => ({ usePermission: () => ({ can: () => true, canAccess: () => true }) }))
 /** Mọi đường ghi không tới được máy chủ (mất mạng, máy chủ đang khởi động lại): lỗi không có `response`. */
 const offline = vi.hoisted(() => vi.fn(async (..._args: unknown[]): Promise<unknown> => Promise.reject(new Error('Network Error'))))
@@ -13,6 +15,7 @@ vi.mock('../api/production-order-api', async (load) => ({
   patchProductionOrder: offline,
   patchOrderDates: offline,
   patchLineChecks: offline,
+  patchReadyDates: offline,
 }))
 vi.mock('../api/production-payable-api', async (load) => ({
   ...(await load<object>()),
@@ -33,16 +36,16 @@ DATA_SOURCE.approval = 'mock'
 DATA_SOURCE.receipt = 'mock'
 DATA_SOURCE.payable = 'mock'
 
-async function openPage() {
+async function openPage(id = 40) {
   const router = createMemoryRouter([{ path: `${appRoutes.production.orders}/:id`, element: <ProductionOrderDetailPage /> }], {
-    initialEntries: [appRoutes.production.orderDetail(40)],
+    initialEntries: [appRoutes.production.orderDetail(id)],
   })
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
-  await screen.findByRole('heading', { name: 'DHSX00040' })
+  await screen.findByRole('heading', { name: `DHSX000${id}` })
 }
 
 function typeAndLeave(box: HTMLElement, value: string) {
@@ -56,6 +59,7 @@ beforeEach(() => {
   localStorage.clear()
   MOCK_VIEWER.canCancel = true
   offline.mockClear()
+  confirmMock.mockReset().mockResolvedValue(false)
   Object.values(toasts).forEach((fn) => fn.mockClear())
 })
 afterEach(() => {
@@ -150,5 +154,84 @@ describe('Ô tự lưu không lưu được (A1 chốt 29/12): giữ giá trị,
     typeAndLeave(ref, 'YC-01')
     expect(await within(dialog).findByText('Chưa lưu được')).toBeInTheDocument()
     expect(ref).toHaveValue('YC-01')
+  })
+})
+
+describe('Đóng hộp khi còn ô chưa lưu được: hỏi trước, mọi cách đóng', () => {
+  const REF = 'Đã dự trù nhãn (mã yêu cầu)'
+  async function openLine() {
+    fireEvent.click(await screen.findByRole('button', { name: /^Chi tiết.*dòng 1$/ }))
+    const dialog = await screen.findByRole('dialog')
+    return { dialog, ref: await within(dialog).findByRole('textbox', { name: REF }) }
+  }
+  const pressOutside = () => {
+    const overlay = document.querySelector('[data-slot="dialog-overlay"]')!
+    fireEvent.pointerDown(overlay)
+    fireEvent.pointerUp(overlay)
+    fireEvent.click(overlay)
+  }
+  const WAYS: [string, (dialog: HTMLElement) => void][] = [
+    ['nút Đóng', (dialog) => fireEvent.click(within(dialog).getByRole('button', { name: 'Đóng' }))],
+    ['dấu x', (dialog) => fireEvent.click(within(dialog).getByRole('button', { name: 'Đóng hộp' }))],
+    ['phím Esc', (dialog) => fireEvent.keyDown(dialog, { key: 'Escape' })],
+    ['bấm ra ngoài', pressOutside],
+  ]
+
+  it.each(WAYS)('chi tiết dòng, %s: chọn Ở lại thì hộp và chữ còn nguyên, chọn Đóng thì đóng', async (_name, closeBy) => {
+    await openPage()
+    const { dialog, ref } = await openLine()
+    typeAndLeave(ref, 'YC-01')
+    await within(dialog).findByText('Chưa lưu được')
+    closeBy(dialog)
+    await waitFor(() => expect(confirmMock).toHaveBeenCalledTimes(1))
+    expect(confirmMock.mock.calls[0][0].title).toBe('Đóng khi còn ô chưa lưu được')
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(ref).toHaveValue('YC-01')
+
+    confirmMock.mockResolvedValue(true)
+    closeBy(dialog)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(leaving()).toBe(false)
+  })
+
+  it('bấm Esc ngay lúc đang gõ: chờ lượt lưu có kết quả, hỏng thì hỏi', async () => {
+    await openPage()
+    const { dialog, ref } = await openLine()
+    ref.focus()
+    fireEvent.change(ref, { target: { value: 'YC-02' } })
+    fireEvent.keyDown(ref, { key: 'Escape' })
+    await waitFor(() => expect(confirmMock).toHaveBeenCalledTimes(1))
+    expect(offline).toHaveBeenCalledWith(40, expect.any(Number), { label_plan_ref: 'YC-02' })
+    expect(within(dialog).getByText('Chưa lưu được')).toBeInTheDocument()
+  })
+
+  it('lưu được thì đóng luôn, không hỏi; ô hỏng nằm ngoài hộp cũng không tính', async () => {
+    await openPage()
+    typeAndLeave(screen.getByRole('textbox', { name: 'Ghi chú NCC' }), 'gọi trước')
+    await waitFor(() => expect(failedMarks()).toHaveLength(1))
+    const { ref } = await openLine()
+    offline.mockResolvedValueOnce(undefined)
+    ref.focus()
+    fireEvent.change(ref, { target: { value: 'YC-03' } })
+    fireEvent.keyDown(ref, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(confirmMock).not.toHaveBeenCalled()
+  })
+
+  it('khung bộ phận: đóng, và chuyển sang bộ phận khác, đều hỏi', async () => {
+    await openPage(43)
+    fireEvent.click(within(await screen.findByRole('listitem', { name: 'Nguyên liệu, BTP' })).getByRole('button'))
+    const dialog = await screen.findByRole('dialog')
+    typeAndLeave(await within(dialog).findByRole('textbox', { name: 'Ngày đủ (nội bộ) dòng 1' }), '05/01/2027')
+    await within(dialog).findByText('Chưa lưu được')
+    fireEvent.click(within(dialog).getByRole('button', { name: /Vật tư bao bì/ }))
+    await waitFor(() => expect(confirmMock).toHaveBeenCalledTimes(1))
+    expect(within(dialog).getByRole('textbox', { name: 'Ngày đủ (nội bộ) dòng 1' })).toHaveValue('05/01/2027')
+    fireEvent.keyDown(dialog, { key: 'Escape' })
+    await waitFor(() => expect(confirmMock).toHaveBeenCalledTimes(2))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    confirmMock.mockResolvedValue(true)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Đóng' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 })

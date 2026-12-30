@@ -21,7 +21,7 @@ import { formatQty } from '../utils/format-qty'
 import { hasLineChecks } from '../utils/order-line-checks'
 import { DateCellInput } from './date-cell-input'
 import { DeptGroupInputs, ResultButtons } from './dept-field-inputs'
-import { useAutoSave } from '../hooks/use-auto-save'
+import { AutoSaveScopeContext, useAutoSave, useAutoSaveGuard } from '../hooks/use-auto-save'
 import { AutoSaveError, AutoSaveMark, PlainField } from './detail-fields'
 import { OrderLineCheckFields } from './order-line-checks'
 
@@ -62,17 +62,17 @@ export function DeptInfoDialog({ order, branches, deptCode, onSelect, onDecide, 
     setDrafts({})
     onClose()
   }
+  const { scope, guard } = useAutoSaveGuard()
   const requestClose = async () => {
-    if (dirty) {
-      const leave = await confirm({
-        title: 'Đóng khung ghi',
-        message: 'Bạn có thay đổi chưa lưu. Đóng thì mất những thay đổi đó.',
-        confirmLabel: 'Đóng, không lưu',
-        cancelLabel: 'Ghi tiếp',
-      })
-      if (!leave) return
-    }
-    close()
+    //  Câu hỏi về chữ chưa lưu đã gồm cả ô tự lưu bị hỏng, không hỏi hai lần.
+    if (!dirty) return guard(close)
+    const leave = await confirm({
+      title: 'Đóng khung ghi',
+      message: 'Bạn có thay đổi chưa lưu. Đóng thì mất những thay đổi đó.',
+      confirmLabel: 'Đóng, không lưu',
+      cancelLabel: 'Ghi tiếp',
+    })
+    if (leave) close()
   }
 
   return (
@@ -98,7 +98,8 @@ export function DeptInfoDialog({ order, branches, deptCode, onSelect, onDecide, 
               size="sm"
               variant={item.dept_code === deptCode ? 'secondary' : 'ghost'}
               aria-current={item.dept_code === deptCode ? 'page' : undefined}
-              onClick={() => onSelect(item.dept_code)}
+              //  Sang bộ phận khác là gỡ các ô tự lưu của bộ phận đang xem, nên cũng phải hỏi như đóng.
+              onClick={() => guard(() => onSelect(item.dept_code))}
             >
               <span aria-hidden className={cn('size-2 rounded-full', branchState(item.state).dot)} />
               {item.dept_name}
@@ -109,22 +110,24 @@ export function DeptInfoDialog({ order, branches, deptCode, onSelect, onDecide, 
         {!info ? (
           <Skeleton className="h-48 w-full" />
         ) : (
-          <DeptBody
-            key={`${info.dept_code}-${info.locked}`}
-            order={order}
-            info={info}
-            signing={Boolean(branch?.can_act) && info.can_edit}
-            draft={drafts[info.dept_code]}
-            onDraft={(rows) => setDrafts((now) => ({ ...now, [info.dept_code]: rows }))}
-            onSaved={() => {
-              //  Bộ phận khác còn chữ chưa lưu thì giữ khung mở.
-              const others = Object.keys(drafts).some((code) => code !== info.dept_code)
-              dropDraft(info.dept_code)
-              if (!others) close()
-            }}
-            onDecide={(kind) => onDecide(info.dept_code, kind)}
-            onCancel={() => void requestClose()}
-          />
+          <AutoSaveScopeContext value={scope}>
+            <DeptBody
+              key={`${info.dept_code}-${info.locked}`}
+              order={order}
+              info={info}
+              signing={Boolean(branch?.can_act) && info.can_edit}
+              draft={drafts[info.dept_code]}
+              onDraft={(rows) => setDrafts((now) => ({ ...now, [info.dept_code]: rows }))}
+              onSaved={() => {
+                //  Bộ phận khác còn chữ chưa lưu thì giữ khung mở.
+                const others = Object.keys(drafts).some((code) => code !== info.dept_code)
+                dropDraft(info.dept_code)
+                if (!others) guard(close)
+              }}
+              onDecide={(kind) => onDecide(info.dept_code, kind)}
+              onCancel={() => void requestClose()}
+            />
+          </AutoSaveScopeContext>
         )}
       </DialogContent>
     </Dialog>
