@@ -91,7 +91,8 @@ def test_action_message_generic_without_gate_and_original_with_it():
 def test_required_pairs_derived_from_the_three_tables():
     #  ("stock_value", "read"): tiền phiếu kho (bao-CR-810 D18, lỗi nhỏ 8 của bản rà D18/D19).
     assert pol.REQUIRED_PAIRS == {("bom", "read"), ("bom_formula", "read"), ("product_supplier_code", "read"), ("legal_name", "read"), ("stock_value", "read"),
-                                  ("production_price", "read")}   # đơn giá gia công (Sản xuất, plan mục 11)
+                                  ("production_price", "read"),   # đơn giá gia công (Sản xuất, plan mục 11)
+                                  ("allowed_processor", "read"), ("legal_name", "write")}   # tên nơi gia công (duoc-CR-939)
 
 
 def test_viewer_none_means_closed(db):
