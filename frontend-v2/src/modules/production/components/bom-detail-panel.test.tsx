@@ -16,6 +16,7 @@ vi.mock('@/core/authorization/use-permission', () => ({
 vi.mock('../hooks/use-boms', () => ({
   useBom: () => ({ data: state.bom, isLoading: false, isError: false, refetch: vi.fn() }),
 }))
+vi.mock('../hooks/use-bom-label-check', () => ({ useBomLabelCheck: () => ({ data: undefined }) }))
 vi.mock('../hooks/use-formula-view-timing', () => ({
   hasFormulaLines: (lines: Array<{ line_role: number }>) => lines.some((l) => l.line_role === 9 || l.line_role === 10),
   useFormulaViewTiming: (...a: unknown[]) => state.timing(...a),

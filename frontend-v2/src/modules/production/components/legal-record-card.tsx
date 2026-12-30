@@ -120,7 +120,7 @@ export function LegalRecordCard({ record, highlightDocId }: { record: LegalRecor
       <div className="@container">
         <div className="grid divide-y @2xl:grid-cols-3 @2xl:divide-x @2xl:divide-y-0">
           <LegalPartiesSection record={record} onEdit={canWrite ? () => setDialog('parties') : undefined} />
-          <LegalScopesSection scopes={record.scopes} onEdit={canWrite ? () => setDialog('scopes') : undefined} />
+          <LegalScopesSection scopes={record.scopes} processorsHidden={record.processors_hidden} onEdit={canWrite ? () => setDialog('scopes') : undefined} />
           <LegalRecordInfoSection record={record} invoiceCompany={invoiceCompany} onEdit={canWrite && isMobile ? () => setDialog('edit') : undefined} />
         </div>
       </div>

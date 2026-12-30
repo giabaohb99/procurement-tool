@@ -12,6 +12,7 @@ from app.core.scoping import apply_scope, get_scoped
 from . import document_service, expiry_service
 from .legal_state import read_legal_warn_days
 from .model import LegalDocument, LegalRecord
+from .processor_visibility import ensure_processor_filter_allowed
 from .record_filters import MAX_ID
 from .schema_record import LegalDocumentCreate, LegalDocumentUpdate
 from .serializer import serialize_document
@@ -47,6 +48,7 @@ def list_expiring_legal_documents(
     mã còn một hồ sơ khác còn hạn. Lọc theo nơi gia công, thương hiệu chỉ lấy hồ sơ
     ghi đích danh (hồ sơ không giới hạn không hiện). Năm truy vấn cố định (thêm một khi `with_counts`); tham số sai là 422.
     """
+    ensure_processor_filter_allowed(db, user, processor_id)
     profile = get_perm_profile(db, user)
     data = expiry_service.list_expiring(
         db, lambda q: apply_scope(q, LegalDocument, "legal_name", user, profile, "read"),

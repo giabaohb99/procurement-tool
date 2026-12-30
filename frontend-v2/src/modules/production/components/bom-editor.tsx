@@ -4,14 +4,17 @@ import { usePermission } from '@/core/authorization/use-permission'
 import { useIsMobile } from '@/shared/hooks/use-mobile'
 import { useBomRefOptions } from '../hooks/use-bom-ref-options'
 import { useBomEditor } from '../hooks/use-bom-editor'
+import { useBomLabelCheck } from '../hooks/use-bom-label-check'
 import { useUnsavedGuard } from '@/shared/hooks/use-unsaved-guard'
 import type { BomDetail } from '../types/bom'
 import { isBomHeaderFieldLocked, listBomLineRoleOptions, listEditableBomTypes } from '../utils/bom-content-access'
 import { MAX_BOM_LINES } from '../utils/bom-draft'
+import { buildBomLabelNotes } from '../utils/bom-label-notes'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import { BomContentHiddenNotice } from './bom-content-hidden-notice'
 import { BomEditLinesTable } from './bom-edit-lines-table'
 import { BomHeaderForm } from './bom-header-form'
+import { BomLabelNote } from './bom-label-note'
 import { BomLineCardList } from './bom-line-card-list'
 import type { BomLineCellContext } from './bom-line-cell'
 import { BomLineDialog } from './bom-line-dialog'
@@ -52,9 +55,11 @@ export function BomEditor({ bom, reload, onExit, timing }: BomEditorProps) {
     () => ({ disabled: editor.saving, unitOptions: options.unitOptions, canUnits: options.canUnits, roleOptions, output: { baseQty, baseUnitName }, onChange: editor.changeLine, onInvalid: editor.markInvalid }),
     [editor.saving, options.unitOptions, options.canUnits, roleOptions, baseQty, baseUnitName, editor.changeLine, editor.markInvalid],
   )
+  const { data: labelCheck } = useBomLabelCheck(bom.product_id, true)
+  const labelNotes = useMemo(() => buildBomLabelNotes(labelCheck, bom, draft.lines, (l) => l.uid), [labelCheck, bom, draft.lines])
   const openLine = draft.lines.find((l) => l.uid === openUid) ?? null
   const tableProps = {
-    lines: draft.lines, positions: editor.positions, issues: editor.issuesByUid, ctx, onMove: editor.moveLine, onRemove: editor.removeLine,
+    lines: draft.lines, positions: editor.positions, issues: editor.issuesByUid, labelNotes: labelNotes.byLine, ctx, onMove: editor.moveLine, onRemove: editor.removeLine,
     onOpen: editor.setOpenUid, onAdd: editor.addLine, canAdd: editor.positions.size < MAX_BOM_LINES && draft.lines.length < MAX_DRAFT_ROWS,
   }
   const warnings = bom.warnings.map((w, i) => ({ key: `${w.code}-${i}`, text: w.line_no ? `Dòng ${w.line_no}: ${w.message}` : w.message }))
@@ -75,10 +80,11 @@ export function BomEditor({ bom, reload, onExit, timing }: BomEditorProps) {
       <BomContentHiddenNotice bom={bom} />
       {timing && <FormulaViewNotice />}
       <BomSaveProblemBox issues={editor.showIssues ? editor.issues : []} problem={editor.problem} onRetry={() => void editor.submit()} />
+      {labelNotes.missing && <BomLabelNote text={labelNotes.missing} className="rounded-md bg-warning/15 px-2 py-1.5 text-sm" />}
       {mobile ? <BomLineCardList key={`l${editor.epoch}`} {...tableProps} /> : <BomEditLinesTable key={`l${editor.epoch}`} {...tableProps} />}
       <BomLineDialog
         line={openLine} position={openLine ? (editor.positions.get(openLine.uid) ?? null) : null} issues={openLine ? (editor.issuesByUid.get(openLine.uid) ?? []) : []}
-        ctx={ctx} onClose={() => editor.setOpenUid(null)} onRemove={editor.removeLine}
+        labelNote={openLine ? labelNotes.byLine.get(openLine.uid) : undefined} ctx={ctx} onClose={() => editor.setOpenUid(null)} onRemove={editor.removeLine}
       />
       <BomSaveBar dirty={editor.dirty} saving={editor.saving} signatureMissing={!bom.lines_signature} invalidCount={editor.invalidCount} onJumpInvalid={editor.focusFirstInvalid} onSave={() => void editor.submit()} onDiscard={() => void editor.discard()} onExit={() => void exit()} />
     </div>

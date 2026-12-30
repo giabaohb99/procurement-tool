@@ -31,13 +31,13 @@ function toOptions(rows: CodeNameRow[] | undefined, withHint: boolean): SearchSe
 
 /**
  * Danh mục cho các ô chọn của biểu mẫu định mức. Mỗi danh mục gác theo quyền của chính nó: `/api/units` cần `unit.read`,
- * `/api/companies` cần `company.read`, `/api/processors/options` cần `bom.read` (hoặc `legal_name.read`). Thiếu quyền thì KHÔNG gọi (khỏi 403 im lặng).
+ * `/api/companies` cần `company.read`, `/api/processors/options` cần `bom.read`. Thiếu quyền thì KHÔNG gọi (khỏi 403 im lặng).
  */
 export function useBomRefOptions(enabled: boolean): BomRefOptions {
   const { can } = usePermission()
   const canUnits = can('unit', 'read')
   const canCompanies = can('company', 'read')
-  const canProcessors = can('bom', 'read') || can('legal_name', 'read')
+  const canProcessors = can('bom', 'read')
   const units = useQuery({
     queryKey: queryKeys.production.bomRefOptions('units'),
     queryFn: () => apiGet<PaginatedResult<CodeNameRow>>('/api/units', { params: { page: 1, page_size: 500, is_active: true } }),

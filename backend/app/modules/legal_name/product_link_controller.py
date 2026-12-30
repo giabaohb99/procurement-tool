@@ -10,6 +10,7 @@ from app.modules.product.model import Product
 
 from . import product_link_service
 from .schema import ProductLegalNameLink
+from .processor_visibility import hide_processors_for
 from .serializer import serialize_name_details
 
 router = APIRouter(prefix="/api/products", tags=["legal-name"])
@@ -23,7 +24,9 @@ def list_legal_names_of_product(pid: int, db: Session = Depends(get_db), user=De
     """
     if get_scoped(db, Product, "product", pid, user, get_perm_profile(db, user), "read") is None:
         raise HTTPException(404, "Không tìm thấy sản phẩm")
-    return success(serialize_name_details(db, product_link_service.list_product_names(db, pid)))
+    out = serialize_name_details(db, product_link_service.list_product_names(db, pid))
+    hide_processors_for(db, user, [record for name in out for record in name["records"]])
+    return success(out)
 
 
 @router.put("/legal-name")

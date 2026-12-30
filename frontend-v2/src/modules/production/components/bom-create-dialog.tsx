@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { extractErrorMessage } from '@/core/api'
+import { usePermission } from '@/core/authorization/use-permission'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { BOM_PURPOSE, BOM_PURPOSE_CODE } from '@/shared/constants/statuses'
 import { useSingleFlight } from '@/shared/hooks/use-single-flight'
@@ -13,11 +14,14 @@ import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { RequiredMark } from '@/shared/ui/required-mark'
 import { SearchSelect } from '@/shared/ui/search-select'
+import { useBomLabelCheck } from '../hooks/use-bom-label-check'
 import { useBomMutations } from '../hooks/use-bom-mutations'
 import { useBomRefOptions } from '../hooks/use-bom-ref-options'
 import { useProductBoms } from '../hooks/use-boms'
 import type { Product } from '../types/product'
+import { resolveLabelReference } from '../utils/bom-label-notes'
 import { BomComponentPicker } from './bom-component-picker'
+import { BomLabelNote } from './bom-label-note'
 import { BomOptionSelect } from './bom-option-select'
 import { PackQtyInput } from './pack-qty-input'
 
@@ -37,6 +41,7 @@ interface BomCreateDialogProps {
 export function BomCreateDialog({ productId: fixedProductId, productLabel, unitName: fixedUnitName, cartonReference: fixedReference, open, onOpenChange }: BomCreateDialogProps) {
   const navigate = useNavigate()
   const once = useSingleFlight()
+  const { can } = usePermission()
   const { create } = useBomMutations()
   const options = useBomRefOptions(open)
   const [picked, setPicked] = useState<Product | null>(null)
@@ -52,6 +57,8 @@ export function BomCreateDialog({ productId: fixedProductId, productLabel, unitN
   const { data: pickedBoms } = useProductBoms(picked?.id ?? 0, { enabled: open && picked !== null })
   const pickedSource = picked ? pickedBoms?.items.find((b) => Number(b.carton_qty) > 0 && (!unitName || b.base_unit_name === unitName)) : undefined
   const cartonReference = fixedReference ?? (pickedSource && { code: pickedSource.code, qty: Number(pickedSource.carton_qty) })
+  const { data: labelCheck } = useBomLabelCheck(productId ?? 0, open && can('bom', 'read'))
+  const label = labelCheck && resolveLabelReference(labelCheck)
   const tax = purpose === BOM_PURPOSE_CODE.TAX
   const unit = unitName || 'đơn vị thành phẩm'
   const missingCompany = tax && companyId === null
@@ -93,6 +100,9 @@ export function BomCreateDialog({ productId: fixedProductId, productLabel, unitN
               <Label>Sản phẩm<RequiredMark /></Label>
               <BomComponentPicker ariaLabel="Sản phẩm" value={picked?.id ?? null} currentLabel={picked ? `${picked.code} · ${picked.name}` : ''} onPick={setPicked} />
             </div>
+          )}
+          {label && (
+            <BomLabelNote className="rounded-md bg-warning/15 px-2 py-1.5 text-sm sm:col-span-2" text={`Mã này đã có định mức. Dòng Nhãn của bản mới phải cùng tên với bản ${label.code}: ${label.names.join('; ')}`} />
           )}
           <div className="space-y-1">
             <Label>Làm tại</Label>

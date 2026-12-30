@@ -141,16 +141,15 @@ describe('production module: So hai bản, Nơi gia công được phép (duoc-C
     expect(canAccessRoute(productionModule, compareUrl, allow(['bom', 'read']))).toBe(true)
   })
 
-  it('mục Nơi gia công được phép hiện với bom.read HOẶC legal_name.read, ẩn khi thiếu cả hai', () => {
-    expect(labels(allow(['bom', 'read']))).toContain('Nơi gia công được phép')
-    expect(labels(allow(['legal_name', 'read']))).toContain('Nơi gia công được phép')
-    expect(labels(allow(['product', 'read'], ['bom', 'write'], ['legal_name', 'write']))).not.toContain('Nơi gia công được phép')
+  it('shows allowed processors only with its own permission (duoc-CR-939)', () => {
+    expect(labels(allow(['allowed_processor', 'read']))).toContain('Nơi gia công được phép')
+    expect(labels(allow(['product', 'read'], ['bom', 'read'], ['legal_name', 'read']))).not.toContain('Nơi gia công được phép')
   })
 
-  it('gõ thẳng /production/allowed-processors không có quyền nào trong hai thì bị chặn', () => {
+  it('gõ thẳng /production/allowed-processors thiếu quyền riêng thì bị chặn', () => {
     expect(canAccessRoute(productionModule, allowedUrl, allow(['product', 'read'], ['supplier', 'read']))).toBe(false)
-    expect(canAccessRoute(productionModule, allowedUrl, allow(['legal_name', 'read']))).toBe(true)
-    expect(canAccessRoute(productionModule, allowedUrl, allow(['bom', 'read']))).toBe(true)
+    expect(canAccessRoute(productionModule, allowedUrl, allow(['legal_name', 'read'], ['bom', 'read']))).toBe(false)
+    expect(canAccessRoute(productionModule, allowedUrl, allow(['allowed_processor', 'read']))).toBe(true)
   })
 
   it('đã đăng ký route so hai bản và route nơi được phép', () => {

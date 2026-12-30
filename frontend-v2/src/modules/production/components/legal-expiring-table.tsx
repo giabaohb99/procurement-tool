@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
+import { usePermission } from '@/core/authorization/use-permission'
 import { appConfig } from '@/core/config/app-config'
 import { CrudMobileToolbar } from '@/shared/crud/crud-mobile-toolbar'
 import type { QuickFilterConfig } from '@/shared/crud/types'
@@ -21,6 +22,7 @@ import { useLegalDocumentsExpiring } from '../hooks/use-legal-names'
 import type { LegalExpiringParams, LegalExpiringRow } from '../types/legal'
 import { useLegalRefNames } from '../hooks/use-legal-ref-names'
 import { positiveIdOf, positiveIntOf } from '../utils/legal-url-params'
+import { canSeeProcessors } from '../utils/processor-visibility'
 import { DaysLeftCell } from './expiry-cells'
 import { LegalExpiringCard } from './legal-list-cards'
 import { LegalRefFilter, LegalRefFilterField } from './legal-ref-filter'
@@ -59,7 +61,9 @@ export function LegalExpiringTable({ viewSelect }: { viewSelect?: ReactNode }) {
   const allBiz = searchParams.get(P.allBiz) === '1'
   const search = useUrlSearchParam(P.q)
   const q = search.debouncedValue.trim().slice(0, 100)
-  const processorId = positiveIdOf(searchParams.get(P.processor))
+  const showProcessors = canSeeProcessors(usePermission().can)
+  //  Thiếu quyền thì bỏ luôn giá trị trên URL: gửi lên là máy chủ trả 403.
+  const processorId = showProcessors ? positiveIdOf(searchParams.get(P.processor)) : undefined
   const brandId = positiveIdOf(searchParams.get(P.brand))
   const nameOf = useLegalRefNames()
   const page = positiveIntOf(searchParams.get(P.page), 1)
@@ -118,7 +122,7 @@ export function LegalExpiringTable({ viewSelect }: { viewSelect?: ReactNode }) {
       className="h-9 w-full md:min-w-60 md:flex-1 md:basis-60"
     />
   )
-  const processorFilter = (
+  const processorFilter = showProcessors && (
     <LegalRefFilter kind="supplier" value={processorId} onChange={(id) => setFilter({ [P.processor]: id === undefined ? null : String(id) })} className="w-full md:w-44" />
   )
   const brandFilter = (
@@ -210,7 +214,7 @@ export function LegalExpiringTable({ viewSelect }: { viewSelect?: ReactNode }) {
             <QuickFilterSheet activeCount={chipFilters.length} onClearAll={clearFilters} iconOnly triggerClassName="size-8 [&_svg]:size-3.5">
               <QuickFilterField label="Trong số ngày">{withinSelect}</QuickFilterField>
               <QuickFilterField label="Loại giấy">{docTypeSelect}</QuickFilterField>
-              <LegalRefFilterField kind="supplier">{processorFilter}</LegalRefFilterField>
+              {processorFilter && <LegalRefFilterField kind="supplier">{processorFilter}</LegalRefFilterField>}
               <LegalRefFilterField kind="brand">{brandFilter}</LegalRefFilterField>
               {inBusinessSwitch}
             </QuickFilterSheet>

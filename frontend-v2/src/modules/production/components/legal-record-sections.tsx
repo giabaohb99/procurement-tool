@@ -7,6 +7,7 @@ import { cn } from '@/shared/utils/cn'
 import type { LegalRecord, LegalScope } from '../types/legal'
 import { nameOrId } from '../utils/legal-display'
 import { groupLegalParties } from '../utils/legal-party-groups'
+import { HIDDEN_PROCESSOR_SCOPE } from '../utils/legal-record-summary'
 import { SCOPE_KIND_LABEL, scopeLabel, type ScopeKind } from '../utils/legal-scope-row'
 
 /** Mỗi cột MỘT nội dung (duoc-CR-912): quyền dùng tên, phạm vi sử dụng, nguồn hàng và hóa đơn. Nút sửa nhỏ ngay cạnh. */
@@ -117,11 +118,11 @@ export function LegalPartiesSection({ record, onEdit }: { record: LegalRecord; o
 const scopeKind = (s: LegalScope): ScopeKind | '' => (s.brand_id ? 'brand' : s.company_id ? 'company' : s.supplier_id ? 'supplier' : s.product_id ? 'product' : '')
 
 /** Cột *Phạm vi sử dụng*: chưa ghi dòng nào nghĩa là dùng cho mọi mã mang tên này; có dòng thì gom theo loại (thương hiệu, công ty, nơi gia công, mã). */
-export function LegalScopesSection({ scopes, onEdit }: { scopes: LegalScope[]; onEdit?: () => void }) {
+export function LegalScopesSection({ scopes, processorsHidden = false, onEdit }: { scopes: LegalScope[]; processorsHidden?: boolean; onEdit?: () => void }) {
   const kinds = [...new Set(scopes.map(scopeKind))]
   return (
     <RecordSection title="Phạm vi sử dụng" editLabel="Sửa phạm vi" onEdit={onEdit}>
-      {scopes.length === 0 ? (
+      {scopes.length === 0 && !processorsHidden ? (
         <div className="text-sm">
           <p className="font-medium">Mọi mã mang tên này</p>
           <p className="mt-0.5 text-xs text-muted-foreground">Không bó buộc thương hiệu, công ty, nơi gia công hay mã nào.</p>
@@ -141,6 +142,7 @@ export function LegalScopesSection({ scopes, onEdit }: { scopes: LegalScope[]; o
               </ul>
             </InfoRow>
           ))}
+          {processorsHidden && <p className="text-xs text-muted-foreground">{HIDDEN_PROCESSOR_SCOPE}</p>}
         </dl>
       )}
     </RecordSection>

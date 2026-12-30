@@ -401,6 +401,7 @@ SCOPE_FIELDS = {
     #  duoc-CR-812: pháp lý sản phẩm — dữ liệu gốc dùng chung mọi pháp nhân (tên pháp lý gắn mã, mà mã là PUBLIC); giấu thì
     #  tắt bằng QUYỀN `legal_name.read` (chỉ `admin` có sẵn), không bằng phạm vi.
     "legal_name":       PUBLIC,
+    "allowed_processor": PUBLIC,      # duoc-CR-939: cùng dữ liệu gốc với pháp lý, giấu bằng quyền
     #  duoc-CR-933: mỗi loại nội dung của định mức một khóa, lọc theo NGƯỜI LẬP bản. Định mức không có pháp nhân hay phòng ban nên chỉ
     #  còn ba mức: của tôi, của người được chọn (ô Nhân sự ở phạm vi tài khoản), tất cả.
     **{entity: {"owner": "created_by"} for entity in CONTENT_ENTITIES},

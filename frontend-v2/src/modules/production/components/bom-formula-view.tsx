@@ -10,10 +10,12 @@ import { useBomFormulaChild } from '../hooks/use-bom-formula-child'
 import type { BomDetail, BomLine } from '../types/bom'
 import { getBomRoleStyle, isBlankDecimal } from '../utils/bom-display'
 import { canOpenFormula, describeOtherSupplier } from '../utils/bom-formula-lines'
+import { LABEL_WARNING_ROW, type BomLabelNotes } from '../utils/bom-label-notes'
 import { sameText } from '../utils/bom-line-text'
 import { componentHref } from '../utils/bom-links'
 import { describeQtyPer } from '../utils/bom-qty-meaning'
 import { formatDecimal } from '../utils/decimal-format'
+import { BomLabelNote } from './bom-label-note'
 
 const SUPPLIER_COLUMN = 'w-28 shrink-0 max-md:hidden'
 const LOSS_COLUMN = 'w-20 shrink-0 text-right tabular-nums max-md:hidden'
@@ -37,18 +39,21 @@ interface TreeRowProps {
   qty: string
   /** Lượng này tính cho bao nhiêu, chỉ khi không phải một đơn vị thành phẩm. */
   qtyPer?: string
+  /** Câu nhắc nhãn lệch; có thì tô cả dòng. */
+  labelNote?: string
 }
 
 /** Một dòng của cây: biểu tượng vai, tên trên mã dưới, các cột số thẳng hàng bên phải. Điện thoại gộp bên lo và hao hụt xuống dòng nhỏ. */
-function TreeRow({ icon: Icon, iconClassName, opener, name, detail, supplier = '', loss = '', qty, qtyPer }: TreeRowProps) {
+function TreeRow({ icon: Icon, iconClassName, opener, name, detail, supplier = '', loss = '', qty, qtyPer, labelNote }: TreeRowProps) {
   const narrowNotes = [supplier && `${supplier} lo`, loss && `hao ${loss}`].filter(Boolean).join(' · ')
   return (
-    <div className={cn('relative flex items-start gap-2 rounded-md py-1.5 pr-2 text-sm', opener ? 'hover:bg-muted/60' : 'hover:bg-muted/30')}>
+    <div className={cn('relative flex items-start gap-2 rounded-md py-1.5 pr-2 text-sm', opener ? 'hover:bg-muted/60' : 'hover:bg-muted/30', labelNote && LABEL_WARNING_ROW)}>
       <span className="flex h-7 w-4 shrink-0 items-center justify-center">{opener}</span>
       <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-md', iconClassName)}><Icon className="size-4" aria-hidden /></span>
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 [overflow-wrap:anywhere]">{name}</p>
         <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{detail}</p>
+        {labelNote && <BomLabelNote text={labelNote} />}
         {narrowNotes && <p className="text-xs md:hidden">{narrowNotes}</p>}
       </div>
       <span className={SUPPLIER_COLUMN}>{supplier}</span>
@@ -61,7 +66,7 @@ function TreeRow({ icon: Icon, iconClassName, opener, name, detail, supplier = '
   )
 }
 
-function FormulaLine({ line, parent, warned }: { line: BomLine; parent: BomDetail; warned: boolean }) {
+function FormulaLine({ line, parent, warned, labelNote }: { line: BomLine; parent: BomDetail; warned: boolean; labelNote?: string }) {
   const { can } = usePermission()
   const [open, setOpen] = useState(false)
   const childId = useId()
@@ -109,6 +114,7 @@ function FormulaLine({ line, parent, warned }: { line: BomLine; parent: BomDetai
         loss={isBlankDecimal(line.loss_pct) ? '' : `${formatDecimal(line.loss_pct)}%`}
         qty={qty === null ? '—' : [qty, line.unit_name].filter(Boolean).join(' ')}
         qtyPer={qty === null || isPerSingleOutput ? undefined : line.qty_basis === BOM_QTY_BASIS_CODE.PER_OUTPUT ? `cho ${per}` : `mỗi ${per}`}
+        labelNote={labelNote}
       />
       {open && !missing && (
         <div id={childId}>
@@ -121,12 +127,12 @@ function FormulaLine({ line, parent, warned }: { line: BomLine; parent: BomDetai
   )
 }
 
-function FormulaLines({ bom }: { bom: BomDetail }) {
+function FormulaLines({ bom, labelNotes }: { bom: BomDetail; labelNotes?: BomLabelNotes }) {
   const warnedLineNos = new Set(bom.warnings.map((w) => w.line_no))
   if (bom.lines.length === 0) return <p className="py-1.5 pl-6 text-xs text-muted-foreground">Bản này chưa có dòng nào.</p>
   return (
     <ul className="ml-1 md:ml-4">
-      {bom.lines.map((line) => <FormulaLine key={line.id} line={line} parent={bom} warned={warnedLineNos.has(line.line_no)} />)}
+      {bom.lines.map((line) => <FormulaLine key={line.id} line={line} parent={bom} warned={warnedLineNos.has(line.line_no)} labelNote={labelNotes?.byLine.get(String(line.id))?.text} />)}
     </ul>
   )
 }
@@ -135,7 +141,7 @@ function FormulaLines({ bom }: { bom: BomDetail }) {
  * Dòng thành phần dạng cây (duoc-CR-920), bày theo màn BOM Browser của ERPNext: thành phẩm ở gốc, bấm ruột để mở tầng trong.
  * Lượng mỗi tầng là lượng ghi trên bản của tầng đó, không nhân dồn (nhân theo số cần làm là việc của phần tính vật tư bên dưới).
  */
-export function BomFormulaView({ bom }: { bom: BomDetail }) {
+export function BomFormulaView({ bom, labelNotes }: { bom: BomDetail; labelNotes?: BomLabelNotes }) {
   return (
     <div className="rounded-md border p-2 sm:px-3">
       <div className="flex gap-2 border-b pb-2 pr-2 text-xs text-muted-foreground" aria-hidden>
@@ -152,7 +158,7 @@ export function BomFormulaView({ bom }: { bom: BomDetail }) {
           detail={[bom.product_code, bom.code].filter(Boolean).join(' · ')}
           qty={`${formatDecimal(bom.base_qty) ?? '1'} ${bom.base_unit_name || 'đơn vị'}`}
         />
-        <FormulaLines bom={bom} />
+        <FormulaLines bom={bom} labelNotes={labelNotes} />
       </div>
     </div>
   )

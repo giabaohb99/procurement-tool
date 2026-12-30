@@ -13,6 +13,7 @@ from app.core.scoping import apply_scope, get_scoped
 
 from . import name_service, record_list_service, record_party_scope_service as party_scope, record_service
 from .model import LegalName, LegalRecord
+from .processor_visibility import ensure_processor_filter_allowed, hide_processors_for
 from .record_filters import MAX_ID, RecordFilters
 from .schema_record import LegalRecordCreate, LegalRecordUpdate, PartiesSet, ScopesSet
 from .serializer import serialize_record_detail
@@ -55,13 +56,16 @@ def list_legal_records(
 ):
     """Danh sách theo HỒ SƠ pháp lý (B10): mỗi dòng một hồ sơ, kèm các bên, phạm vi, tình trạng hạn, ngày hết hạn gần nhất, số mã đang dùng.
 
-    Quyền `legal_name.read`. Lọc theo phạm vi chỉ lấy hồ sơ ghi đích danh (hồ sơ không giới hạn không hiện). Xếp tại máy chủ, ô trống
+    Quyền `legal_name.read`; nơi gia công (và lọc theo nó) cần thêm `allowed_processor.read`. Lọc theo phạm vi chỉ lấy hồ sơ ghi đích danh (hồ sơ không giới hạn không hiện). Xếp tại máy chủ, ô trống
     xuống cuối; khóa xếp lạ là 422. Số truy vấn cố định.
     """
+    ensure_processor_filter_allowed(db, user, filters.processor_id)
     profile = get_perm_profile(db, user)
-    return success(record_list_service.list_records(
+    out = record_list_service.list_records(
         db, lambda query: apply_scope(query, LegalRecord, "legal_name", user, profile, "read"), filters, sort_by, sort_dir,
-        pg["offset"], pg["limit"]))
+        pg["offset"], pg["limit"])
+    hide_processors_for(db, user, out["items"])
+    return success(out)
 
 
 @router.get("/legal-records/export")
@@ -74,6 +78,7 @@ def export_legal_records_xlsx(
 
     Quyền `legal_name.export`. Tối đa 5.000 dòng (quá thì 400). Ghi `tab_export_log` kèm bộ lọc.
     """
+    ensure_processor_filter_allowed(db, user, filters.processor_id)
     profile = get_perm_profile(db, user)
     return record_list_service.export_records(
         db, user, lambda query: apply_scope(query, LegalRecord, "legal_name", user, profile, "export"), filters, sort_by, sort_dir)

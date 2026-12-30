@@ -69,14 +69,15 @@ def test_policy_columns_exist_on_models_and_bom_not_masked_at_write():
     from app.core.change_log_read_policy import READ_GATED_ACTIONS, READ_GATED_COLUMNS, READ_GATED_TABLES
     from app.core.action_catalog import ACTION_CATALOG
     from app.modules.bom.model import Bom, BomLine
-    from app.modules.legal_name.model import LegalRecord, LegalRecordScope
+    from app.modules.legal_name.model import LegalDocument, LegalRecord, LegalRecordScope
     from app.modules.product_supplier_code.model import ProductSupplierCode
 
     from app.modules.production.model import ProductionOrder, ProductionOrderLine
     from app.modules.stock.model import StockDoc, StockDocLine
 
     models = {"tab_bom": Bom, "tab_bom_line": BomLine, "tab_stock_doc": StockDoc, "tab_stock_doc_line": StockDocLine,
-              "tab_production_order": ProductionOrder, "tab_production_order_line": ProductionOrderLine}
+              "tab_production_order": ProductionOrder, "tab_production_order_line": ProductionOrderLine,
+              "tab_legal_record_scope": LegalRecordScope, "tab_legal_document": LegalDocument}   # duoc-CR-939
     for table, (_gate, cols) in READ_GATED_COLUMNS.items():
         assert cols <= {c.name for c in models[table].__table__.columns}, table
     assert set(READ_GATED_TABLES) == {ProductSupplierCode.__tablename__, "tab_waste_set", "tab_waste_set_item", "tab_bom_waste_item"}   # duoc-CR-924

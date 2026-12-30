@@ -10,6 +10,7 @@ import { ProductBomTab } from './product-bom-tab'
 const state = vi.hoisted(() => ({
   perms: new Set<string>(),
   items: [] as unknown[],
+  labels: undefined as unknown,
   total: 0,
   remove: vi.fn(),
   confirm: vi.fn(),
@@ -28,7 +29,7 @@ vi.mock('../hooks/use-bom-list', () => ({
 vi.mock('../api/bom-api', () => ({ bomApi: { remove: (id: number) => state.remove(id) } }))
 vi.mock('@/shared/ui/confirm-dialog', () => ({ confirm: (o: unknown) => state.confirm(o) }))
 vi.mock('../hooks/use-boms', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useProductBoms: () => ({ data: undefined }) }))
-vi.mock('../hooks/use-bom-label-check', () => ({ useBomLabelCheck: () => ({ data: undefined }) }))
+vi.mock('../hooks/use-bom-label-check', () => ({ useBomLabelCheck: () => ({ data: state.labels }) }))
 vi.mock('../hooks/use-legal-ref-options', () => ({ useLegalProcessorOptions: () => ({ options: [] }) }))
 vi.mock('./bom-create-dialog', () => ({ BomCreateDialog: ({ open }: { open: boolean }) => (open ? <div role="dialog">hộp lập bản</div> : null) }))
 
@@ -60,9 +61,18 @@ describe('ProductBomTab', () => {
     state.perms = new Set(['bom.read'])
     state.items = [bom({ id: 2, code: 'BDM_X_02', version_no: 2, status: 1, status_label: 'Nháp', is_default: false, unnamed_line_count: 3 }), bom()]
     state.total = 2
+    state.labels = undefined
     state.calls = []
     state.remove.mockReset().mockResolvedValue(null)
     state.confirm.mockReset().mockResolvedValue(true)
+  })
+
+  it('flags the bom whose label differs right on its row, with no separate warning box', () => {
+    state.labels = { expected_names: ['Nhãn A'], expected_bom_code: 'BDM_X_01', matching_bom_codes: ['BDM_X_01'], items: [{ id: 2, code: 'BDM_X_02', status: 1, status_label: 'Nháp', problem: 'different', labels: [] }] }
+    renderTab()
+    expect(screen.getByRole('row', { name: /BDM_X_02/ })).toHaveTextContent('Nhãn khác tên với bản BDM_X_01')
+    expect(screen.getAllByText(/Nhãn khác tên/)).toHaveLength(1)
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('lists every version of this product, newest first, without the product columns', () => {

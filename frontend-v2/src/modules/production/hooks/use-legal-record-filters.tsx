@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { usePermission } from '@/core/authorization/use-permission'
 import {
   LEGAL_BIZ_STATUS, LEGAL_CATEGORY, LEGAL_EXPIRY_STATE, LEGAL_OWNERSHIP, LEGAL_PARTY_ROLE, LEGAL_SUPPLY_MODE,
 } from '@/shared/constants/statuses'
@@ -8,6 +9,7 @@ import { SearchField } from '@/shared/ui/search-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { LegalRefFilter } from '../components/legal-ref-filter'
 import type { LegalRecordListParams } from '../types/legal'
+import { canSeeProcessors } from '../utils/processor-visibility'
 import { LEGAL_RECORD_URL_KEYS as K } from './use-legal-record-list-params'
 import { useLegalRefNames, type LegalFilterKind } from './use-legal-ref-names'
 
@@ -36,6 +38,7 @@ const REF_FILTERS = [
 export function useLegalRecordFilters(params: LegalRecordListParams, setFilter: (next: Record<string, string | null>) => void) {
   const party = useUrlSearchParam(K.party)
   const nameOf = useLegalRefNames()
+  const showProcessors = canSeeProcessors(usePermission().can)
 
   const codeFilters: LegalRecordFilter[] = CODE_FILTERS.map((f) => {
     const value = params[f.param]
@@ -59,7 +62,7 @@ export function useLegalRecordFilters(params: LegalRecordListParams, setFilter: 
       <SearchField value={party.value} onChange={(v) => { party.setValue(v); setFilter({}) }} placeholder="Tên bên của hồ sơ…" aria-label="Tên bên" className="h-9 w-full" />
     ),
   }
-  const refFilters: LegalRecordFilter[] = REF_FILTERS.map((f) => {
+  const refFilters: LegalRecordFilter[] = REF_FILTERS.filter((f) => f.kind !== 'supplier' || showProcessors).map((f) => {
     const value = params[f.param]
     return {
       key: f.key, label: f.label, primary: false, kind: f.kind,

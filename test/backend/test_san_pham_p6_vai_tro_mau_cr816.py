@@ -25,14 +25,15 @@ MATRIX = {
 
 
 def test_entities_count_unchanged_and_sys_entities_keep_bom_and_legal_name():
-    assert len(ENTITIES) == 109 == len(SCOPE_FIELDS)  # 109 từ duoc-CR-933 (`bom_material`)
+    assert len(ENTITIES) == 110 == len(SCOPE_FIELDS)  # 110 từ duoc-CR-939 (`allowed_processor`)
     assert {"bom", "legal_name"} <= seed._SYS_ENTITIES
     assert "bom" not in seed.STD_ROLES["pur_manager"]["perms"] and "legal_name" not in seed.STD_ROLES["pur_manager"]["perms"]
 
 
 def test_roles_with_bom_or_legal_name_are_exactly_the_four_mfg_roles():
-    for key in ("bom", "legal_name"):
-        assert {c for c, r in seed.STD_ROLES.items() if key in r["perms"]} == set(MFG)
+    #  duoc-CR-938: `product_info_viewer` xem được pháp lý nhưng không có định mức.
+    for key, extra in (("bom", set()), ("legal_name", {"product_info_viewer"})):
+        assert {c for c, r in seed.STD_ROLES.items() if key in r["perms"]} == set(MFG) | extra
 
 
 @pytest.mark.parametrize("entity", sorted(MATRIX))

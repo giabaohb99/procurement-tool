@@ -9,7 +9,7 @@ rồi dùng chung); không truyền gì thì chế độ `card`: một bản m�
 
 Quyền (quyết 17): route gác `product.read`. Dòng, cảnh báo của bản chỉ trả khi người xem mở được bản đó (`access`); không thì chỉ trả quy cách thùng,
 hộp. Nhãn và câu cảnh báo pháp lý trả cho mọi người có `product.read`; danh sách hồ sơ chỉ khi `can_read_legal`. *Nơi được phép* (`allowed_processors`,
-duoc-CR-816) chỉ trả khi `can_read_bom` hoặc `can_read_legal`: một lần gọi `list_allowed_processors`, hai truy vấn cố định.
+duoc-CR-816) chỉ trả khi `can_read_processors`: một lần gọi `list_allowed_processors`, hai truy vấn cố định.
 """
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -45,7 +45,8 @@ def _product_header(db: Session, product: Product) -> dict:
 
 
 def get_product_card(db: Session, product: Product, *, processor_id: int | None = None, bom_id: int | None = None,
-                     access: BomAccess, can_read_legal: bool = False) -> dict:
+                     access: BomAccess, can_read_legal: bool = False,
+                     can_read_processors: bool = False) -> dict:
     """Thẻ của `product` (đã qua `get_scoped`). `bom_id` không thuộc mã này thì 404."""
     can_read_bom = all(access.holds(e) for e in list_product_entities(product.item_role))
     heads = db.execute(select(*_COLS, Bom.code, Bom.company_id, Supplier.name.label("pname"))
@@ -84,7 +85,7 @@ def get_product_card(db: Session, product: Product, *, processor_id: int | None 
     warn_days = read_legal_warn_days()      # MỘT lần: cảnh báo pháp lý và nơi được phép dùng cùng một ngưỡng
     check = check_product_legal(db, [product.id], processor_id=proc, warn_days=warn_days, detail=can_read_legal).get(product.id)
     out["legal"] = check.to_dict() if check is not None else None
-    if can_read_bom or can_read_legal:
+    if can_read_processors:
         allowed = list_allowed_processors(db, [product.id], warn_days=warn_days).get(product.id)
         out["allowed_processors"] = ({"has_records": allowed.has_records, "unrestricted": allowed.unrestricted,
                                       "processors": allowed.processors} if allowed else None)

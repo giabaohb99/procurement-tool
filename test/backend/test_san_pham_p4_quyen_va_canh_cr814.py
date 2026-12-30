@@ -18,7 +18,7 @@ if not (BACKEND / "app").exists():
 # ── Khai đủ sổ (them-entity-moi) ────────────────────────────────────────────────
 def test_bom_entity_is_declared_in_every_register():
     from app.seed import STD_ROLES, _SYS_ENTITIES
-    assert "bom" in ENTITIES and ENTITY_LABELS["bom"] and len(ENTITIES) == 109 == len(SCOPE_FIELDS)  # 109 từ duoc-CR-933 (`bom_material`)
+    assert "bom" in ENTITIES and ENTITY_LABELS["bom"] and len(ENTITIES) == 110 == len(SCOPE_FIELDS)  # 110 từ duoc-CR-939 (`allowed_processor`)
     assert SCOPE_FIELDS["bom"] == {"owner": "created_by"}             # lọc theo người lập từ duoc-CR-933
     assert model_of("bom") is Bom
     assert "bom" in _SYS_ENTITIES and "bom" not in STD_ROLES["pur_manager"]["perms"]
@@ -86,7 +86,7 @@ def test_every_bom_route_has_vietnamese_docstring_tag_and_stays_in_its_module(fk
     from app.core.route_iter import api_routes
     from app.main import app
     routes = [r for r in api_routes(app) if r.path.startswith("/api/boms") or r.path.endswith("/card")]
-    assert len(routes) == 25, [r.path for r in routes]      # nhân bản (duoc-CR-930) + tám đường hao hụt và tính vật tư (duoc-CR-920, 924) + 13 của P4 + in, xuất một bản (duoc-CR-816) + xuất danh sách (duoc-CR-824 BE-5)
+    assert len(routes) == 26, [r.path for r in routes]      # nhân bản (duoc-CR-930) + tám đường hao hụt và tính vật tư (duoc-CR-920, 924) + 13 của P4 + in, xuất một bản (duoc-CR-816) + xuất danh sách (duoc-CR-824 BE-5)
     for r in routes:
         doc = (r.endpoint.__doc__ or "").strip()
         assert "bom" in r.tags and len(doc.splitlines()[0]) > 15 and re.search(r"Quyền `(bom|bom_material|bom_formula|bom_where_used|product)\.\w+`", doc), r.path

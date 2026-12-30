@@ -32,6 +32,9 @@ export const bomApi = {
   /** Các bản của mã thiếu nhãn hoặc nhãn khác tên. */
   checkLabels: (productId: number) => apiGet<BomLabelCheck>(`/api/products/${productId}/bom-label-check`),
 
+  /** Đổi thẳng mã nhãn của bản đang hiệu lực, chưa sản xuất lần nào; `line_id` trống là thêm dòng Nhãn. */
+  fixLabels: (id: number, items: { line_id: number | null; component_id: number }[]) => apiPut<BomDetail>(`${BASE_URL}/${id}/labels`, { items }, SILENT),
+
   /** Tra ngược một tầng (B06): mã này nằm trong những bản nào. Ghi dấu *xem công thức* nên chỉ gọi khi người dùng mở tab. */
   whereUsed: (params: BomWhereUsedParams) => apiGet<BomWhereUsedResult>(`${BASE_URL}/where-used`, { params }),
 

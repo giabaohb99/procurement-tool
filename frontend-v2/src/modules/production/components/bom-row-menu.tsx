@@ -1,4 +1,4 @@
-import { CircleCheck, Copy, Download, Eye, FilePlus2, GitCompare, MoreHorizontal, NotebookPen, Pencil, PowerOff, Printer, Star, Trash2 } from 'lucide-react'
+import { CircleCheck, Copy, Download, Eye, FilePlus2, GitCompare, MoreHorizontal, NotebookPen, Pencil, PowerOff, Printer, Star, Tag, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -9,7 +9,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { useBomEditHandlers } from '../hooks/use-bom-edit-handlers'
 import { useBomLifecycleHandlers } from '../hooks/use-bom-lifecycle-handlers'
 import type { BomSummary } from '../types/bom'
-import type { BomActionKey, BomEditActionKey } from '../utils/bom-actions'
+import { canFixBomLabel, type BomActionKey, type BomEditActionKey } from '../utils/bom-actions'
+import type { BomLabelFixRow } from '../utils/bom-label-notes'
+import { BomLabelFixDialog } from './bom-label-fix-dialog'
 import { BomMetaDialog } from './bom-meta-dialog'
 import { BomPrintDialog } from './bom-print-dialog'
 import { BomRetireDialog } from './bom-retire-dialog'
@@ -18,18 +20,20 @@ interface BomRowMenuProps {
   bom: BomSummary
   /** Chạy sau khi bản nháp đã xóa thật (bảng dọn lựa chọn, lùi trang). */
   onDeleted: () => void
+  /** Các ô của hộp *Sửa nhãn*; trống là bản không sửa thẳng nhãn được. */
+  labelFix?: BomLabelFixRow[] | null
 }
 
 /**
  * Menu ba chấm trên từng dòng của bảng định mức trong trang mã (duoc-CR-897): làm được mọi việc của một bản mà không phải mở trang bản.
  * Việc nào hiện do cùng hai hàm với trang bản (`getBomActions`, `getBomEditActions`) quyết theo trạng thái và quyền; máy chủ vẫn chặn thật.
  */
-export function BomRowMenu({ bom, onDeleted }: BomRowMenuProps) {
+export function BomRowMenu({ bom, onDeleted, labelFix }: BomRowMenuProps) {
   const { can } = usePermission()
   const navigate = useNavigate()
   const edit = useBomEditHandlers(bom, onDeleted)
   const life = useBomLifecycleHandlers(bom, null)
-  const [dialog, setDialog] = useState<'meta' | 'print' | 'retire' | null>(null)
+  const [dialog, setDialog] = useState<'meta' | 'print' | 'retire' | 'label' | null>(null)
   const close = () => setDialog(null)
   const has = (key: BomEditActionKey | BomActionKey) => [...edit.actions, ...life.actions].includes(key)
   const busy = edit.pending || life.busy
@@ -52,6 +56,11 @@ export function BomRowMenu({ bom, onDeleted }: BomRowMenuProps) {
           {has('edit') && (
             <DropdownMenuItem onSelect={() => void navigate(`${detailUrl}?edit=1`)}>
               <Pencil /> Sửa
+            </DropdownMenuItem>
+          )}
+          {labelFix && canFixBomLabel(bom, can) && (
+            <DropdownMenuItem onSelect={() => setDialog('label')}>
+              <Tag /> Sửa nhãn
             </DropdownMenuItem>
           )}
           {has('revise') && (
@@ -110,6 +119,7 @@ export function BomRowMenu({ bom, onDeleted }: BomRowMenuProps) {
         </DropdownMenuContent>
       </DropdownMenu>
       {dialog === 'print' && <BomPrintDialog bomId={bom.id} bomCode={bom.code} baseUnit={bom.base_unit_name} open onOpenChange={close} />}
+      {dialog === 'label' && labelFix && <BomLabelFixDialog bom={bom} rows={labelFix} onClose={close} />}
       {dialog === 'meta' && <BomMetaDialog bom={bom} open onOpenChange={close} />}
       {dialog === 'retire' && <BomRetireDialog open onOpenChange={close} pending={life.retiring} onConfirm={(reason) => void life.retire(reason, close)} />}
     </span>

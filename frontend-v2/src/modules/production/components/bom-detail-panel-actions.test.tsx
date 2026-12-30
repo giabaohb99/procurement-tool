@@ -108,7 +108,7 @@ describe('BomDetailPanel: vòng đời', () => {
     await userEvent.click(screen.getByRole('button', { name: /Đổi trạng thái/ }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Hiệu lực' }))
     await waitFor(() => expect(state.activate).toHaveBeenCalledTimes(1))
-    expect(state.confirm.mock.calls[0][0]).toMatchObject({ message: 'Bản 2 (BDM_X_01) sẽ có hiệu lực và không sửa được nữa. Bản cũ vẫn còn hiệu lực.' })
+    expect(state.confirm.mock.calls[0][0]).toMatchObject({ message: 'Bản 2 (BDM_X_01) sẽ có hiệu lực và không sửa được nữa. Bản cũ vẫn còn hiệu lực, trừ khi bản cũ sai tên nhãn thì tự chuyển sang Hết hiệu lực.' })
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Đã đổi sang Hiệu lực. Muốn dùng làm mặc định thì bấm Đặt mặc định'))
   })
 

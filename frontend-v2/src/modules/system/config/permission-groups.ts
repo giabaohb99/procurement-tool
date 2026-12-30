@@ -63,6 +63,7 @@ export const PERMISSION_GROUPS: PermissionGroupDef[] = [
       'product_history',
       'product_supplier_code',
       'legal_name',
+      'allowed_processor',
       'product_file',
     ],
   },

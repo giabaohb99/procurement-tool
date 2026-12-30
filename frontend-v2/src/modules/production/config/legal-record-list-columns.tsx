@@ -50,7 +50,7 @@ export const LEGAL_RECORD_COLUMNS: DataTableColumn<LegalRecordListItem>[] = [
   },
   {
     key: 'scopes', header: 'Phạm vi', width: 150, wrap: true,
-    cell: (r) => <div className="space-y-0.5">{describeScopes(r.scopes).map((line) => <div key={line}>{line}</div>)}</div>,
+    cell: (r) => <div className="space-y-0.5">{describeScopes(r.scopes, r.processors_hidden).map((line) => <div key={line}>{line}</div>)}</div>,
   },
   {
     key: 'product_count', header: 'Mã đang dùng', width: 120, defaultHidden: true, align: 'right', headerAlign: 'right',

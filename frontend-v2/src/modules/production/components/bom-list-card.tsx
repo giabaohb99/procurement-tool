@@ -7,6 +7,7 @@ import type { BomSummary } from '../types/bom'
 import { whereUsedPlace } from '../utils/bom-where-used-display'
 import { BomCardChip } from './bom-card-chip'
 import { BomDefaultBadge } from './bom-default-badge'
+import { BomLabelNote } from './bom-label-note'
 import { BomStatusBadge } from './bom-status-badge'
 import { BomValidityBadge } from './bom-validity-badge'
 
@@ -16,7 +17,7 @@ import { BomValidityBadge } from './bom-validity-badge'
  * (chỉ hiện khi lớn hơn 0); ngày cập nhật nằm cạnh mã sản phẩm, mũi tên mở bên phải tên. Không khung lồng. Bấm thẻ mở bản (do `DataTable` lo).
  * `hideProduct`: trong trang mã thì tên và mã sản phẩm đã ở đầu trang, chỉ còn ngày cập nhật (duoc-CR-897). `action`: nút của thẻ, thế chỗ mũi tên mở.
  */
-export function BomListCard({ bom, hideProduct = false, action }: { bom: BomSummary; hideProduct?: boolean; action?: ReactNode }) {
+export function BomListCard({ bom, hideProduct = false, action, labelProblem }: { bom: BomSummary; hideProduct?: boolean; action?: ReactNode; labelProblem?: string | null }) {
   return (
     <div className="space-y-1.5">
       <div className="flex items-center gap-2">
@@ -44,6 +45,7 @@ export function BomListCard({ bom, hideProduct = false, action }: { bom: BomSumm
         <BomCardChip>{bom.line_count} dòng</BomCardChip>
         {bom.unnamed_line_count > 0 && <BomCardChip icon={TriangleAlert} tone="warn">{bom.unnamed_line_count} dòng chưa có mã</BomCardChip>}
       </div>
+      {labelProblem && <BomLabelNote text={labelProblem} />}
     </div>
   )
 }

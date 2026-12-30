@@ -204,6 +204,8 @@ export const ENTITIES = [
   // phase-02 mục 11.5: hủy phiếu đã đưa hàng vào kho con Hủy (chỉ hành động cancel).
   'stock_scrap',
   'legal_name',
+  // Nơi gia công được phép (duoc-CR-939), chỉ hành động xem.
+  'allowed_processor',
   'bom',
   'supplier_license',
   // Yêu cầu sản xuất, Đơn hàng sản xuất, đơn giá gia công.

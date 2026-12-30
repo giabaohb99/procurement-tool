@@ -22,6 +22,7 @@ from .legal_state import doc_state_expr, read_legal_warn_days, today_and_warn_un
 from .model import LegalDocument, LegalName, LegalRecord, LegalRecordParty, LegalRecordScope
 from .record_applicability import count_applied_products
 from .record_filters import RecordFilters, build_conditions
+from .processor_visibility import HIDDEN_TEXT, hide_processors_for
 from .serializer import load_name_maps, party_out, scope_out
 
 UNLIMITED = "Mọi mã mang tên này"          # hồ sơ không có dòng phạm vi; cùng chữ với trang tên pháp lý
@@ -120,8 +121,10 @@ def _describe_scope(s: dict) -> str:
 def _to_export_row(item: dict) -> dict:
     parties = [f"{p['party_role_label']}: {p['company_name'] or p['supplier_name'] or p['party_name']}" for p in item["parties"]]
     scopes = [text for text in map(_describe_scope, item["scopes"]) if text]
+    if item.get("processors_hidden"):
+        scopes.append(HIDDEN_TEXT)
     nearest = item["nearest_valid_to"]
-    return {**item, "parties_text": "; ".join(parties), "scopes_text": "; ".join(scopes) if item["scopes"] else UNLIMITED,
+    return {**item, "parties_text": "; ".join(parties), "scopes_text": "; ".join(scopes) if item["scopes"] or scopes else UNLIMITED,
             "nearest_valid_to": date.fromisoformat(nearest) if nearest else None}
 
 
@@ -129,6 +132,8 @@ def export_records(db: Session, user, scope_filter: Callable, filters: RecordFil
     """Cùng bộ lọc, thứ tự với danh sách. Quá 5.000 dòng thì 400. Ghi `tab_export_log`."""
     query, order = _build_query(db, scope_filter, filters, sort_by, sort_dir)
     check_row_limit(query.count())
-    rows = [_to_export_row(i) for i in _serialize_rows(db, query.order_by(*order).all())]
+    items = _serialize_rows(db, query.order_by(*order).all())
+    hide_processors_for(db, user, items)
+    rows = [_to_export_row(i) for i in items]
     return finish_xlsx_export(db, user, "legal_name", "ho-so-phap-ly", COLUMNS, rows, "Ho so phap ly",
                               {**filters.as_log(), "sort_by": sort_by, "sort_dir": sort_dir if sort_by else ""})

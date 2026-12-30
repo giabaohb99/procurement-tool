@@ -113,6 +113,7 @@ BB3_PUBLIC_CO_LY_DO = {
     "product_file": "khóa tab của trang sản phẩm (duoc-CR-927): tệp thiết kế, chứng nhận của mã, mã là PUBLIC",
     "supplier_license": "giấy phép nơi gia công: hồ sơ của nhà cung cấp (nhà cung cấp cũng PUBLIC), không có pháp nhân để lọc dòng; "
                         "giấu bằng quyền supplier_license.read (bao-CR-818)",
+    "allowed_processor": "nơi gia công ghi trong hồ sơ pháp lý (cũng PUBLIC), giấu bằng quyền allowed_processor.read (duoc-CR-939)",
     "legal_name": "tên pháp lý gắn mã (mã là PUBLIC): dữ liệu gốc dùng chung mọi pháp nhân, giấu bằng quyền legal_name.read (duoc-CR-812)",
     "customs_price": "dữ liệu thị trường BÊN NGOÀI (tờ khai hải quan GTT02, bao-CR-470), "
                      "không thuộc pháp nhân/phòng ban nào — giấu thì tắt bằng QUYỀN customs_price.read",
@@ -246,7 +247,7 @@ BB4_CONTROLLER_MIEN_TRU = {
                                             "cho hợp đồng (che mã hợp đồng ngoài phạm vi) và mã sản phẩm; `due_service` gọi `apply_scope` cho phần "
                                             "hợp đồng; giấy phép PUBLIC, giấu bằng quyền `supplier_license.read`.",
     "allowed_processor/controller.py": "duoc-CR-816: ô chọn nơi gia công và ma trận B12 — nhà cung cấp (`supplier`) và tên pháp lý (`legal_name`) đều PUBLIC "
-                                        "trong SCOPE_FIELDS, không cột nhân sự / phòng ban để lọc; cổng là `require_any(bom.read, legal_name.read)` "
+                                        "trong SCOPE_FIELDS, không cột nhân sự / phòng ban để lọc; cổng là `allowed_processor.read`, ô chọn thêm `bom.read`, `legal_name.create / write` "
                                         "(cố ý KHÔNG nhận `supplier.read`: ma trận có số hồ sơ, quan hệ, hạn). Thẻ từng mã gọi `get_scoped` ở `bom/card_controller.py`.",
     "product_attribute/section_controller.py": "duoc-CR-895: nhóm hiển thị của thuộc tính — danh mục dùng chung của cả hệ, gác bằng "
                                                 "khóa `product` (PUBLIC trong SCOPE_FIELDS): xem `product.read`, sửa `product.approve`; "

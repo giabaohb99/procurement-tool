@@ -1,4 +1,4 @@
-"""Vòng đời bản định mức (duoc-CR-814, 929, 930): bản thay, nhân bản, lên hiệu lực, đặt mặc định, cho hết hiệu lực. Khóa quyền `bom`.
+"""Vòng đời bản định mức (duoc-CR-814, 929, 930): bản thay, nhân bản, sửa nhãn, lên hiệu lực, đặt mặc định, cho hết hiệu lực. Khóa quyền `bom`.
 
 Lập bản thay và nhân bản cần `bom.create`; mọi đường đổi trạng thái còn lại cần `bom.approve`. Mọi đường chạy trong khóa tên
 `<database>:bom_write`; hết chờ là 409.
@@ -10,10 +10,11 @@ from app.core.auth import require
 from app.core.database import get_db
 from app.core.response import success
 
-from . import duplicate_service, lifecycle_service
+from . import duplicate_service, label_fix_service, lifecycle_service
 from .content_access import get_visible_bom, load_user_view, resolve_access
 from .content_lines import ensure_nothing_hidden
 from .schema import BomRetire
+from .schema_line import BomLabelsFix
 from .serializer import serialize_bom_detail
 
 router = APIRouter(prefix="/api/boms", tags=["bom"])
@@ -48,11 +49,26 @@ def duplicate_bom(bom_id: int, db: Session = Depends(get_db), user=Depends(requi
     return _result(db, user, result, "Đã nhân bản thành bản nháp mới", 201)
 
 
+@router.put("/{bom_id}/labels")
+def fix_bom_labels(bom_id: int, data: BomLabelsFix, db: Session = Depends(get_db), user=Depends(require("bom", "approve"))):
+    """Đổi thẳng mã nhãn của bản ĐANG HIỆU LỰC bị sai hoặc thiếu nhãn, khi chưa có đơn hàng sản xuất nào dùng tới.
+
+    Quyền `bom.approve` và `bom.write` (bản đang hiệu lực đổi ngay, không qua bản nháp). Chỉ dòng Nhãn đổi, mọi dòng khác giữ nguyên. Nhãn
+    đã đúng tên, bản đã có đơn dùng, hoặc bản không ở trạng thái hiệu lực là 400.
+    """
+    get_visible_bom(db, user, bom_id, "approve")
+    get_visible_bom(db, user, bom_id, "write")
+    bom = label_fix_service.fix_labels(db, bom_id, [i.model_dump() for i in data.items], user.id, view=load_user_view(db, user, bom_id),
+                                       name_chain=resolve_access(db, user).sees_all)
+    return _result(db, user, lifecycle_service.LifecycleResult(bom), "Đã đổi nhãn")
+
+
 @router.post("/{bom_id}/activate")
 def activate_bom(bom_id: int, db: Session = Depends(get_db), user=Depends(require("bom", "approve"))):
     """Đổi bản nháp sang hiệu lực; chỉ thành mặc định khi bộ (nơi làm, mục đích, công ty) chưa có bản mặc định.
 
-    Bản cũ mà nó thay vẫn còn hiệu lực, không bị đổi gì. Bản đã quá *Hiệu lực đến* là 400.
+    Bản cũ mà nó thay vẫn còn hiệu lực, trừ khi bản cũ sai tên nhãn: khi đó bản cũ chuyển sang hết hiệu lực, nhường cờ mặc định, câu trả
+    kèm cảnh báo `replaced_retired`. Bản đã quá *Hiệu lực đến* là 400.
     Quyền `bom.approve`; bản còn phần người gọi chưa được xem là 403. Kiểm lại vòng lặp và trần 10 tầng; thành phần đã ngưng chỉ cảnh báo, không chặn.
     """
     ensure_nothing_hidden(db, user, get_visible_bom(db, user, bom_id, "approve"), "đổi sang hiệu lực")

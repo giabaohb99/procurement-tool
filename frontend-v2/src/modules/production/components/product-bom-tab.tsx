@@ -11,14 +11,15 @@ import { QuickFilterSheet } from '@/shared/ui/quick-filter-sheet'
 import { SearchField } from '@/shared/ui/search-field'
 import { buildProductBomColumns } from '../config/product-bom-columns'
 import { useBomComparePicks } from '../hooks/use-bom-compare-picks'
+import { useBomLabelCheck } from '../hooks/use-bom-label-check'
 import { useBomList } from '../hooks/use-bom-list'
 import { useProductBoms } from '../hooks/use-boms'
 import { useProductBomFilters } from '../hooks/use-product-bom-filters'
 import type { BomSummary } from '../types/bom'
+import { buildLabelFixRows, describeBomLabelProblem, LABEL_WARNING_ROW } from '../utils/bom-label-notes'
 import { BomCompareBar } from './bom-compare-bar'
 import { BomCreateDialog } from './bom-create-dialog'
 import { BomExportButton } from './bom-export-button'
-import { BomLabelMismatchNotice } from './bom-label-mismatch-notice'
 import { BomListCard } from './bom-list-card'
 import { BomAdvancedFilters, BomBasicFilters } from './bom-list-filter-fields'
 import { BomMoreFiltersButton } from './bom-list-more-filters'
@@ -58,10 +59,12 @@ export function ProductBomTab({ productId, productLabel, unitName }: { productId
     if (isPicked(bom.id)) toggle(bom)
     if (isLastOnPage) setPage(page - 1)
   }
-  const renderMenu = (bom: BomSummary) => <BomRowMenu bom={bom} onDeleted={() => handleDeleted(bom)} />
+  const { data: labelCheck } = useBomLabelCheck(productId, canRead)
+  const renderMenu = (bom: BomSummary) => <BomRowMenu bom={bom} onDeleted={() => handleDeleted(bom)} labelFix={buildLabelFixRows(labelCheck, bom.id)} />
+  const labelProblem = (bom: BomSummary) => describeBomLabelProblem(labelCheck, bom.id)
   //  Cột tick dựng lại khi lựa chọn đổi (`isPicked` đổi theo `picks`).
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const columns = useMemo(() => buildProductBomColumns({ isPicked, toggle }, renderMenu), [picks, toggle, isLastOnPage, page])
+  const columns = useMemo(() => buildProductBomColumns({ isPicked, toggle }, renderMenu, labelProblem), [picks, toggle, isLastOnPage, page, labelCheck])
 
   //  Quy cách tham chiếu cho hộp lập bản: bản mới nhất có khai, CÙNG đơn vị tồn của mã (số chai một bao không dùng cho số chai một thùng).
   const { data: allBoms } = useProductBoms(productId, { enabled: canCreate && createOpen })
@@ -83,7 +86,6 @@ export function ProductBomTab({ productId, productLabel, unitName }: { productId
   )
   return (
     <ProductTabSection>
-      <BomLabelMismatchNotice productId={productId} />
       <DataTable
         columns={columns}
         rows={data?.items}
@@ -95,7 +97,7 @@ export function ProductBomTab({ productId, productLabel, unitName }: { productId
         emptyMessage={filters.active ? 'Không có bản định mức nào khớp bộ lọc.' : 'Mã này chưa có bản định mức nào.'}
         onRefresh={() => void refetch()}
         onRowClick={(r) => void navigate(appRoutes.production.bomDetail(r.id))}
-        rowClassName={(r) => (r.id === viewedId ? 'bg-primary/5' : undefined)}
+        rowClassName={(r) => (labelProblem(r) ? LABEL_WARNING_ROW : r.id === viewedId ? 'odd:bg-primary/5 even:bg-primary/5' : undefined)}
         sortBy={sort.by}
         sortDir={sort.dir}
         onSortChange={(by, dir) => {
@@ -152,7 +154,7 @@ export function ProductBomTab({ productId, productLabel, unitName }: { productId
             </div>
           </ProductTabHeader>
         }
-        mobileCard={(r) => <BomListCard bom={r} hideProduct action={renderMenu(r)} />}
+        mobileCard={(r) => <BomListCard bom={r} hideProduct action={renderMenu(r)} labelProblem={labelProblem(r)} />}
         pagination={
           total > PAGE_SIZE
             ? {

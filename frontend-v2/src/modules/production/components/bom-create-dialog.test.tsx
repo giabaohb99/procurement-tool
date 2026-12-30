@@ -5,12 +5,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BomCreateDialog } from './bom-create-dialog'
 
-const state = vi.hoisted(() => ({ create: vi.fn(), navigate: vi.fn(), error: vi.fn() }))
+const state = vi.hoisted(() => ({ create: vi.fn(), navigate: vi.fn(), error: vi.fn(), labels: undefined as unknown }))
 vi.mock('react-router-dom', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useNavigate: () => state.navigate }))
 vi.mock('../api/bom-api', () => ({ bomApi: { create: (...a: unknown[]) => state.create(...a) } }))
 vi.mock('../hooks/use-boms', () => ({
   useProductBoms: (id: number, o: { enabled: boolean }) => ({ data: o.enabled && id === 9 ? { items: [{ code: 'TP9_01', carton_qty: 24, base_unit_name: 'Chai' }] } : undefined }),
 }))
+vi.mock('@/core/authorization/use-permission', () => ({ usePermission: () => ({ can: () => true }) }))
+vi.mock('../hooks/use-bom-label-check', () => ({ useBomLabelCheck: () => ({ data: state.labels }) }))
 vi.mock('./bom-component-picker', () => ({
   BomComponentPicker: ({ onPick }: { onPick: (p: unknown) => void }) => <button type="button" onClick={() => onPick({ id: 9, code: 'TP9', name: 'Thành phẩm 9', unit: 'Chai' })}>chọn TP9</button>,
 }))
@@ -32,9 +34,17 @@ beforeEach(() => {
   state.create.mockReset()
   state.navigate.mockReset()
   state.error.mockReset()
+  state.labels = undefined
 })
 
 describe('BomCreateDialog', () => {
+  it('warns which label name the new bom must carry when other boms already have one', () => {
+    state.labels = { expected_names: ['Nhãn Alpha'], expected_bom_code: 'BDM_X_09', matching_bom_codes: ['BDM_X_09'], items: [] }
+    renderDialog()
+    expect(screen.getByText(/cùng tên với bản BDM_X_09: Nhãn Alpha/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Lập bản' })).toBeEnabled()
+  })
+
   it('creates an internal common draft and opens the new bom in edit mode', async () => {
     state.create.mockResolvedValue({ id: 42 })
     renderDialog()

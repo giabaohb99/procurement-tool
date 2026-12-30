@@ -247,6 +247,7 @@ TARGETS.update({
 #  Schema ghi không ghi thẳng cột nào (chỉ gói danh sách con / tham số thao tác).
 NO_TARGET = {
     "bom.BomWasteCopyRequest", "bom.BomWasteSetRequest", "bom.BomWasteRemoveRequest",   # duoc-CR-924: chỉ mang id
+    "bom.BomLabelItem", "bom.BomLabelsFix",   # duoc-CR-937: sửa nhãn, chỉ mang id dòng và id mã nhãn
     #  Đơn hàng sản xuất: ba ngày mốc và danh sách id dòng khi tách đơn, không có cột chữ.
     "production.OrderDatesIn", "production.OrderSplitIn",
     #  Khung ghi bộ phận: `values` là JSON (chữ trần 500 kiểm ở service theo kiểu ô); lời duyệt ghi vào bộ máy duyệt.

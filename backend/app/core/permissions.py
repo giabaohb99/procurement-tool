@@ -223,6 +223,9 @@ ENTITIES = [
     # `legal_name`: pháp lý sản phẩm (duoc-CR-812) — tên pháp lý, hồ sơ, bên, giấy tờ, phạm vi; `write` = gắn tên cho mã.
     # `product.read` là quyền của mọi tài khoản nên KHÔNG gác pháp lý bằng `product` (sẽ mở cả bản quét giấy tờ).
     "legal_name",
+    # `allowed_processor`: chỉ `read` — nơi gia công nào được làm tên pháp lý nào (duoc-CR-939), trước dùng ké `bom`, `legal_name`.
+    # Thiếu khóa thì cụm Pháp lý cũng không nêu nơi gia công; người có `legal_name.write` luôn thấy vì phải sửa được phạm vi.
+    "allowed_processor",
     # `bom`: định mức sản phẩm (duoc-CR-814); mỗi loại nội dung khác cần thêm khóa của loại đó. `read` xem / bung / thẻ có dòng; `create` lập bản và bản thay;
     # `write` sửa nháp; `delete` xóa nháp; `approve` lên hiệu lực, đặt mặc định, cho hết hiệu lực. `product.read` là quyền của mọi tài
     # khoản nên KHÔNG gác công thức phối bằng `product`.
@@ -375,6 +378,7 @@ ENTITY_LABELS = {
     "stock_value": "Kho sản xuất › Giá trị kho",
     "stock_scrap": "Kho sản xuất › Hủy phiếu chuyển hủy đã xác nhận",
     "legal_name": "Sản phẩm › Pháp lý (tên, hồ sơ, giấy tờ)",
+    "allowed_processor": "Sản phẩm › Nơi gia công được phép",
     **{t.entity: f"Sản phẩm › Định mức: {t.label}" for t in BOM_CONTENT_TYPES},
     "supplier_license": "Giấy phép nơi gia công (và đánh dấu hợp đồng gia công)",
     "production_request": "Sản xuất › Yêu cầu sản xuất",

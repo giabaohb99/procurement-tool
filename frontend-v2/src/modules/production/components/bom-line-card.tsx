@@ -2,9 +2,12 @@ import { Link2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { BOM_SUPPLIER_CODE } from '@/shared/constants/statuses'
+import { cn } from '@/shared/utils/cn'
 import type { BomLine } from '../types/bom'
 import { isBlankDecimal } from '../utils/bom-display'
 import { BomDecimalCell } from './bom-decimal-cell'
+import { LABEL_WARNING_ROW } from '../utils/bom-label-notes'
+import { BomLabelNote } from './bom-label-note'
 import { ComponentCode, RoleBadge } from './bom-line-parts'
 import { describeQtyUnit, type BomOutputBase } from '../utils/bom-qty-meaning'
 import { pinText, sameText } from '../utils/bom-line-text'
@@ -27,7 +30,7 @@ function Chip({ label, children, icon }: { label?: string; children: ReactNode; 
   )
 }
 
-export function BomLineCard({ line, output, warned }: { line: BomLine; output: BomOutputBase; warned: boolean }) {
+export function BomLineCard({ line, output, warned, labelNote }: { line: BomLine; output: BomOutputBase; warned: boolean; labelNote?: string }) {
   const pin = pinText(line)
   const same = sameText(line)
   //  Mặc định thì lặng: "Bên mình" không vẽ chip; khác thường mới nổi lên.
@@ -54,6 +57,7 @@ export function BomLineCard({ line, output, warned }: { line: BomLine; output: B
           <Chip icon={<Link2 className="size-3 shrink-0 text-muted-foreground" aria-hidden />}>{link}</Chip>
         </div>
       )}
+      {labelNote && <BomLabelNote text={labelNote} className={cn('rounded px-1.5 py-1', LABEL_WARNING_ROW)} />}
       {line.note && <p className="break-words text-xs text-muted-foreground">{line.note}</p>}
     </div>
   )

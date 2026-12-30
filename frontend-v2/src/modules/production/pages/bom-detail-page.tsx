@@ -9,7 +9,6 @@ import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
 import { BomDetailPanel } from '../components/bom-detail-panel'
 import { BomEditor } from '../components/bom-editor'
-import { BomLabelMismatchNotice } from '../components/bom-label-mismatch-notice'
 import { hasFormulaLines, useFormulaViewTiming } from '../hooks/use-formula-view-timing'
 import { useBom } from '../hooks/use-boms'
 import { isBomEditable } from '../utils/bom-actions'
@@ -87,9 +86,6 @@ function BomDetailPageContent() {
           ) : undefined
         }
       />
-      {validId && canRead && bom && (
-        <BomLabelMismatchNotice productId={bom.product_id} currentBomId={bom.id} onEditCurrent={() => void startEdit()} editing={editing && keepEditor} className="mb-3" />
-      )}
       {!validId ? (
         <p className="py-6 text-center text-sm text-muted-foreground">Đường dẫn bản định mức không hợp lệ.</p>
       ) : !canRead ? (

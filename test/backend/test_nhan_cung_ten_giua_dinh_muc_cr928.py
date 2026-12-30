@@ -38,9 +38,10 @@ def test_different_name_points_at_the_bom_and_the_line(env):
     wrong = env.bom(env.b, processor=add_processor(env.db, "A"))
     got = env.check()
     assert got["expected_names"] == ["Nhãn Alpha 1L"] and got["expected_bom_code"] == first.code
+    assert first.code in got["matching_bom_codes"] and not {i["code"] for i in got["items"]} & set(got["matching_bom_codes"])
     [item] = got["items"]
     assert (item["id"], item["code"], item["problem"]) == (wrong.id, wrong.code, "different")
-    assert item["labels"] == [{"line_no": 2, "code": "NH3", "name": "Nhãn Beta 1L"}]
+    assert [(x["line_no"], x["code"], x["name"], x["component_id"]) for x in item["labels"]] == [(2, "NH3", "Nhãn Beta 1L", env.b.id)]
 
 
 def test_tie_follows_the_default_bom(env):

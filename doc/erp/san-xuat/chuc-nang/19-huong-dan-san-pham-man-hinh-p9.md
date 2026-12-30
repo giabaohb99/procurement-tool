@@ -26,7 +26,7 @@
 | So hai bản | `/production/boms/compare` | `bom.read` |
 | Phiếu in | `/print/production/boms/:id`, mở ở tab mới | `bom.print` |
 | **Tên pháp lý** | Sản xuất ▸ Pháp lý ▸ Tên pháp lý, `/production/legal-names` | `legal_name.read` |
-| **Nơi gia công được phép** | Sản xuất ▸ Pháp lý ▸ Nơi gia công được phép, `/production/allowed-processors` | `bom.read` hoặc `legal_name.read` |
+| **Nơi gia công được phép** | Sản xuất ▸ Pháp lý ▸ Nơi gia công được phép, `/production/allowed-processors` | `allowed_processor.read` (duoc-CR-939) |
 | **Mã nhà cung cấp** | ẩn khỏi menu từ 28/12/2026, mở bằng đường dẫn `/production/supplier-codes` (đường cũ `/pending` chuyển hướng) | `product_supplier_code.read` (nút duyệt: `product_supplier_code.approve`) |
 | **Tra theo thuộc tính** | Sản xuất ▸ Sản phẩm ▸ Tra theo thuộc tính, `/production/product-finder` | `product.read`; gõ đặc điểm hoặc chọn thẻ phân loại |
 | **Bộ hao hụt** | Sản xuất ▸ Danh mục ▸ Bộ hao hụt, `/production/waste-sets` | `bom.read` |
@@ -56,15 +56,17 @@ Tên cũ **Duyệt mã nhà cung cấp** đã đổi thành **Mã nhà cung cấ
 - **Thời hạn** (duoc-CR-918): hộp **Lập bản mới** có **Hiệu lực từ**, **Hiệu lực đến**. Bản mặc định quá ngày **Hiệu lực đến** thì máy tự chuyển mặc định sang bản kế tiếp còn hạn (cùng nơi làm, mục đích, công ty). Chưa có bản kế tiếp thì bản cũ vẫn được dùng, kèm nhãn **Quá hạn**. Bản hiệu lực chưa tới ngày có nhãn **Chưa tới ngày**.
 - **Nhập số kiểu Việt** (bài *Gõ số trong bảng định mức*): `2,5` và `2.5` đều là hai rưỡi; `1.000` là **một** (ô báo vàng *Dấu chấm là dấu thập phân*), muốn một nghìn gõ `1000`; trống khác `0`; trần số lẻ **Lượng cần** 6, **Tỷ trọng** 4, **Lượng gốc** 4, **Hao hụt %** 2.
 
-- **Nhãn cùng tên** (duoc-CR-928): các định mức chưa hết hiệu lực của một mã phải có dòng *Nhãn* cùng tên. Thiếu hoặc khác tên thì tab **Định mức** và trang bản hiện cảnh báo ghi mã bản, số dòng, tên đang ghi, kèm nút **Sửa** (bản Nháp) hoặc **Lập bản sửa** (bản Hiệu lực). Chỉ nhắc, vẫn lưu được.
+- **Nhãn cùng tên** (duoc-CR-928): các định mức chưa hết hiệu lực của một mã phải có dòng *Nhãn* cùng tên. Thiếu hoặc khác tên thì bảng ở tab **Định mức** tô vàng dòng của bản đó và ghi lý do dưới mã bản; trang bản tô vàng đúng dòng *Nhãn* và ghi tên phải dùng, đang sửa thì đối chiếu ngay khi chọn mã; hộp **Lập bản mới** nhắc trước tên nhãn của các bản khác (duoc-CR-936). Chỉ nhắc, vẫn lưu được.
 
 ## 3. Bản sửa, xóa nháp, vòng đời (bài *Lập bản sửa từ bản đang hiệu lực và xóa bản nháp*)
 
 - Trang bản chỉ để ngoài nút **Đổi trạng thái** và **Sửa** (bản Nháp); mọi việc khác nằm trong menu ba chấm **Thao tác khác** (duoc-CR-935).
+- **Bản Hiệu lực sai hoặc thiếu nhãn** (duoc-CR-937): chưa có đơn hàng sản xuất nào dùng thì bấm **Sửa nhãn**, mã đúng đã điền sẵn, bấm **Lưu** (cần quyền sửa và quyền duyệt). Đã có đơn dùng thì **Lập bản sửa**, đổi nhãn, rồi đổi bản sửa sang Hiệu lực: bản sai tự chuyển **Hết hiệu lực** và nhường mặc định.
 - **Lập bản sửa** ở bản Hiệu lực (cần `bom.create`): chép thành bản Nháp mới. Bản sửa lên hiệu lực thì bản cũ vẫn còn hiệu lực; muốn dùng bản mới thì bấm **Đặt mặc định** (duoc-CR-923). Bấm lại khi bản sửa đã có thì mở lại bản đó, thông báo nêu người sửa lần cuối.
 - **Nhân bản** ở bản mọi trạng thái (cần `bom.create`, duoc-CR-930): trong menu ba chấm của trang bản hoặc của dòng; chép thành bản Nháp mới và mở để sửa. Khác **Lập bản sửa**: không thay cho bản nào, đổi được **Làm tại**, **Mục đích**, **Công ty**, và bấm bao nhiêu lần ra bấy nhiêu bản.
 - **Đổi trạng thái** (cần `bom.approve`, duoc-CR-929): nút xổ xuống trên trang bản, bản Nháp đổi sang **Hiệu lực**, bản Hiệu lực đổi sang **Hết hiệu lực** (bắt buộc lý do). Người lập không có quyền này thì không thấy nút. Bản lên hiệu lực thì người lập và người sửa cuối nhận chuông. Không có bước gửi duyệt hay trả lại.
 - **Xóa nháp** (cần `bom.delete`): menu ba chấm cột **Thao tác** ở tab Định mức của trang mã (menu làm mọi việc của bản theo trạng thái và quyền), hoặc trong trang bản **Thao tác khác ▸ Xóa nháp**, hộp **Xóa bản nháp**, báo *Đã xóa bản nháp*. Chỉ bản Nháp.
+- **Nhiều bản cùng là mặc định** là đúng: mỗi bộ mục đích, nơi làm, công ty có một bản mặc định riêng. Xem cột **Làm tại** và **Mục đích** để biết mặc định cho trường hợp nào.
 - **Đặt mặc định** và luật của Hết hiệu lực giữ như [`17`](17-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md) mục 3.
 
 ## 4. Tra cứu định mức

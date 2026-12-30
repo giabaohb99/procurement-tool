@@ -2,9 +2,10 @@ import { ArrowDown, ArrowUp, Lock, Pencil, Plus, Trash2, TriangleAlert } from 'l
 
 import { LinesTable } from '@/shared/data-table/lines-table'
 import { Button } from '@/shared/ui/button'
-import { cn } from '@/shared/utils/cn'
 import type { BomDraftLine } from '../utils/bom-draft'
+import { LABEL_WARNING_ROW, type BomLabelNote } from '../utils/bom-label-notes'
 import { BOM_EDIT_COLUMNS } from '../utils/bom-line-columns'
+import { BomLabelNote as BomLabelNoteText } from './bom-label-note'
 import { BomLineCell, type BomLineCellContext } from './bom-line-cell'
 
 export interface BomEditLinesProps {
@@ -13,6 +14,8 @@ export interface BomEditLinesProps {
   positions: ReadonlyMap<string, number>
   /** `uid` -> các câu lỗi của dòng. */
   issues: ReadonlyMap<string, string[]>
+  /** `uid` -> câu nhắc nhãn lệch tên với định mức khác của mã. */
+  labelNotes?: ReadonlyMap<string, BomLabelNote>
   ctx: BomLineCellContext
   onMove: (uid: string, delta: -1 | 1) => void
   onRemove: (uid: string) => void
@@ -49,7 +52,7 @@ function RowActions({ line, props, index }: { line: BomDraftLine; props: BomEdit
 
 /** Bảng dòng thành phần SỬA ĐƯỢC trên `LinesTable` (khổ rộng). Một `renderCell`, ô `memo`, mọi nút `type="button"` (phase 02 mục 4.14, 4.18). */
 export function BomEditLinesTable(props: BomEditLinesProps) {
-  const { lines, positions, issues, ctx, onAdd, canAdd } = props
+  const { lines, positions, issues, labelNotes, ctx, onAdd, canAdd } = props
   return (
     <LinesTable
       columns={BOM_EDIT_COLUMNS}
@@ -65,7 +68,7 @@ export function BomEditLinesTable(props: BomEditLinesProps) {
         </Button>
       }
       emptyMessage="Chưa có dòng nào."
-      rowClassName={(l) => (issues.has(l.uid) ? 'bg-destructive/5' : undefined)}
+      rowClassName={(l) => (issues.has(l.uid) ? 'odd:bg-destructive/5 even:bg-destructive/5' : labelNotes?.get(l.uid)?.wrong ? LABEL_WARNING_ROW : undefined)}
       cellClassName={(key, l) => (key === 'stt' && issues.has(l.uid) ? 'text-destructive' : undefined)}
       renderCell={(key, line, index) => {
         if (key === 'stt') {
@@ -78,7 +81,14 @@ export function BomEditLinesTable(props: BomEditLinesProps) {
         }
         if (key === 'actions') return <RowActions line={line} props={props} index={index} />
         const column = BOM_EDIT_COLUMNS.find((c) => c.key === key)
-        return column?.field ? <div className={cn('min-w-0')}><BomLineCell line={line} field={column.field} ctx={ctx} /></div> : null
+        if (!column?.field) return null
+        const note = key === 'component' ? labelNotes?.get(line.uid) : undefined
+        return (
+          <div className="min-w-0">
+            <BomLineCell line={line} field={column.field} ctx={ctx} />
+            {note && <BomLabelNoteText text={note.text} className="mt-1" />}
+          </div>
+        )
       }}
     />
   )

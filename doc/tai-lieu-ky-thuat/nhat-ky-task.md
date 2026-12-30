@@ -2055,6 +2055,61 @@ Lịch sử mua hàng ở trang sản phẩm và trang nhà cung cấp nay lọc
 
 Mã nguồn: `purchase_history/controller.py`, `purchase_history/list_filter_service.py`, `purchase-history-qty-range.tsx`, `purchase-history-columns.tsx`, `use-purchase-history-filters.ts`
 
+## duoc-CR-940-nhat-ky-san-pham-can-quyen-lich-su | Nhật ký sản phẩm phải có quyền lịch sử mới xem được
+
+- status: xong
+- date: 2026-12-30
+- pic: NSU231
+- tag: Được
+
+Trước đây ai xem được sản phẩm cũng mở được trang Nhật ký sản phẩm và đọc được ai đã sửa gì. Nay trang này chỉ mở cho người được cấp quyền lịch sử sản phẩm, giống tab lịch sử trong trang sản phẩm.
+
+Mã nguồn: `production/routes.tsx`
+
+## duoc-CR-939-quyen-noi-gia-cong-duoc-phep | Quyền riêng cho trang Nơi gia công được phép
+
+- status: xong
+- date: 2026-12-30
+- pic: NSU231
+- tag: Được
+
+Trang Nơi gia công được phép có quyền xem riêng, người chỉ xem thông tin chung của sản phẩm không còn thấy trang này. Người thiếu quyền mở phần Pháp lý cũng không đọc được tên nơi gia công trong phạm vi và giấy tờ, chỉ biết hồ sơ có giới hạn nơi làm. Các vai trò sản xuất đang xem được thì giữ nguyên. Có thêm một vai trò dùng chung chỉ mở trang này, gán cho người nào cần xem.
+
+Mã nguồn: `processor_visibility.py`, `noigiacong939_khoa_noi_gia_cong_duoc_phep.py`, `processor-visibility.ts`
+
+## duoc-CR-938-vai-tro-xem-thong-tin-san-pham | Vai trò dùng chung chỉ xem thông tin chung của sản phẩm
+
+- status: xong
+- date: 2026-12-30
+- pic: NSU231
+- tag: Được
+
+Có thêm vai trò Sản phẩm — Xem thông tin chung, gán được cho bất kỳ ai mà không phải tạo vai trò riêng cho từng phòng. Người có vai trò này mở sản phẩm chỉ xem được tab Thông tin gồm thông tin chung, thuộc tính, mã nhà cung cấp, pháp lý và tệp đính kèm. Muốn tải tệp lên thì cấp thêm quyền sửa ở mục Tệp đính kèm. Vai trò Nhân sự không còn mở sẵn lịch sử mua hàng và lịch sử thay đổi của sản phẩm, ai cần thì được tick quyền riêng. Có sẵn thêm vai trò Sản phẩm — Xem lịch sử mua hàng để gán kèm.
+
+Mã nguồn: `seed.py`, `lichsusp938_bo_lich_su_san_pham_khoi_nhan_su.py`, `test_vai_tro_xem_thong_tin_san_pham_cr938.py`
+
+## duoc-CR-937-sua-nhan-ban-hieu-luc | Hai cách sửa định mức sai nhãn khi đang hiệu lực
+
+- status: xong
+- date: 2026-12-30
+- pic: NSU231
+- tag: Được
+
+Định mức đang hiệu lực mà sai hoặc thiếu nhãn, chưa có đơn hàng sản xuất nào dùng tới, thì có nút Sửa nhãn để đổi mã nhãn ngay trên bản đó. Hộp sửa điền sẵn mã đúng tên, các dòng khác của công thức vẫn khóa. Định mức đã có đơn dùng thì lập bản sửa như cũ; khi bản sửa lên hiệu lực, bản sai nhãn tự chuyển sang Hết hiệu lực và nhường cờ mặc định cho bản mới.
+
+Mã nguồn: `label_fix_service.py`, `production_usage.py`, `lifecycle_service.py`, `label_check.py`, `bom-label-fix-dialog.tsx`
+
+## duoc-CR-936-to-sang-dong-nhan-lech | Tô sáng dòng định mức có nhãn khác tên thay cho khung cảnh báo
+
+- status: xong
+- date: 2026-12-30
+- pic: NSU231
+- tag: Được
+
+Khung cảnh báo nhãn lớn ở đầu phần Định mức và đầu trang định mức đã bỏ. Bảng định mức nay tô vàng dòng của bản có nhãn khác tên hoặc chưa có nhãn, lý do ghi ngay dưới mã bản. Trong trang định mức, dòng Nhãn bị lệch được tô vàng và ghi tên đúng phải dùng; khi đang sửa thì đối chiếu ngay lúc chọn mã. Hộp Lập bản mới nhắc trước tên nhãn mà các bản khác đang dùng. Tất cả chỉ nhắc, vẫn lưu được.
+
+Mã nguồn: `bom-label-notes.ts`, `bom-label-note.tsx`, `product-bom-tab.tsx`, `bom-editor.tsx`, `bom/label_check.py`
+
 ## duoc-CR-935-thanh-nut-va-o-chon-ma-dinh-muc | Thanh nút của bản định mức gọn lại, ô chọn mã mở ra có sẵn danh sách
 
 - status: xong

@@ -65,6 +65,11 @@ export function getBomEditActions(bom: Pick<BomDetail, 'status' | 'content_hidde
   return out
 }
 
+/** *Sửa nhãn* thẳng trên bản đang hiệu lực: cần cả quyền sửa lẫn quyền duyệt vì bản đổi ngay, không qua bản nháp (duoc-CR-937). */
+export function canFixBomLabel(bom: Pick<BomDetail, 'status' | 'editable_types'>, can: CanFn): boolean {
+  return bom.status === BOM_STATUS_CODE.ACTIVE && can('bom', 'approve') && can('bom', 'write') && (bom.editable_types?.includes(BOM_BASE_ENTITY) ?? true)
+}
+
 /** Ba ô nơi làm, mục đích, công ty bị khóa ở bản thay (máy chủ trả 400 nếu đổi). */
 export function isBomScopeLocked(bom: Pick<BomSummary, 'replaces_bom_id'>): boolean {
   return bom.replaces_bom_id !== null

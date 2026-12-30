@@ -1,4 +1,4 @@
-import { ChevronDown, Copy, Download, FilePlus2, GitCompare, MoreHorizontal, NotebookPen, Pencil, Printer, Star, Trash2 } from 'lucide-react'
+import { ChevronDown, Copy, Download, FilePlus2, GitCompare, MoreHorizontal, NotebookPen, Pencil, Printer, Star, Tag, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -9,6 +9,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { useBomEditHandlers } from '../hooks/use-bom-edit-handlers'
 import { useBomLifecycleHandlers, type BomExportScope } from '../hooks/use-bom-lifecycle-handlers'
 import type { BomDetail } from '../types/bom'
+import type { BomLabelFixRow } from '../utils/bom-label-notes'
+import { canFixBomLabel } from '../utils/bom-actions'
+import { BomLabelFixDialog } from './bom-label-fix-dialog'
 import { BomMetaDialog } from './bom-meta-dialog'
 import { BomPrintDialog } from './bom-print-dialog'
 import { BomRetireDialog } from './bom-retire-dialog'
@@ -26,6 +29,8 @@ interface BomActionBarProps {
   /** Bật chế độ sửa tại chỗ của trang bản. */
   onEdit?: () => void
   exportScope: BomExportScope | null
+  /** Các ô của hộp *Sửa nhãn*; trống là bản không sửa thẳng nhãn được. */
+  labelFix?: BomLabelFixRow[] | null
 }
 
 /**
@@ -33,13 +38,14 @@ interface BomActionBarProps {
  * với menu dòng của bảng định mức (`bom-row-menu.tsx`). Bản hiệu lực chỉ có *Lập bản sửa* (duoc-CR-929). Việc nào hiện vẫn do
  * `getBomActions` / `getBomEditActions` quyết theo trạng thái và quyền; backend vẫn chặn thật.
  */
-export function BomActionBar({ bom, onEdit, exportScope }: BomActionBarProps) {
+export function BomActionBar({ bom, onEdit, exportScope, labelFix }: BomActionBarProps) {
   const { can } = usePermission()
   const edit = useBomEditHandlers(bom)
   const life = useBomLifecycleHandlers(bom, exportScope)
   const [metaOpen, setMetaOpen] = useState(false)
   const [retireOpen, setRetireOpen] = useState(false)
   const [printOpen, setPrintOpen] = useState(false)
+  const [labelOpen, setLabelOpen] = useState(false)
 
   const hasActivate = life.actions.includes('activate')
   const canRetire = life.actions.includes('retire')
@@ -79,6 +85,12 @@ export function BomActionBar({ bom, onEdit, exportScope }: BomActionBarProps) {
           <Button type="button" size="sm" className={PAGE_BTN} variant={editVariant} onClick={onEdit}>
             <Pencil className="size-4 max-md:size-3.5" />
             Sửa
+          </Button>
+        )}
+        {labelFix && canFixBomLabel(bom, can) && (
+          <Button type="button" size="sm" className={PAGE_BTN} onClick={() => setLabelOpen(true)}>
+            <Tag className="size-4 max-md:size-3.5" />
+            Sửa nhãn
           </Button>
         )}
       </div>
@@ -140,6 +152,7 @@ export function BomActionBar({ bom, onEdit, exportScope }: BomActionBarProps) {
         )}
       </div>
       {printOpen && <BomPrintDialog bomId={bom.id} bomCode={bom.code} baseUnit={bom.base_unit_name} open onOpenChange={setPrintOpen} />}
+      {labelOpen && labelFix && <BomLabelFixDialog bom={bom} rows={labelFix} onClose={() => setLabelOpen(false)} />}
       {metaOpen && <BomMetaDialog bom={bom} open onOpenChange={setMetaOpen} />}
       {canRetire && (
         <BomRetireDialog

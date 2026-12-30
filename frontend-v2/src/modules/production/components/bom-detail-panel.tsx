@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react'
 
 import { usePermission } from '@/core/authorization/use-permission'
+import { BOM_STATUS_CODE } from '@/shared/constants/statuses'
 import { Button } from '@/shared/ui/button'
 import { useBom } from '../hooks/use-boms'
+import { useBomLabelCheck } from '../hooks/use-bom-label-check'
 import type { BomExportScope } from '../hooks/use-bom-lifecycle-handlers'
 import { hasFormulaLines, useFormulaViewTiming } from '../hooks/use-formula-view-timing'
 import type { BomDetail } from '../types/bom'
+import { buildBomLabelNotes, buildLabelFixRows } from '../utils/bom-label-notes'
 import { BomActionBar } from './bom-action-bar'
 import { BomFactGrid } from './bom-fact-grid'
 import { BomContentHiddenNotice } from './bom-content-hidden-notice'
@@ -42,6 +45,9 @@ function Body({ bom, onEdit, externalTiming }: { bom: BomDetail; onEdit?: () => 
     [bom.warnings],
   )
   const output = useMemo(() => ({ baseQty: bom.base_qty, baseUnitName: bom.base_unit_name }), [bom.base_qty, bom.base_unit_name])
+  //  Bản hết hiệu lực không sửa được nữa nên không đối chiếu nhãn.
+  const { data: labelCheck } = useBomLabelCheck(bom.product_id, can('bom', 'read') && bom.status !== BOM_STATUS_CODE.RETIRED)
+  const labelNotes = useMemo(() => buildBomLabelNotes(bom.status === BOM_STATUS_CODE.RETIRED ? undefined : labelCheck, bom, bom.lines, (l) => String(l.id)), [labelCheck, bom])
   const warningItems = bom.warnings.map((w, i) => ({
     key: `${w.code}-${i}`,
     text: w.line_no ? `Dòng ${w.line_no}: ${w.message}` : w.message,
@@ -74,7 +80,7 @@ function Body({ bom, onEdit, externalTiming }: { bom: BomDetail; onEdit?: () => 
                 {bom.is_default && <BomDefaultBadge />}
               </div>
             </div>
-            <BomActionBar bom={bom} onEdit={onEdit} exportScope={exportScope} />
+            <BomActionBar bom={bom} onEdit={onEdit} exportScope={exportScope} labelFix={buildLabelFixRows(labelCheck, bom.id)} />
           </div>
           <BomFactGrid bom={bom} />
           <BomNote text={bom.note} />
@@ -83,7 +89,7 @@ function Body({ bom, onEdit, externalTiming }: { bom: BomDetail; onEdit?: () => 
           {timing && <FormulaViewNotice />}
         </div>
         <div id="bom-sec-lines">
-          <BomLinesTable bom={bom} output={output} warnedLineNos={warnedLineNos} />
+          <BomLinesTable bom={bom} output={output} warnedLineNos={warnedLineNos} labelNotes={labelNotes} />
         </div>
       </section>
 

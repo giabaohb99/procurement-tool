@@ -29,7 +29,7 @@ export function BomPlaceSelect({ value, onChange, allValue, allLabel, stacked, c
   const { can } = usePermission()
   const [keyword, setKeyword] = useState('')
   const [seen, setSeen] = useState<Record<string, string>>({})
-  const found = useLegalProcessorOptions(keyword, can('bom', 'read') || can('legal_name', 'read')).options
+  const found = useLegalProcessorOptions(keyword, can('bom', 'read')).options
   const options = useMemo<SearchSelectOption[]>(() => {
     const head: SearchSelectOption[] = [{ value: allValue, label: allLabel }, { value: PLACE_IN_HOUSE, label: 'Làm trong nhà' }]
     const known = found.some((o) => o.value === value) || value === allValue || value === PLACE_IN_HOUSE

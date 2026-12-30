@@ -208,7 +208,7 @@ describe('LegalNameListPage, tab Theo hồ sơ', () => {
   })
 
   it('sends every filter and the order from the URL, and exports exactly the same set', async () => {
-    state.perms = new Set(['legal_name.read', 'legal_name.export', 'product.read', 'company.read'])
+    state.perms = new Set(['legal_name.read', 'legal_name.export', 'product.read', 'company.read', 'allowed_processor.read'])
     renderPage(`${RECORDS}&rq=ab&rcat=2&rbiz=3&rown=0&rsupply=1&rstate=0&rparty=giả&rrole=1&rbrand=3&rcompany=4&rproc=9&rinvoice=4&r.sort_by=state&r.sort_dir=desc&rpage=2`)
     await screen.findByText('Tên hồ sơ X')
     const sent = {
@@ -232,12 +232,18 @@ describe('LegalNameListPage, tab Theo hồ sơ', () => {
     const { unmount } = renderPage(RECORDS)
     expect(await screen.findByText('Chưa có hồ sơ pháp lý nào.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Thêm bộ lọc' }))
-    expect(screen.getByLabelText('Nơi gia công')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Nơi gia công')).toBeNull()
     expect(screen.queryByLabelText('Thương hiệu')).toBeNull()
     expect(screen.queryByLabelText('Công ty nhận hóa đơn')).toBeNull()
     unmount()
     renderPage(`${RECORDS}&rstate=5`)
     expect(await screen.findByText('Không có hồ sơ pháp lý nào khớp bộ lọc.')).toBeInTheDocument()
+  })
+
+  it('drops the processor filter of a shared link when the viewer may not see processors (duoc-CR-939)', async () => {
+    renderPage(`${RECORDS}&rproc=9`)
+    await screen.findByText('Tên hồ sơ X')
+    expect(state.records.mock.calls.at(-1)?.[0].processor_id).toBeUndefined()
   })
 
   it('Xóa lọc clears all record filters in one go and returns to page 1', async () => {
@@ -248,7 +254,7 @@ describe('LegalNameListPage, tab Theo hồ sơ', () => {
   })
 
   it('the expiring tab sends processor, brand and search text', async () => {
-    state.perms = new Set(['legal_name.read', 'product.read'])
+    state.perms = new Set(['legal_name.read', 'product.read', 'allowed_processor.read'])
     renderPage('/production/legal-names?view=expiring&eproc=9&ebrand=3&eq=so-7')
     await screen.findByText('Tên A')
     expect(state.expiring.mock.calls.at(-1)?.[0]).toMatchObject({ processor_id: 9, brand_id: 3, q: 'so-7' })

@@ -9,3 +9,6 @@ def grant_with_tabs(world, key, **ents):
     for entity, (actions, _scope) in derive_product_tab_perms({e: (list(a), "all") for e, a in ents.items()}).items():
         if entity not in ents:
             world.grant(key, entity, "all", actions=tuple(actions))
+    #  duoc-CR-939: migration `noigiacong939` cho khóa này tới mọi vai đang xem được định mức hoặc pháp lý.
+    if "allowed_processor" not in ents and any("read" in ents.get(e, ()) for e in ("bom", "legal_name")):
+        world.grant(key, "allowed_processor", "all", actions=("read",))

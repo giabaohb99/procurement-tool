@@ -9,7 +9,7 @@ export function LegalRecordListCard({ item }: { item: LegalRecordListItem }) {
   return (
     <CardShell title={item.legal_name} badge={<ExpiryStateBadge state={item.state} label={item.state_label} />}>
       {item.parties.length > 0 && <p className="line-clamp-2 text-[13px] leading-snug text-muted-foreground">{item.parties.map(partyNameOf).join(' · ')}</p>}
-      <p className="line-clamp-2 text-xs text-muted-foreground">{describeScopes(item.scopes).join(' · ')}</p>
+      <p className="line-clamp-2 text-xs text-muted-foreground">{describeScopes(item.scopes, item.processors_hidden).join(' · ')}</p>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
         <LegalBizStatusBadge status={item.biz_status} label={item.biz_status_label} />
         {!item.is_active && <LegalActiveBadge active={false} />}

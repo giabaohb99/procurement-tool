@@ -90,6 +90,8 @@ export type LegalRecord = {
   parties: LegalParty[]
   documents: LegalDocument[]
   scopes: LegalScope[]
+  /** Hồ sơ có giới hạn nơi gia công nhưng người xem thiếu quyền *Nơi gia công được phép* (duoc-CR-939). */
+  processors_hidden?: boolean
 }
 
 export type LegalNameDetail = LegalNameListItem & { records: LegalRecord[] }
@@ -148,6 +150,8 @@ export type LegalRecordListItem = {
   nearest_valid_to: string | null
   parties: LegalParty[]
   scopes: LegalScope[]
+  /** Hồ sơ có giới hạn nơi gia công nhưng người xem thiếu quyền *Nơi gia công được phép* (duoc-CR-939). */
+  processors_hidden?: boolean
   product_count: number
 }
 

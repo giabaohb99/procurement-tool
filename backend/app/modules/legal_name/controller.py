@@ -15,6 +15,7 @@ from fastapi import HTTPException
 from . import export_service, name_service
 from .model import LegalName
 from .schema import LegalNameCreate, LegalNameUpdate
+from .processor_visibility import hide_processors_for
 from .serializer import serialize_name_detail, serialize_names
 
 router = APIRouter(prefix="/api/legal-names", tags=["legal-name"])
@@ -77,12 +78,14 @@ def export_legal_names_xlsx(
 def get_legal_name(name_id: int, db: Session = Depends(get_db), user=Depends(require("legal_name", "read"))):
     """Chi tiết một tên pháp lý kèm hồ sơ, bên, giấy tờ (cả giấy ngưng), phạm vi.
 
-    Quyền `legal_name.read`. Số truy vấn cố định bất kể số giấy. Mỗi pháp lý đúng một hồ sơ nên `records` có không hoặc một phần tử.
+    Quyền `legal_name.read`; nơi gia công chỉ trả khi có thêm `allowed_processor.read` (hoặc `legal_name.write`). Số truy vấn cố định bất kể số giấy. Mỗi pháp lý đúng một hồ sơ nên `records` có không hoặc một phần tử.
     """
     row = get_scoped(db, LegalName, "legal_name", name_id, user, get_perm_profile(db, user), "read")
     if row is None:
         raise HTTPException(404, name_service.NOT_FOUND)
-    return success(serialize_name_detail(db, row))
+    out = serialize_name_detail(db, row)
+    hide_processors_for(db, user, out["records"])
+    return success(out)
 
 
 @router.post("")

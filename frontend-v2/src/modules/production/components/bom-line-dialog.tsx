@@ -5,6 +5,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from '@/shared/ui/label'
 import { cn } from '@/shared/utils/cn'
 import type { BomDraftLine } from '../utils/bom-draft'
+import type { BomLabelNote } from '../utils/bom-label-notes'
+import { BomLabelNote as BomLabelNoteText } from './bom-label-note'
 import { BomLineCell, type BomLineCellContext, type BomLineField } from './bom-line-cell'
 
 /** Ô dài (chọn mã, mô tả, ghi chú...) chiếm cả hàng ở điện thoại; ô ngắn (lượng, đơn vị, tỷ trọng, hao hụt) xếp hai cột cho hộp đỡ dài; Cách tính (nhãn dài) xuống cuối nhóm Lượng cần. */
@@ -26,13 +28,14 @@ interface BomLineDialogProps {
   line: BomDraftLine | null
   position: number | null
   issues: string[]
+  labelNote?: BomLabelNote
   ctx: BomLineCellContext
   onClose: () => void
   onRemove: (uid: string) => void
 }
 
 /** Hộp chi tiết MỘT dòng: đủ ô (cả cột phụ ẩn ở bảng rút gọn), dùng cho cả bảng khổ rộng lẫn thẻ khổ 390. Sửa thẳng vào bản nháp, không có bản sao. */
-export function BomLineDialog({ line, position, issues, ctx, onClose, onRemove }: BomLineDialogProps) {
+export function BomLineDialog({ line, position, issues, labelNote, ctx, onClose, onRemove }: BomLineDialogProps) {
   return (
     <Dialog open={line !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-2xl">
@@ -47,6 +50,7 @@ export function BomLineDialog({ line, position, issues, ctx, onClose, onRemove }
                 {issues.map((m) => <li key={m}>{m}</li>)}
               </ul>
             )}
+            {labelNote && <BomLabelNoteText text={labelNote.text} className="rounded-md bg-warning/15 px-2 py-1.5 text-sm" />}
             {GROUPS.map((g) => (
               <fieldset key={g.title} className="space-y-2">
                 <legend className="text-xs font-semibold uppercase text-muted-foreground">{g.title}</legend>

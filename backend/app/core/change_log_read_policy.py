@@ -29,6 +29,7 @@ _BOM_READ: Gate = (("bom", "read"),)
 _FORMULA_READ: Gate = (("bom_formula", "read"),)      # mốc *xem đủ mọi loại*: dòng sửa không mang vai nên không tách được từng loại, đóng hết
 _SUPPLIER_CODE_READ: Gate = (("product_supplier_code", "read"),)
 _LEGAL_READ: Gate = (("legal_name", "read"),)
+_PROCESSOR_READ: Gate = (("allowed_processor", "read"), ("legal_name", "write"))   # duoc-CR-939: nơi gia công trong hồ sơ pháp lý
 _STOCK_VALUE_READ: Gate = (("stock_value", "read"),)   # bao-CR-810 D18: tiền phiếu kho
 _PRODUCTION_PRICE_READ: Gate = (("production_price", "read"),)   # đơn giá gia công, tiền phải trả của đơn sản xuất
 
@@ -39,6 +40,8 @@ READ_GATED_COLUMNS: dict[str, tuple[Gate, frozenset[str]]] = {
     "tab_bom": (_FORMULA_READ, frozenset({"density"})),
     "tab_stock_doc_line": (_STOCK_VALUE_READ, frozenset({"unit_cost", "amount", "expense_amount", "sale_price", "sale_amount"})),
     "tab_stock_doc": (_STOCK_VALUE_READ, frozenset({"extra_cost"})),
+    "tab_legal_record_scope": (_PROCESSOR_READ, frozenset({"supplier_id", "relation_type", "note"})),
+    "tab_legal_document": (_PROCESSOR_READ, frozenset({"supplier_id"})),
     #  Plan Sản xuất mục 11: người thiếu `production_price.read` không thấy số tiền ở bất kỳ đâu (rà của Agent 2, A1).
     "tab_production_order_line": (_PRODUCTION_PRICE_READ, frozenset({"unit_price"})),
     "tab_production_order": (_PRODUCTION_PRICE_READ, frozenset({"amount_payable", "amount_paid"})),

@@ -3,7 +3,8 @@
 Lập bản thay · lên hiệu lực · đặt mặc định · cho hết hiệu lực. Mọi hàm chạy trong `bom_write_guard`, đọc khóa dòng cha, và đổi
 nhiều cột có khóa duy nhất theo TỪNG BƯỚC có `flush_or_conflict` giữa chừng: SQLAlchemy xếp `UPDATE` theo khóa chính chứ không theo
 thứ tự viết, đẩy gộp một lần là vấp `uq_tab_bom_default` ngay khi bản mới có id nhỏ hơn bản cũ. Rời trạng thái 3 thì xóa cờ mặc
-định ở MỌI nhánh. Bản thay lên hiệu lực KHÔNG đụng tới bản cũ (duoc-CR-923). Không có đường từ 4 về 3.
+định ở MỌI nhánh. Bản thay lên hiệu lực KHÔNG đụng tới bản cũ (duoc-CR-923), trừ khi bản cũ sai tên nhãn (duoc-CR-937). Không có
+đường từ 4 về 3.
 Không có đường nào đưa bản vào trạng thái 2 (chờ duyệt): người có `bom.approve` đổi thẳng nháp sang hiệu lực (duoc-CR-929).
 """
 from dataclasses import dataclass, field
@@ -19,6 +20,7 @@ from app.core.vn_time import vn_today
 from .common import NOT_FOUND, default_in_set
 from .cycle_check import check_bom_graph
 from .header_service import _next_code, next_version_no
+from .label_check import should_retire_replaced
 from .model import Bom, BomLine
 from .status_notice import notify_authors_activated
 from .validity import is_expired, record_notes, roll_over_product
@@ -78,10 +80,30 @@ def revise_bom(db: Session, bom_id: int, user_id: int) -> LifecycleResult:
     return LifecycleResult(new, created=True)
 
 
+def _retire_wrong_label_source(db: Session, bom: Bom, user_id: int, today) -> Bom | None:
+    """Bản bị thay mà sai tên nhãn thì hết hiệu lực luôn, nhả cờ mặc định cho bản thay (duoc-CR-937). Trả bản vừa hết hiệu lực.
+
+    Bản thay chưa tới ngày hiệu lực thì giữ bản cũ, để không có khoảng trống không có định mức.
+    """
+    if not bom.replaces_bom_id or (bom.valid_from and bom.valid_from > today):
+        return None
+    source = lock_row(db, Bom, bom.replaces_bom_id, NOT_FOUND)
+    if source.status != bc.BomStatus.ACTIVE or not should_retire_replaced(db, source, bom):
+        return None
+    _mark_retired(source, f"nhãn khác tên, thay bằng {bom.code}", user_id)
+    flush_or_conflict(db, "Bản định mức vừa bị đổi bởi người khác, tải lại rồi thử lại")
+    return source
+
+
+def _mark_retired(bom: Bom, reason: str, user_id: int) -> None:
+    bom.status, bom.is_default, bom.updated_by = bc.BomStatus.RETIRED, False, user_id
+    bom.note = (f"Hết hiệu lực: {reason}" + (f". {bom.note}" if bom.note else ""))[:500]
+
+
 def activate_bom(db: Session, bom_id: int, user_id: int, *, name_chain: bool = False) -> LifecycleResult:
     """Nháp / chờ duyệt -> hiệu lực; chỉ nhận cờ mặc định khi bộ chưa có bản mặc định.
 
-    Bản thay cũng vậy (duoc-CR-923): bản cũ giữ nguyên trạng thái, cờ mặc định và ngày. Đổi mặc định bằng `set_default_bom`, bỏ bản
+    Bản thay cũng vậy (duoc-CR-923): bản cũ giữ nguyên trạng thái, cờ mặc định và ngày, trừ khi nó sai tên nhãn (duoc-CR-937). Đổi mặc định bằng `set_default_bom`, bỏ bản
     cũ bằng `retire_bom`; bản mặc định đã quá hạn thì máy tự chuyển cờ (duoc-CR-918, xem `validity.py`).
     """
     today = vn_today()
@@ -91,16 +113,21 @@ def activate_bom(db: Session, bom_id: int, user_id: int, *, name_chain: bool = F
             raise HTTPException(400, "Chỉ bản nháp hoặc chờ duyệt mới lên hiệu lực")
         if is_expired(bom, today):
             raise HTTPException(400, f"Bản đã quá hạn từ ngày {bom.valid_to:%d/%m/%Y}, hãy sửa ô Hiệu lực đến trước")
-        taken, authors = default_in_set(db, bom), {bom.created_by, bom.updated_by}
+        retired, authors = _retire_wrong_label_source(db, bom, user_id, today), {bom.created_by, bom.updated_by}
+        taken = default_in_set(db, bom)
         bom.status, bom.is_default, bom.updated_by = bc.BomStatus.ACTIVE, not taken, user_id
         flush_or_conflict(db, "Đã có bản mặc định khác cùng bộ, tải lại rồi thử lại")
         notes = roll_over_product(db, bom.product_id, user_id, today)
         check_bom_graph(db, bom.product_id, name_chain=name_chain)
         commit_or_conflict(db, "Bản định mức vừa bị đổi bởi người khác, tải lại rồi thử lại")
     safe_record(db, user_id, bom.id, "bom_status", f"Lên hiệu lực {bom.code}" + (" (mặc định)" if bom.is_default else ""))
+    result = LifecycleResult(bom)
+    if retired is not None:
+        safe_record(db, user_id, retired.id, "bom_status", f"Hết hiệu lực {retired.code}: nhãn khác tên, thay bằng {bom.code}")
+        result.warnings.append({"code": "replaced_retired", "message": f"Bản {retired.code} có nhãn khác tên nên đã chuyển sang Hết hiệu lực"})
     record_notes(db, user_id, notes)
     notify_authors_activated(db, bom, authors, user_id)
-    return LifecycleResult(bom)
+    return result
 
 
 def set_default_bom(db: Session, bom_id: int, user_id: int, *, name_chain: bool = False) -> LifecycleResult:
@@ -135,9 +162,7 @@ def retire_bom(db: Session, bom_id: int, note: str, user_id: int) -> LifecycleRe
         if bom.status != bc.BomStatus.ACTIVE:
             raise HTTPException(400, "Chỉ bản đang hiệu lực mới cho hết hiệu lực")
         was_default = bom.is_default
-        bom.status, bom.is_default, bom.updated_by = bc.BomStatus.RETIRED, False, user_id
-        bom.note = f"Hết hiệu lực: {note}" + (f". {bom.note}" if bom.note else "")
-        bom.note = bom.note[:500]
+        _mark_retired(bom, note, user_id)
         flush_or_conflict(db, "Bản định mức vừa bị đổi bởi người khác, tải lại rồi thử lại")
         commit_or_conflict(db, "Bản định mức vừa bị đổi bởi người khác, tải lại rồi thử lại")
     result = LifecycleResult(bom)

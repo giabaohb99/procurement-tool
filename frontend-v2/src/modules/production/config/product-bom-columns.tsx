@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import type { DataTableColumn } from '@/shared/data-table'
+import { BomLabelNote } from '../components/bom-label-note'
 import type { BomSummary } from '../types/bom'
 import { buildBomListColumns } from './bom-list-columns'
 
@@ -14,9 +15,21 @@ const HIDDEN_KEYS = ['product_code', 'product_name']
 export function buildProductBomColumns(
   pick: { isPicked: (id: number) => boolean; toggle: (bom: BomSummary) => void },
   actionsCell: (bom: BomSummary) => ReactNode,
+  /** Câu nhắc nhãn lệch của một bản, ghi ngay dưới mã bản. */
+  labelProblem: (bom: BomSummary) => string | null,
 ): DataTableColumn<BomSummary>[] {
   return [
-    ...buildBomListColumns(pick).map((c) => (HIDDEN_KEYS.includes(c.key) ? { ...c, defaultHidden: true } : c)),
+    ...buildBomListColumns(pick).map((c) => {
+      if (HIDDEN_KEYS.includes(c.key)) return { ...c, defaultHidden: true }
+      if (c.key !== 'code') return c
+      return {
+        ...c,
+        cell: (bom: BomSummary) => {
+          const problem = labelProblem(bom)
+          return <>{c.cell(bom)}{problem && <BomLabelNote text={problem} />}</>
+        },
+      }
+    }),
     { key: 'actions', header: 'Thao tác', width: 90, align: 'center', hideable: false, stickyRight: true, cell: actionsCell },
   ]
 }

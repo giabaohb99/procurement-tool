@@ -49,6 +49,13 @@ export function useBomMutations() {
         void refresh()
       },
     }),
+    fixLabels: useMutation({
+      mutationFn: ({ id, items }: { id: number; items: { line_id: number | null; component_id: number }[] }) => bomApi.fixLabels(id, items),
+      onSuccess: (detail) => {
+        cacheDetail(detail)
+        void refresh()
+      },
+    }),
     updateHeader: useMutation({
       mutationFn: ({ id, patch }: { id: number; patch: BomHeaderPatch }) => bomApi.updateHeader(id, patch),
       onSuccess: (detail) => {

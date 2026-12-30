@@ -34,3 +34,16 @@ class BomLinesSave(BaseModel):
 
     items: list[BomLineItem] = Field(max_length=MAX_BOM_LINES)
     expected_signature: str | None = Field(None, max_length=64, description="Chữ ký dòng (`lines_signature` lúc mở bản) để chặn ghi đè dòng người khác vừa sửa; không gửi thì không kiểm")
+
+
+class BomLabelItem(BaseModel):
+    """Một nhãn sửa thẳng: `line_id` trống là thêm dòng Nhãn mới."""
+
+    line_id: int | None = None
+    component_id: int
+
+
+class BomLabelsFix(BaseModel):
+    """Mã nhãn mới của bản đang hiệu lực (duoc-CR-937)."""
+
+    items: list[BomLabelItem] = Field(min_length=1, max_length=20)

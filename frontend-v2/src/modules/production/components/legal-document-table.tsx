@@ -1,6 +1,7 @@
 import { MoreHorizontal } from 'lucide-react'
 import { useMemo } from 'react'
 
+import { usePermission } from '@/core/authorization/use-permission'
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { DataTablePagination } from '@/shared/data-table/data-table-pagination'
 import { useIsMobile } from '@/shared/hooks/use-mobile'
@@ -11,6 +12,7 @@ import { useClientPagination } from '../hooks/use-client-pagination'
 import type { LegalDocument } from '../types/legal'
 import { stateDaysClass } from '../utils/expiry-display'
 import { daysUntil, todayInVietnam, validityDaysText, validityRange } from '../utils/legal-validity'
+import { canSeeProcessors } from '../utils/processor-visibility'
 import { ExpiryStateBadge, LegalBlank } from './legal-state-badge'
 
 /** Việc người xem được làm trên một giấy (theo quyền `legal_name`); cha truyền xuống, bảng chỉ vẽ nút. */
@@ -84,6 +86,7 @@ function RowMenu({ doc, actions }: { doc: LegalDocument; actions: LegalDocumentA
 export function LegalDocumentTable({ documents, actions, highlightId }: { documents: LegalDocument[]; actions: LegalDocumentActions; highlightId?: number | null }) {
   const today = todayInVietnam()
   const isMobile = useIsMobile()
+  const showProcessors = canSeeProcessors(usePermission().can)
   const { pageRows, pagination } = useClientPagination(documents, 'giấy', { focusIndex: documents.findIndex((d) => d.id === highlightId) })
   const columns = useMemo<DataTableColumn<LegalDocument>[]>(
     () => [
@@ -91,11 +94,11 @@ export function LegalDocumentTable({ documents, actions, highlightId }: { docume
       { key: 'doc_no', header: 'Số giấy', width: 150, wrap: true, hideable: false, cell: (d) => d.doc_no || <LegalBlank /> },
       { key: 'validity', header: 'Hiệu lực', width: 200, wrap: true, hideable: false, cell: (d) => <Validity doc={d} today={today} /> },
       { key: 'state', header: 'Tình trạng', width: 160, hideable: false, cell: (d) => (d.is_active ? <ExpiryStateBadge state={d.state} label={d.state_label} /> : <span className="text-xs text-muted-foreground">Ngưng</span>) },
-      { key: 'supplier', header: 'Nơi gia công', width: 130, wrap: true, hideable: false, cell: (d) => supplierOf(d) || <LegalBlank /> },
+      ...(showProcessors ? [{ key: 'supplier', header: 'Nơi gia công', width: 130, wrap: true, hideable: false, cell: (d: LegalDocument) => supplierOf(d) || <LegalBlank /> }] : []),
       { key: 'note', header: 'Ghi chú', width: 170, wrap: true, hideable: false, cell: (d) => noteOf(d) || <LegalBlank /> },
       { key: 'actions', header: 'Thao tác', width: 80, hideable: false, cell: (d) => <RowMenu doc={d} actions={actions} /> },
     ],
-    [actions, today],
+    [actions, today, showProcessors],
   )
   //  Điện thoại (duoc-CR-861): danh sách phẳng ngăn bằng vạch. Không dùng `mobileCard` của bảng vì nó tự vẽ khung, thành khung lồng khung trong thẻ hồ sơ.
   if (isMobile) {

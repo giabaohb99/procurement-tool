@@ -53,7 +53,7 @@ function toChip(key: string, label: string, value: string, text: string): QuickF
 
 /**
  * Màn *Nơi gia công được phép* (duoc-CR-824, đợt 2b, B12): nơi gia công nào được làm tên pháp lý nào, theo hồ sơ đang dùng. Chỉ thông tin
- * (không chặn việc nào); nút Thêm và khung chi tiết ghi thẳng vào phạm vi của hồ sơ (duoc-CR-910). Vào được khi có `bom.read` hoặc `legal_name.read`; ô lọc tên pháp lý và loại tên chỉ có với `legal_name.read`.
+ * (không chặn việc nào); nút Thêm và khung chi tiết ghi thẳng vào phạm vi của hồ sơ (duoc-CR-910). Vào được khi có `allowed_processor.read`; ô lọc tên pháp lý và loại tên chỉ có với `legal_name.read`.
  * Lọc theo một tên thì thêm khối *hồ sơ không giới hạn nơi làm*.
  */
 export function AllowedProcessorPage() {

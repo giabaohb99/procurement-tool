@@ -30,7 +30,7 @@ export const productionModule: ErpModule = {
       end: true,
       // Không có quyền đọc khóa nào của phân hệ thì ẩn luôn Tổng quan —
       // cùng luật với Thu mua, xem procurement/routes.tsx.
-      entities: ['supplier', 'product', 'unit', 'item_group', 'contract', 'supplier_license', 'bom', 'legal_name'],
+      entities: ['supplier', 'product', 'unit', 'item_group', 'contract', 'supplier_license', 'bom', 'legal_name', 'allowed_processor'],
     },
     {
       //  duoc-CR-915 (B07, B09, B16): mục này là cái GÁC `/production/product-reports`. Từng tab gác thêm trong trang và ở máy chủ.
@@ -70,11 +70,11 @@ export const productionModule: ErpModule = {
       group: 'Sản phẩm',
     },
     {
-      //  duoc-CR-915 (B15): mục này là cái GÁC `/production/product-logs`, đứng cuối nhóm Sản phẩm. Máy chủ trả dòng của đối tượng nào người xem đọc được.
+      //  duoc-CR-915 (B15): mục này là cái GÁC `/production/product-logs`, đứng cuối nhóm Sản phẩm. duoc-CR-940: phải có quyền Lịch sử sản phẩm mới vào. Máy chủ trả dòng của đối tượng nào người xem đọc được.
       label: 'Nhật ký sản phẩm',
       path: appRoutes.production.productLogs,
       icon: History,
-      entities: ['product_history', 'product', 'bom', 'legal_name'],
+      entity: 'product_history',
       group: 'Sản phẩm',
     },
     {
@@ -112,11 +112,11 @@ export const productionModule: ErpModule = {
       group: 'Pháp lý',
     },
     {
-      //  duoc-CR-824 (đợt 2b, B12): tra cứu chỉ đọc; vào được khi có một trong hai quyền (khớp cổng `require_any` của máy chủ).
+      //  duoc-CR-824 (đợt 2b, B12): tra cứu chỉ đọc; khóa quyền riêng từ duoc-CR-939.
       label: 'Nơi gia công được phép',
       path: appRoutes.production.allowedProcessors,
       icon: MapPinCheck,
-      entities: ['bom', 'legal_name'],
+      entity: 'allowed_processor',
       group: 'Pháp lý',
     },
     {

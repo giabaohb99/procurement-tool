@@ -290,7 +290,7 @@ _SYS_ENTITIES = {"user", "role", "setting", "backup", "help_article", "mailbox",
                  "vpn_access", "vpn_server", "vpn_device", "vpn_session",
                  #  duoc-CR-812: Pháp lý sản phẩm (hồ sơ, bản quét giấy tờ, bên thuê tên) — Quản lý thu mua không tự nhận;
                  #  `admin` có đủ nhờ `ensure_admin_role`, người phòng Pháp lý do anh Được tick tay ở màn Phân quyền.
-                 "legal_name",
+                 "legal_name", "allowed_processor",
                  #  duoc-CR-814: Định mức sản phẩm (công thức phối mọi tầng) — Quản lý thu mua không tự nhận; `admin` đủ nhờ
                  #  `ensure_admin_role`, người phòng Sản xuất do anh Được tick tay ở màn Phân quyền tới khi P6 làm vai trò mẫu.
                  *CONTENT_ENTITIES, "bom_where_used",
@@ -938,6 +938,21 @@ STD_ROLES["mfg_bom_viewer"] = {"name": "Sản xuất — Xem định mức", "pe
     "bom": (["read", "print"], "all"),
     "legal_name": (["read"], "all"),
 }}
+#  duoc-CR-938: cụm quyền dùng chung, gán kèm cho bất kỳ ai cần xem tab Thông tin của sản phẩm; không theo phòng ban.
+STD_ROLES["product_info_viewer"] = {"name": "Sản phẩm — Xem thông tin chung", "perms": {
+    "product": (["read"], "all"),
+    "product_supplier_code": (["read"], "all"),
+    "legal_name": (["read"], "all"),
+    "product_file": (["read"], "all"),
+}}
+#  Gán kèm khi ai đó cần xem thêm giá mua cũ: chỉ mở đúng tab Lịch sử mua hàng.
+STD_ROLES["product_purchase_viewer"] = {"name": "Sản phẩm — Xem lịch sử mua hàng", "perms": {
+    "product_purchase_history": (["read"], "all"),
+}}
+#  duoc-CR-939: mở riêng trang Nơi gia công được phép cho người không xem định mức.
+STD_ROLES["allowed_processor_viewer"] = {"name": "Sản phẩm — Xem nơi gia công được phép", "perms": {
+    "allowed_processor": (["read"], "all"),
+}}
 
 
 #  ── Danh mục Loại hồ sơ (16/09/2026) ────────────────────────────────────────
@@ -999,12 +1014,23 @@ def derive_product_tab_perms(perms: dict) -> dict:
 
 #  Nguyên liệu và bán thành phẩm là bí mật: hai vai này chỉ xem phần vật tư bao bì (anh Được chốt 29/12/2026). Ai cần thì tick tay.
 ROLES_WITHOUT_FORMULA = ("mfg_legal", "mfg_bom_viewer")
+#  Hai tab lịch sử phải được tick mới xem (duoc-CR-938): vai nền Nhân sự và vai chỉ xem thông tin chung không suy hai khóa này từ `product`.
+PRODUCT_HISTORY_ENTITIES = ("product_purchase_history", "product_history")
+ROLES_WITHOUT_HISTORY = ("employee", "product_info_viewer")
 
 for _code, _role_info in STD_ROLES.items():
     for _entity, _grant in derive_product_tab_perms(_role_info["perms"]).items():
         if _entity in EXTRA_ENTITIES and _code in ROLES_WITHOUT_FORMULA:
             continue
+        if _entity in PRODUCT_HISTORY_ENTITIES and _code in ROLES_WITHOUT_HISTORY:
+            continue
         _role_info["perms"][_entity] = _grant
+
+
+#  duoc-CR-939: ai xem được định mức thì xem được nơi gia công được phép (như trước khi tách khóa); vai chỉ xem thông tin chung thì không.
+for _role_info in STD_ROLES.values():
+    if "read" in _role_info["perms"].get("bom", ((), ""))[0]:
+        _role_info["perms"].setdefault("allowed_processor", (["read"], "all"))
 
 
 #  ── Mô tả một câu cho từng vai trò chuẩn (bao-CR-428) ─────────────────────
@@ -1053,6 +1079,9 @@ ROLE_DESCRIPTIONS = {
     "mfg_bom_editor": "Lập định mức và khai mã sản phẩm: tạo, sửa, in, xuất định mức; chỉ xem tên pháp lý.",
     "mfg_legal": "Pháp lý sản xuất: lập và sửa tên pháp lý, hồ sơ, giấy tờ; xem hạn giấy phép nơi gia công, xem và in định mức; đổi trạng thái pháp lý của mã.",
     "mfg_bom_viewer": "Xem định mức: chỉ đọc và in định mức, không xuất tệp; dành cho giá vốn, kế toán, phòng lab.",
+    "product_info_viewer": "Chỉ xem tab Thông tin của sản phẩm: thông tin chung, thuộc tính, mã nhà cung cấp, pháp lý, tệp đính kèm.",
+    "product_purchase_viewer": "Xem lịch sử mua hàng của sản phẩm, có đơn giá mua; gán kèm vai trò xem được sản phẩm.",
+    "allowed_processor_viewer": "Xem trang Nơi gia công được phép và tên nơi gia công trong Pháp lý; không mở định mức.",
     "processing_contract_owner": "Sửa hợp đồng gia công do chính mình lập; gán kèm vai trò Kho sản xuất.",
     "stock_keeper": "Thủ kho một hay vài kho được gán: lập, xác nhận xuất, nhận hàng, in phiếu ở kho mình; không xem tiền, "
                     "không hủy phiếu.",

@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   saveLines: vi.fn(),
   confirm: vi.fn(),
   mobile: false,
+  labels: undefined as unknown,
 }))
 
 vi.mock('@/core/authorization/use-permission', () => ({ usePermission: () => ({ can: () => true }) }))
@@ -28,6 +29,7 @@ vi.mock('../api/bom-api', () => ({
 vi.mock('../hooks/use-bom-ref-options', () => ({
   useBomRefOptions: () => ({ unitOptions: [{ value: '3', label: 'kg' }], processorOptions: [], companyOptions: [], canUnits: true, canProcessors: true, canCompanies: true }),
 }))
+vi.mock('../hooks/use-bom-label-check', () => ({ useBomLabelCheck: () => ({ data: state.labels }) }))
 vi.mock('../hooks/use-bom-component-search', () => ({ useBomComponentSearch: () => ({ products: [], isFetching: false, isError: false }) }))
 
 const line = (id: number, patch: Partial<BomLine> = {}): BomLine =>
@@ -69,7 +71,27 @@ beforeEach(() => {
   state.saveLines.mockReset()
   state.confirm.mockReset()
   state.mobile = false
+  state.labels = undefined
   localStorage.clear()
+})
+
+describe('BomEditor label check', () => {
+  const labels = { expected_names: ['Nhãn Alpha'], expected_bom_code: 'BDM_X_09', matching_bom_codes: ['BDM_X_09'], items: [] }
+
+  it('warns at the label line itself, before saving, and never blocks saving', () => {
+    state.labels = labels
+    setup(makeBom([line(1), line(2, { line_role: 3, component_name: 'Nhãn Beta' })]))
+    const row = screen.getByText(/Nhãn khác tên, phải là: Nhãn Alpha \(bản BDM_X_09\)/).closest('tr')
+    expect(row).toHaveTextContent('Nhãn Beta')
+    type(qtyInputs()[0], '2')
+    expect(screen.getByRole('button', { name: 'Lưu' })).toBeEnabled()
+  })
+
+  it('says so above the lines when a bom has no label line', () => {
+    state.labels = labels
+    setup(makeBom([line(1)]))
+    expect(screen.getByText(/chưa có dòng Nhãn, cần có: Nhãn Alpha/)).toBeInTheDocument()
+  })
 })
 
 describe('BomEditor saving', () => {

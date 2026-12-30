@@ -42,12 +42,14 @@ export function useBomLifecycleHandlers(bom: BomSummary, exportScope: BomExportS
         title: 'Đổi sang Hiệu lực',
         tone: 'default',
         confirmLabel: 'Đổi trạng thái',
-        message: `Bản ${bom.version_no} (${bom.code}) sẽ có hiệu lực${upcoming ? ` từ ${formatDate(bom.valid_from)}` : ''} và không sửa được nữa.${replaced ? ' Bản cũ vẫn còn hiệu lực.' : ''}`,
+        message: `Bản ${bom.version_no} (${bom.code}) sẽ có hiệu lực${upcoming ? ` từ ${formatDate(bom.valid_from)}` : ''} và không sửa được nữa.${replaced ? ' Bản cũ vẫn còn hiệu lực, trừ khi bản cũ sai tên nhãn thì tự chuyển sang Hết hiệu lực.' : ''}`,
       })
       if (!ok) return
       try {
         const saved = await lifecycle.activate.mutateAsync(bom.id)
         toast.success(saved.is_default ? 'Đã đổi sang Hiệu lực, là bản mặc định' : 'Đã đổi sang Hiệu lực. Muốn dùng làm mặc định thì bấm Đặt mặc định')
+        const retired = saved.warnings?.find((w) => w.code === 'replaced_retired')
+        if (retired) toast.info(retired.message)
       } catch (error) {
         toast.error(errorText(error))
       }

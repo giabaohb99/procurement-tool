@@ -82,12 +82,13 @@ describe('ProductLogPage', () => {
 describe('Nhật ký sản phẩm menu item', () => {
   const only = (...keys: string[]): CanFn => (entity, action) => keys.includes(`${entity}.${action}`)
 
-  it.each(['product.read', 'bom.read', 'legal_name.read'])('opens with %s and sits last in its group', (key) => {
-    expect(canAccessRoute(productionModule, appRoutes.production.productLogs, only(key))).toBe(true)
-    expect(visibleNavItems(productionModule, only(key)).filter((i) => i.group === 'Sản phẩm').at(-1)?.label).toBe('Nhật ký sản phẩm')
+  it('opens with the history permission and sits last in its group', () => {
+    const can = only('product.read', 'bom.read', 'product_history.read')
+    expect(canAccessRoute(productionModule, appRoutes.production.productLogs, can)).toBe(true)
+    expect(visibleNavItems(productionModule, can).filter((i) => i.group === 'Sản phẩm').at(-1)?.label).toBe('Nhật ký sản phẩm')
   })
 
-  it('stays closed without any of the three keys', () => {
-    expect(canAccessRoute(productionModule, appRoutes.production.productLogs, only('supplier.read', 'unit.read'))).toBe(false)
+  it('stays closed for people who only read products, boms or legal names (duoc-CR-940)', () => {
+    expect(canAccessRoute(productionModule, appRoutes.production.productLogs, only('product.read', 'bom.read', 'legal_name.read'))).toBe(false)
   })
 })
