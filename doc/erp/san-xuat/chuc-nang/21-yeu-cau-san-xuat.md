@@ -2,13 +2,13 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.5 | 29/12/2026 | NSU209 | Theo plan điều 61, 62, 68, 71, 72: hai ô dự trù ghi ở đơn hàng, *Mã BDM BTP* chọn từ danh mục, rút lại và trả lại sau khi duyệt, dự kiến có hàng, đủ trường ở Thông tin chung, bỏ phần còn lại. Lời hướng dẫn ở [tài liệu 22](22-huong-dan-yeu-cau-va-don-hang-san-xuat.md) | bao-CR-810 |
-| 0.4 | 29/12/2026 | NSU209 | Theo plan điều 59: ba ô số lượng gõ được, *Loại yêu cầu* là ô chọn, duyệt nhãn và khảo sát ghi ở đơn hàng; theo điều 60: sửa thẳng trên trang chi tiết. Cách bày bảng và popup (điều 62, 63) viết khi màn làm xong | bao-CR-810 |
+| 0.6 | 30/12/2026 | NSU209 | Viết lại theo giao diện sáng 29/12 (mã 0f0b42186), vì chủ dự án chốt dùng lại giao diện này trên erp-v2. Luật máy chủ có sau đó mà vẫn đúng thì giữ: *Loại yêu cầu* chỉ có *Mới* và *Xử lý*, bốn ô nhãn và dự trù ghi ở đơn hàng, lưu nháp được khi còn thiếu ô, bỏ phần còn lại | bao-CR-810 |
+| 0.4, 0.5 | 29/12/2026 | NSU209 | Viết theo giao diện mới. Giao diện này và bản tài liệu của nó nằm ở nhánh san-xuat-giao-dien-moi | bao-CR-810 |
 | 0.3 | 26/12/2026 | NSU209 | Nháp, đã sửa theo rà của Agent 4: số phiếu, ô lọc, hủy khi chờ duyệt; thêm bốn điểm chờ chốt | Cấp số khi bắt đầu lập trình |
 | 0.2 | 26/12/2026 | NSU209 | Sửa cách tính *Số ngày sản xuất* theo plan 0.7 | |
 | 0.1 | 26/12/2026 | NSU209 | Viết lần đầu. Màn hình chưa lập trình | |
 
-Tài liệu đi cặp với [`14` Đơn hàng sản xuất](14-don-hang-gia-cong.md). Tên nút, tên ô, tên thẻ lấy đúng theo [bản mẫu màn hình](../plans/261225-yeu-cau-va-don-hang-san-xuat/ban-mau-man-hinh.html) chủ dự án duyệt ngày 25/12/2026, bản 1.1 A1 chỉnh ngày 26/12/2026. Lý do và các điều đã chốt nằm ở [plan](../plans/261225-yeu-cau-va-don-hang-san-xuat/plan.md).
+Tài liệu đi cặp với [`14` Đơn hàng sản xuất](14-don-hang-gia-cong.md). Tên nút, tên ô, tên thẻ lấy đúng theo màn đang dùng. [Bản mẫu màn hình](../plans/261225-yeu-cau-va-don-hang-san-xuat/ban-mau-man-hinh.html) trong kế hoạch nay là của giao diện mới, khác tài liệu này. Lý do và các điều đã chốt nằm ở [plan](../plans/261225-yeu-cau-va-don-hang-san-xuat/plan.md).
 
 ## Mục lục
 
@@ -55,7 +55,7 @@ Yêu cầu sản xuất **không** gửi cho nơi gia công. Thứ gửi đi là
 | Vai | Làm gì với Yêu cầu sản xuất |
 |---|---|
 | **Kinh doanh** | Lập, sửa, gửi duyệt, hủy; xem tiến độ |
-| **Trưởng phòng Kinh doanh** | Duyệt hoặc trả lại kèm lý do; trả lại được cả khi đã duyệt mà chưa lên đơn |
+| **Trưởng phòng Kinh doanh** | Duyệt hoặc trả lại kèm lý do |
 | **Chuyên viên Sản xuất** | Xem; bấm *Lên đơn* để đưa các dòng sang đơn hàng |
 | **Quản lý sản xuất và các bộ phận duyệt đơn** | Xem |
 
@@ -101,9 +101,9 @@ Vào **Sản xuất**, chọn **Yêu cầu sản xuất**. Mỗi dòng là một
 | *Tất cả công ty* | Lọc theo công ty |
 | Thương hiệu, Người lập, Khoảng ngày lập | Ví dụ xem các yêu cầu lập trong tháng 1 của một thương hiệu |
 
-Các ô lọc dùng chung được với nhau. Bấm tên cột *Số yêu cầu*, *Ngày lập* hoặc *Trạng thái* để sắp xếp. Ba ô ở dòng cuối bảng chưa vẽ trên bản mẫu, làm theo [điều kiện nghiệm thu 4.5](../plans/261225-yeu-cau-va-don-hang-san-xuat/dieu-kien-nghiem-thu.md#45-lọc-sắp-xếp-báo-cáo-xuất-excel).
+Các ô lọc dùng chung được với nhau. Bấm tên cột *Số yêu cầu*, *Ngày lập* hoặc *Trạng thái* để sắp xếp.
 
-**Cột:** Số yêu cầu, Ngày lập, Công ty, Thương hiệu, Sản phẩm, Dự kiến có hàng (kèm sớm hay muộn), Đã nhận về (phần trăm), Trạng thái, Đang vướng, Người lập.
+**Cột:** Số yêu cầu, Ngày lập, Công ty, Thương hiệu, Sản phẩm, Đã nhận về (phần trăm), Trạng thái, Đang vướng, Người lập.
 
 ## 6. Tạo và sửa yêu cầu
 
@@ -113,15 +113,12 @@ Bấm **Thêm** thì mở trang *Tạo Yêu cầu sản xuất mới*. Đây là
 
 | Ô | Bắt buộc | Ghi chú |
 |---|---|---|
+| Số yêu cầu | | Máy cấp khi lưu, không gõ |
+| Ngày lập | | Máy ghi |
 | Công ty | Có | Chọn |
 | Thương hiệu | Khi gửi duyệt | Chọn |
+| Người lập, Người duyệt | | Máy ghi |
 | Ghi chú | | Chữ tự do |
-| Người lập, Phòng ban, Ngày giờ lập | | Máy ghi |
-| Yêu cầu sẵn kho sớm nhất | | Máy lấy ngày sớm nhất trong các dòng |
-| Dự kiến có hàng muộn nhất | | Lấy từ đơn hàng, kèm sớm hay muộn mấy ngày |
-| Số đơn hàng đã lên, Còn chờ lên đơn | | Máy tính |
-
-Số yêu cầu và trạng thái chỉ nằm ở đầu trang. Ô chưa có số vẫn hiện và ghi rõ là chưa có.
 
 ### 6.2 Thẻ Danh sách Sản phẩm Yêu cầu
 
@@ -130,22 +127,13 @@ Bấm **Thêm SP** để thêm một dòng.
 | Cột | Bắt buộc | Ghi chú |
 |---|---|---|
 | Mã hàng | Có | Chọn xong máy tự điền Tên sản phẩm, Phân loại, ĐVT |
-| SL (thùng) | Có | Gõ số thùng thì máy tính ra số chai. Ví dụ 50 thùng x 100 gói = 5.000 |
-| Quy cách (chai một thùng) | Có khi gửi duyệt | Điền sẵn theo danh mục Sản phẩm, **sửa được**. Lưu nháp thì để trống được |
-| SL (chai, gói) | Có | Gõ số chai thì máy tính ra số thùng. Đây là số gốc máy lưu |
+| SL (thùng) | Khi gửi duyệt | Kinh doanh gõ số **thùng** |
+| SL (chai, gói) | | Máy tính theo quy cách thùng. Ví dụ 50 thùng x 100 gói = 5.000 |
 | Ngày yêu cầu sẵn kho | Khi gửi duyệt | Ngày hàng phải xong ở **kho nơi gia công**, chưa phải ngày hàng về công ty |
 | NCC đề xuất | | Nơi gia công Kinh doanh mong muốn. Chuyên viên có thể đặt nơi khác |
-| Thao tác | | Nút cây viết mở chi tiết dòng; nút dấu nhân xóa dòng. Còn một dòng thì không xóa được |
+| Thao tác | | Nút cây viết mở chi tiết dòng; nút nhân bản chép dòng xuống ngay dưới; nút dấu nhân xóa dòng. Còn một dòng thì không xóa được |
 
-**Ba ô số lượng tính qua lại**, ví dụ quy cách 20:
-
-- Gõ 12 thùng: máy điền 240 chai.
-- Gõ 250 chai: máy điền 12,5 thùng, kèm chữ nhỏ *12 thùng lẻ 10*.
-- Đổi quy cách: ô gõ sau cùng giữ nguyên, ô kia tính lại.
-
-Máy lưu đúng số chai vừa gõ. Ví dụ gõ 1.000 chai, quy cách 12, thì lưu 1.000, không thành 999,996.
-
-Lưu nháp thì còn thiếu ô cũng được. Bấm *Gửi duyệt* thì máy mới đòi đủ và báo đỏ đúng ô thiếu.
+Lưu nháp chỉ đòi công ty và mã hàng. Bấm *Gửi duyệt* thì máy mới đòi đủ thương hiệu, số thùng, quy cách, ngày, và báo đỏ đúng ô thiếu. Ví dụ thiếu ngày: *Mỗi dòng cần ngày cần hàng*.
 
 ### 6.3 Chi tiết một dòng
 
@@ -153,30 +141,29 @@ Bảng ngoài chỉ hiện các ô chính. Bấm **nút cây viết** để ghi 
 
 | Ô | Kiểu | Dùng để |
 |---|---|---|
-| Loại yêu cầu | Chọn *Mới* hoặc *Xử lý*, bắt buộc, mặc định *Mới* | *Xử lý* là làm lại hàng bị sự cố |
-| Mã BDM BTP | Chọn từ danh mục định mức, có gõ tìm | Mã bảng định mức bán thành phẩm muốn dùng. Mã chưa có vẫn gõ được, máy nhắc |
+| Quy cách thùng | Số | Điền sẵn theo mã hàng, sửa được cho riêng dòng này. Cần có khi gửi duyệt |
+| Loại yêu cầu | *Mới* hoặc *Xử lý*, mặc định *Mới* | *Xử lý* là làm lại hàng bị sự cố |
+| Mã BDM BTP (Kinh doanh chọn) | Chữ | Mã bảng định mức bán thành phẩm muốn dùng |
 | Vật tư khác | Chữ | Ngoài chai, túi, nhãn, thùng, NDT |
 | NVL khách mang qua | Chữ | Ghi rõ từng thứ |
 | Giá bán chai/gói, giá thấp nhất theo CSBH | Số | **Chỉ ghi nhận**, máy không so, không chặn |
 | Yêu cầu khác | Chữ | Được đưa sang cột *Ghi chú* của bản in đơn gửi nơi gia công |
 
-Mã hàng, Phân loại, Tên hàng, Tên pháp lý, ĐVT lấy từ danh mục Sản phẩm, chỉ xem. Thấy sai thì sửa ở danh mục, không sửa ở đây. Riêng *quy cách* sửa được trên dòng, vì có đợt đóng thùng khác quy cách thường dùng.
+Các ô khóa (Mã hàng, Phân loại, Tên hàng, Tên pháp lý, ĐVT) lấy từ danh mục Sản phẩm. Thấy sai thì sửa ở danh mục, không sửa ở đây.
 
-**Duyệt nhãn, khảo sát vật tư bao bì, dự trù nhãn, dự trù BTP không ghi ở yêu cầu.** Bên Sản xuất ghi trên dòng của *Đơn hàng sản xuất*, vì một dòng có thể lên hai đơn ở hai nơi gia công, mỗi nơi duyệt nhãn riêng. Yêu cầu chỉ xem kết quả: *Chưa lên đơn*, *Chưa duyệt*, *Đã duyệt 1/2 đơn* hoặc *Đã duyệt*.
+**Duyệt nhãn, khảo sát vật tư bao bì, dự trù nhãn, dự trù BTP không ghi ở yêu cầu.** Máy giữ bốn thông tin này theo dòng của *Đơn hàng sản xuất*, vì một dòng yêu cầu có thể lên hai đơn ở hai nơi gia công. Yêu cầu chỉ xem kết quả, ví dụ *Chưa lên đơn*, *Chưa duyệt*, *Đã duyệt 1/2 đơn* hoặc *Đã duyệt*. Bên Sản xuất ghi ở chi tiết dòng của đơn, xem [tài liệu 14 mục 5.4](14-don-hang-gia-cong.md#54-duyệt-nhãn-khảo-sát-dự-trù-của-từng-dòng).
 
 *Số ngày sản xuất* máy tính: ngày yêu cầu sẵn kho trừ ngày lập yêu cầu. Ví dụ lập 02/01, cần sẵn kho 06/02 thì ghi 35 ngày.
 
 ### 6.4 Sửa lại
 
-Yêu cầu còn *Nháp* hoặc *Bị trả lại* thì sửa thẳng trên trang chi tiết, không phải bấm nút *Sửa*. Đổi xong bấm **Lưu**; bấm **Gửi duyệt** thì máy lưu trước rồi gửi. Rời trang khi chưa lưu thì máy hỏi. Yêu cầu đang khóa thì đầu trang có câu nói vì sao và làm gì để sửa:
+Nút **Sửa** chỉ có khi yêu cầu còn *Nháp* hoặc *Bị trả lại*. Yêu cầu đang chờ duyệt mà chưa ai duyệt thì người gửi bấm **Rút lại** ở thẻ *Lịch sử phê duyệt*, hoặc nhờ Trưởng phòng bấm *Trả lại*.
 
-| Yêu cầu đang | Muốn sửa thì |
-|---|---|
-| Chờ duyệt, chưa ai duyệt | Người gửi bấm **Rút lại để sửa** |
-| Đã duyệt, chưa lên đơn nào | Trưởng phòng bấm **Trả lại để sửa**, ghi lý do. Sửa xong gửi duyệt lại |
-| Đã lên đơn | Không sửa được. Ghi ở phần *Trao đổi*, Sản xuất sửa trên đơn hàng. Cần thêm hàng thì lập yêu cầu mới |
+Yêu cầu đã duyệt thì không sửa. Cần thêm hàng: lập yêu cầu mới. Cần bớt: báo Chuyên viên Sản xuất đặt ít lại trên đơn.
 
-**Lưu ý khi bớt.** Đặt ít lại không làm giảm số yêu cầu. Ví dụ yêu cầu 5.000, chỉ còn cần 4.000 và đơn đã sửa còn 4.000, thì 1.000 vẫn nằm ở thẻ *Chờ lên đơn*. Không cần nữa thì Quản lý sản xuất bấm *Bỏ phần còn lại* ở thẻ đó, ghi lý do; yêu cầu ghi số đã bỏ.
+**Lưu ý khi bớt.** Đặt ít lại không làm giảm số yêu cầu. Ví dụ yêu cầu 5.000, chỉ còn cần 4.000 và đơn đã sửa còn 4.000, thì 1.000 vẫn nằm ở thẻ *Chờ lên đơn*. Không cần nữa thì Chuyên viên hoặc Quản lý sản xuất bấm *Bỏ phần còn lại* ở thẻ đó, ghi lý do; yêu cầu ghi số đã bỏ.
+
+**Nhân bản.** Nút *Nhân bản* ở trang chi tiết ra một yêu cầu nháp mới cùng công ty, thương hiệu và các dòng; ngày yêu cầu sẵn kho để trống, phải ghi lại.
 
 ## 7. Gửi duyệt, duyệt, trả lại, hủy
 
@@ -184,7 +171,7 @@ Yêu cầu còn *Nháp* hoặc *Bị trả lại* thì sửa thẳng trên trang
 |---|---|---|---|
 | **Gửi duyệt** | Kinh doanh | Nháp, Bị trả lại | Sang *Chờ duyệt* |
 | **Duyệt** | Trưởng phòng | Chờ duyệt | Các dòng hiện ngay ở thẻ *Chờ lên đơn* của phòng Sản xuất |
-| **Trả lại** | Trưởng phòng | Chờ duyệt | Bắt buộc ghi lý do. Lý do hiện ở đầu trang; Kinh doanh sửa rồi gửi lại |
+| **Trả lại** | Trưởng phòng | Chờ duyệt | Bắt buộc ghi lý do. Lý do hiện ở đầu thẻ *Thông tin chung*; Kinh doanh sửa rồi gửi lại |
 | **Hủy** | Kinh doanh | Nháp, Bị trả lại, Chờ duyệt, Đã duyệt chờ lên đơn | Bắt buộc ghi lý do. Phiếu vẫn còn để tra. Hủy lúc *Chờ duyệt* thì việc duyệt của Trưởng phòng cũng tự đóng |
 
 Đã có đơn đang chạy thì Kinh doanh không tự hủy được, vì nơi gia công có thể đã làm. Lúc đó báo phòng Sản xuất; Quản lý sản xuất hủy đơn, khi mọi đơn đã hủy thì yêu cầu trở lại *Đã duyệt, chờ lên đơn* và nút *Hủy* hiện lại.
@@ -205,9 +192,7 @@ Trang có bảy thẻ xếp dọc, mở sẵn hết, bấm đầu thẻ để th
 
 **Thẻ 2** có ba cột số cuối là tổng trên **mọi** đơn của dòng đó, không tính đơn đã hủy. Bấm dòng hoặc nút cây viết để xem đủ mọi ô của dòng.
 
-**Thẻ 3** có các cột: Đơn hàng sản xuất, Ngày đơn, Nơi gia công, Mã hàng, Trạng thái, Cảnh báo, Ngày gửi NCC, Dự kiến có hàng, SL đặt, NCC đã làm, Đã nhận về. Một đơn có hai mã thì chiếm hai dòng. Muốn biết *bao giờ có hàng*, nhìn cột **Dự kiến có hàng** ở bảng sản phẩm. Dòng lên nhiều đơn thì lấy ngày **muộn nhất**, vì lúc đó mới đủ hàng. Mở chi tiết dòng thì thấy dòng thời gian và số của từng đơn. Ngày đổi trên đơn là ở đây đổi theo ngay.
-
-Yêu cầu còn nháp thì chưa có thẻ 3 và thẻ 4.
+**Thẻ 3** có các cột: Đơn hàng sản xuất, Ngày đơn, Nơi gia công, Mã hàng, Trạng thái, Cảnh báo, Ngày gửi NCC, Dự kiến có hàng, SL đặt, NCC đã làm, Đã nhận về. Một đơn có hai mã thì chiếm hai dòng. Muốn biết *bao giờ có hàng*, nhìn cột **Dự kiến có hàng**.
 
 Kinh doanh **xem** được số đơn, số phiếu kho nhưng **không mở** được hai màn đó. Chuyên viên Sản xuất bấm vào dòng thì sang đơn.
 
@@ -233,7 +218,7 @@ Ba trạng thái *Đã duyệt, chờ lên đơn*, *Đang thực hiện*, *Hoàn
 
 | Số | Cách tính | Ví dụ mã A, ngày 20/01 |
 |---|---|---|
-| SL (chai, gói) | Số thùng x quy cách thùng, hoặc đúng số chai người lập gõ | 50 x 100 = 5.000 |
+| SL (chai, gói) | Số thùng x quy cách thùng | 50 x 100 = 5.000 |
 | Đã lên đơn | Cộng số đặt trên mọi đơn, bỏ đơn đã hủy | 5.000 |
 | NCC đã làm | Cộng số nơi gia công đã sản xuất | 3.002 (3.000 hàng và 2 mẫu Lab) |
 | Đã nhận về | Cộng số chuyển về kho công ty, trừ hàng trả lại | 3.000 |
@@ -275,7 +260,7 @@ Tài liệu đang viết theo bản mẫu; chốt khác thì sửa đúng mục 
 
 | # | Điểm | Đang viết theo | Mục |
 |---|---|---|---|
-| 1 | Đã chốt 29/12: *Loại yêu cầu* là ô chọn *Mới* hoặc *Xử lý* | Plan điều 59 | 6.3 |
+| 1 | Bốn ô duyệt nhãn, khảo sát, dự trù ghi ở đâu | Đã chốt 30/12: chi tiết dòng của Đơn hàng sản xuất; yêu cầu chỉ xem | 6.3 |
 | 2 | Bỏ phần còn lại Kinh doanh không cần nữa | Đã làm: nút *Bỏ phần còn lại* ở thẻ *Chờ lên đơn* | 6.4 |
 | 3 | Mã A đã đóng đơn, mã B chưa lên đơn: yêu cầu có *Hoàn thành* không. Đề nghị: còn dòng chờ lên đơn thì chưa *Hoàn thành* | Plan mục 5.2, chưa nói tới dòng chưa có đơn | 9 |
 | 4 | Kinh doanh có sửa được yêu cầu nháp của người cùng phòng không, hay chỉ xem | Plan ghi *lập, sửa, xem* của phòng mình | 3, 11 |
