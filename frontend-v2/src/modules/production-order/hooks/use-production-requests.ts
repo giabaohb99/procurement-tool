@@ -1,10 +1,11 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
 import { extractErrorMessage } from '@/core/api'
 import { queryKeys } from '@/shared/constants/query-keys'
 import { productionRequestApi, type RequestDecision, type RequestOptionKind } from '../api/production-request-api'
 import { MockApiError } from '../mock/mock-util'
+import { useSaveMutation } from './use-save-mutation'
 import type { ProductionRequestDetail, ProductionRequestInput, ProductionRequestListParams } from '../types/production-request'
 
 const keys = queryKeys.productionRequest
@@ -96,7 +97,7 @@ export function useProductionRequestMutations() {
   }
 
   return {
-    save: useMutation({
+    save: useSaveMutation({
       mutationFn: ({ id, input }: { id: number | null; input: ProductionRequestInput }) =>
         productionRequestApi.save(id, input),
       onSuccess: (request, { input }) => {
@@ -107,7 +108,7 @@ export function useProductionRequestMutations() {
       },
       onError,
     }),
-    submit: useMutation({
+    submit: useSaveMutation({
       mutationFn: (id: number) => productionRequestApi.submit(id),
       onSuccess: (request) => {
         if (!hasNoFlow(request)) toast.success('Đã gửi duyệt')
@@ -116,12 +117,12 @@ export function useProductionRequestMutations() {
       },
       onError,
     }),
-    cancel: useMutation({
+    cancel: useSaveMutation({
       mutationFn: ({ id, reason }: { id: number; reason: string }) => productionRequestApi.cancel(id, reason),
       onSuccess: done('Đã hủy yêu cầu'),
       onError,
     }),
-    decide: useMutation({
+    decide: useSaveMutation({
       mutationFn: (decision: RequestDecision) => productionRequestApi.decide(decision),
       onSuccess: (_result, { kind }) => done(kind === 'approve' ? 'Đã duyệt yêu cầu' : 'Đã trả lại yêu cầu')(),
       onError,

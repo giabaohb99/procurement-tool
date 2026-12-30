@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
@@ -28,6 +28,7 @@ vi.mock('../api/production-order-api', async (importOriginal) => {
 })
 
 import { appRoutes } from '@/shared/constants/app-routes'
+import { OFFLINE_MESSAGE } from '../hooks/use-save-mutation'
 import { getMockDb, resetMockDb } from '../mock/mock-db'
 import { ProductionOrderFormPage } from './production-order-form-page'
 
@@ -64,6 +65,9 @@ beforeEach(() => {
   Object.values(toasts).forEach((fn) => fn.mockClear())
   state.perms = new Set(['production_order.read', 'production_order.create', 'production_order.write'])
 })
+
+//  Lỗi axios khi không tới được máy chủ: không có `response`.
+const OFFLINE_ERROR = Object.assign(new Error('Network Error'), { isAxiosError: true, response: undefined })
 
 describe('M6 trang tạo, sửa Đơn hàng sản xuất (dữ liệu mẫu)', () => {
   it('lên đơn từ hai dòng yêu cầu: điền sẵn nơi gia công, số đặt; đặt vượt thì nhắc vàng, lưu rồi sang chi tiết', async () => {
@@ -174,6 +178,21 @@ describe('M6 trang tạo, sửa Đơn hàng sản xuất (dữ liệu mẫu)', (
     await waitFor(() => expect(router.state.location.pathname).toBe(routes.orderDetail(50)))
     expect(toasts.info).toHaveBeenCalledWith(expect.stringMatching(/duyệt lại từ đầu/))
     expect(order(50).processor_id).toBe(3)
+  })
+
+  it('mất mạng: bấm Lưu đơn báo ngay chưa lưu được, nút không xoay mãi, vẫn ở trang sửa', async () => {
+    apiSpy.save.mockRejectedValueOnce(OFFLINE_ERROR)
+    try {
+      const { router } = openPage(routes.orderEdit(52))
+      expect(await screen.findByText('Sửa DHSX00052')).toBeInTheDocument()
+      onlineManager.setOnline(false)
+      fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+      await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(OFFLINE_MESSAGE))
+      expect(router.state.location.pathname).toBe(routes.orderEdit(52))
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Lưu' })).toBeEnabled())
+    } finally {
+      onlineManager.setOnline(true)
+    }
   })
 
   it('đơn tự do đang sửa vẫn có Thêm SP; đơn đã duyệt thì không sửa cả đơn', async () => {

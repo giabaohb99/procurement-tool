@@ -244,7 +244,9 @@ function LineBody({
 function LineCheckFields({ line, orderId }: { line: OrderLinePackage; orderId: number }) {
   const { setChecks } = useOrderMutations(orderId)
   const allowed = new Set<OrderLineCheckKey>(line.can_set_checks ?? [])
-  const save = (patch: Partial<OrderLineChecks>) => setChecks.mutate({ lineId: line.id, patch })
+  const save = (patch: Partial<OrderLineChecks>) => setChecks.mutateAsync({ lineId: line.id, patch })
+  //  Ô chọn: lỗi đã báo bằng thông báo, ô tự về giá trị máy chủ đang giữ.
+  const choose = (patch: Partial<OrderLineChecks>) => void save(patch).catch(() => undefined)
   return (
     <>
       <CheckChoice
@@ -253,7 +255,7 @@ function LineCheckFields({ line, orderId }: { line: OrderLinePackage; orderId: n
         options={LABEL_APPROVAL_OPTIONS}
         value={line.label_approval ?? 0}
         onChange={
-          allowed.has('label_approval') ? (value) => save({ label_approval: value }) : undefined
+          allowed.has('label_approval') ? (value) => choose({ label_approval: value }) : undefined
         }
       />
       <CheckChoice
@@ -262,7 +264,7 @@ function LineCheckFields({ line, orderId }: { line: OrderLinePackage; orderId: n
         options={PACKAGING_SURVEY_OPTIONS}
         value={line.packaging_survey ?? 0}
         onChange={
-          allowed.has('packaging_survey') ? (value) => save({ packaging_survey: value }) : undefined
+          allowed.has('packaging_survey') ? (value) => choose({ packaging_survey: value }) : undefined
         }
       />
       <CheckText
@@ -332,7 +334,7 @@ function CheckText({
   id: string
   label: string
   value: string
-  onSave?: (value: string) => void
+  onSave?: (value: string) => Promise<unknown>
 }) {
   const [text, setText] = useState(value)
   //  Chỉ lưu khi người dùng đã gõ: hộp tự đặt con trỏ vào ô gõ được đầu tiên, nên rời ô không có nghĩa là có sửa.
@@ -361,7 +363,8 @@ function CheckText({
         onBlur={() => {
           if (!typed) return
           setTyped(false)
-          if (text.trim() !== value) onSave(text.trim())
+          //  Lưu không được (mất mạng, máy chủ từ chối) thì giữ chữ đang gõ, rời ô lần sau lưu lại.
+          if (text.trim() !== value) onSave(text.trim()).catch(() => setTyped(true))
         }}
       />
     </div>

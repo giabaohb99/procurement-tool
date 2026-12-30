@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { toast } from 'sonner'
 
@@ -39,6 +39,7 @@ import { isMock } from '../api/data-source'
 import { listCompanies, listOrderOwners, listProcessors } from '../api/lookup-api'
 import { getOrderPayables, patchLinePrice } from '../api/production-payable-api'
 import { MockApiError } from '../mock/mock-util'
+import { useSaveMutation } from './use-save-mutation'
 import { branchesFromStages } from '../utils/approval-branches'
 import type {
   ApprovalStage,
@@ -83,7 +84,7 @@ function useInvalidateWaiting() {
 
 export function useSkipRemaining() {
   const invalidate = useInvalidateWaiting()
-  return useMutation({
+  return useSaveMutation({
     mutationFn: ({ requestLineId, reason }: { requestLineId: number; reason: string }) =>
       skipRemaining(requestLineId, reason),
     onSuccess: invalidate,
@@ -92,7 +93,7 @@ export function useSkipRemaining() {
 
 export function useRestoreRemaining() {
   const invalidate = useInvalidateWaiting()
-  return useMutation({
+  return useSaveMutation({
     mutationFn: (requestLineId: number) => restoreRemaining(requestLineId),
     onSuccess: invalidate,
   })
@@ -161,7 +162,7 @@ export function useProductionOrder(id: number | null) {
  */
 export function useSaveProductionOrder() {
   const invalidate = useInvalidateWaiting()
-  return useMutation({
+  return useSaveMutation({
     mutationFn: ({ id, input }: { id: number | null; input: OrderSaveInput }) =>
       saveProductionOrder(id, input),
     onSuccess: (result, { id }) => {
@@ -227,22 +228,22 @@ export function useOrderMutations(id: number) {
     if (error instanceof MockApiError) toast.error(extractErrorMessage(error))
   }
   return {
-    patch: useMutation({
+    patch: useSaveMutation({
       mutationFn: (patch: OrderHeaderPatch) => patchProductionOrder(id, patch),
       onSuccess: (result) => settle(result, 'Đã lưu'),
       onError,
     }),
-    patchDates: useMutation({
+    patchDates: useSaveMutation({
       mutationFn: (patch: OrderDatesPatch) => patchOrderDates(id, patch),
       onSuccess: (result) => settle(result, 'Đã lưu ngày'),
       onError,
     }),
-    submit: useMutation({
+    submit: useSaveMutation({
       mutationFn: () => submitProductionOrder(id),
       onSuccess: (result) => settle(result, `Đã gửi duyệt ${result.code}`),
       onError,
     }),
-    split: useMutation({
+    split: useSaveMutation({
       mutationFn: ({ lineIds, targetId }: { lineIds: number[]; targetId: number | null }) =>
         splitProductionOrder(id, lineIds, targetId),
       onSuccess: (result) => {
@@ -251,28 +252,28 @@ export function useOrderMutations(id: number) {
       },
       onError,
     }),
-    setStatus: useMutation({
+    setStatus: useSaveMutation({
       mutationFn: ({ status, reason }: { status: number; reason: string }) =>
         setOrderStatus(id, status, reason),
       onSuccess: (result) => settle(result, 'Đã đổi trạng thái'),
       onError,
     }),
-    statusAuto: useMutation({
+    statusAuto: useSaveMutation({
       mutationFn: () => resetOrderStatusAuto(id),
       onSuccess: (result) => settle(result, 'Đã trả về trạng thái tự động'),
       onError,
     }),
-    close: useMutation({
+    close: useSaveMutation({
       mutationFn: (reason: string) => closeProductionOrder(id, reason),
       onSuccess: (result) => settle(result, `Đã đóng đơn ${result.code}`),
       onError,
     }),
-    reopen: useMutation({
+    reopen: useSaveMutation({
       mutationFn: () => reopenProductionOrder(id),
       onSuccess: (result) => settle(result, `Đã mở lại đơn ${result.code}`),
       onError,
     }),
-    setChecks: useMutation({
+    setChecks: useSaveMutation({
       mutationFn: ({ lineId, patch }: { lineId: number; patch: Partial<OrderLineChecks> }) =>
         patchLineChecks(id, lineId, patch),
       onSuccess: (result) => settle(result, 'Đã lưu'),
@@ -324,13 +325,13 @@ export function useDeptMutations(id: number) {
     if (error instanceof MockApiError) toast.error(extractErrorMessage(error))
   }
   return {
-    save: useMutation({
+    save: useSaveMutation({
       mutationFn: ({ code, rows }: { code: string; rows: DeptRowInput[] }) =>
         saveDeptInfo(id, code, rows),
       onSuccess: done('Đã lưu thông tin bộ phận'),
       onError,
     }),
-    approve: useMutation({
+    approve: useSaveMutation({
       mutationFn: ({
         code,
         rows,
@@ -343,7 +344,7 @@ export function useDeptMutations(id: number) {
       onSuccess: done('Đã lưu và duyệt'),
       onError,
     }),
-    decide: useMutation({
+    decide: useSaveMutation({
       mutationFn: ({
         code,
         kind,
@@ -396,7 +397,7 @@ export function useOrderPayables(id: number) {
 
 export function usePatchLinePrice(id: number) {
   const queryClient = useQueryClient()
-  return useMutation({
+  return useSaveMutation({
     mutationFn: ({ lineId, unit_price }: { lineId: number; unit_price: string | null }) =>
       patchLinePrice(id, lineId, { unit_price }),
     onSuccess: (result) => {

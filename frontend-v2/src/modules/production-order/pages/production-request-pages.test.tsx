@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
@@ -18,6 +18,7 @@ vi.mock('@/core/authorization/use-permission', () => ({
 import { appRoutes } from '@/shared/constants/app-routes'
 import { productionRequestApi } from '../api/production-request-api'
 import * as mockApi from '../api/production-request-mock'
+import { OFFLINE_MESSAGE } from '../hooks/use-save-mutation'
 import { getMockDb, resetMockDb } from '../mock/mock-db'
 import { ProductionRequestDetailPage } from './production-request-detail-page'
 import { ProductionRequestFormPage } from './production-request-form-page'
@@ -285,6 +286,25 @@ describe('M3 tạo và sửa Yêu cầu sản xuất', () => {
     await user.click(screen.getByRole('button', { name: 'Lưu' }))
     expect(await screen.findByText('Ngày không hợp lệ')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe(routes.requestEdit(24))
+  })
+
+  it('mất mạng: bấm Lưu báo ngay chưa lưu được, không treo chờ mạng; vẫn ở trang sửa, chữ còn nguyên', async () => {
+    const offline = Object.assign(new Error('Network Error'), { isAxiosError: true, response: undefined })
+    const spy = vi.spyOn(productionRequestApi, 'save').mockRejectedValue(offline)
+    try {
+      const { router, user } = openPage(routes.requestEdit(24))
+      await screen.findByRole('button', { name: 'Chi tiết dòng 1' })
+      await user.type(screen.getByLabelText('Ghi chú'), 'chưa lưu')
+      onlineManager.setOnline(false)
+      await user.click(screen.getByRole('button', { name: 'Lưu' }))
+      await waitFor(() => expect(toastError).toHaveBeenCalledWith(OFFLINE_MESSAGE))
+      expect(spy).toHaveBeenCalled()
+      expect(router.state.location.pathname).toBe(routes.requestEdit(24))
+      expect(screen.getByLabelText<HTMLTextAreaElement>('Ghi chú').value).toContain('chưa lưu')
+    } finally {
+      onlineManager.setOnline(true)
+      spy.mockRestore()
+    }
   })
 
   it('yêu cầu đã duyệt thì không mở được trang sửa', async () => {
