@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 1.4 | 30/12/2026 | NSU209 | Viết lại theo giao diện sáng 29/12 (mã 0f0b42186), vì chủ dự án chốt dùng lại giao diện này trên erp-v2. Luật máy chủ có sau đó mà vẫn đúng với giao diện này thì giữ: điều kiện *Đã có lịch SX*, số còn lại thấp nhất là 0, bỏ *Chờ duyệt* ở phần bộ phận, hủy và đóng đơn, quyền đơn giá theo công ty | bao-CR-810 |
+| 1.4 | 30/12/2026 | NSU209 | Viết lại theo giao diện sáng 29/12 (mã 0f0b42186), vì chủ dự án chốt dùng lại giao diện này trên erp-v2. Luật máy chủ có sau đó mà vẫn đúng với giao diện này thì giữ: điều kiện *Đã có lịch SX*, số còn lại thấp nhất là 0, bỏ *Chờ duyệt* ở phần bộ phận, hủy và đóng đơn, quyền đơn giá theo công ty. Bốn ô duyệt nhãn, khảo sát, dự trù ghi ở chi tiết dòng đơn (A1 chốt 30/12) | bao-CR-810 |
 | 1.3 | 29/12/2026 | NSU209 | Viết theo giao diện mới. Giao diện này và bản tài liệu của nó nằm ở nhánh san-xuat-giao-dien-moi | bao-CR-810 |
 | 1.2 | 26/12/2026 | NSU209 | Nháp, đã sửa theo rà của Agent 4 và bản mẫu 1.1: đổi nơi gia công thì duyệt lại, *Thêm SP* cho đơn không từ yêu cầu, *Chờ tôi duyệt*, ô lọc, nút làm lại khi vào sổ lỗi | Cấp số khi bắt đầu lập trình |
 | 1.1 | 26/12/2026 | NSU209 | Sửa theo plan 0.7 và bản mẫu 1.0: ô *Công ty*, nút *Sửa*, *Đóng đơn* bỏ đặt tay, đơn đã hủy chỉ Quản lý sản xuất đổi, nhắc ba số, cột *HSD còn lại* | |
@@ -136,7 +136,7 @@ Bấm **Đơn không từ yêu cầu**, chọn công ty, nơi gia công, mã hà
 | Công ty, nơi gia công, ghi chú, số lượng, bỏ dòng | Đơn còn *nháp*, *bị trả lại* hoặc *bị từ chối* | Nút **Sửa** ở đầu trang. Máy mở lại trang như lúc lập đơn |
 | Chỉ số đặt hoặc số mẫu của một dòng | Bất cứ lúc nào, trừ đơn đã đóng hoặc đã hủy | **Nút cây viết** ở dòng đó |
 
-**Đổi nơi gia công hoặc công ty** khi đơn đã có bộ phận duyệt thì **cả bảy bộ phận duyệt lại từ đầu**, vì họ đã duyệt cho một nơi khác. Máy báo ngay lúc lưu. Sửa thứ khác thì giữ kết quả đã duyệt.
+**Đổi nơi gia công hoặc công ty** khi đơn đã có bộ phận duyệt thì **cả bảy bộ phận duyệt lại từ đầu**, vì họ đã duyệt cho một nơi khác. Máy báo ngay lúc chọn. *NCC duyệt nhãn* của các dòng cũng về *Chưa duyệt*. Sửa thứ khác thì giữ kết quả đã duyệt.
 
 Với cách thứ hai: bấm **nút cây viết** ở dòng sản phẩm, sửa *SL đặt* hoặc *SL mẫu Lab*, bấm **Lưu** rồi **Xác nhận**.
 
@@ -144,7 +144,20 @@ Sửa số đặt được **cả sau khi đã gửi nơi gia công** và **khô
 
 **Hai người cùng sửa một đơn:** màn này chưa phát hiện được, người bấm *Lưu* sau đè lên người trước. Sửa đơn chung thì nên báo nhau.
 
-### 5.4 Rút lại, nhân bản
+### 5.4 Duyệt nhãn, khảo sát, dự trù của từng dòng
+
+Bấm **nút cây viết** ở dòng sản phẩm, ghi bốn ô này trong chi tiết dòng:
+
+| Ô | Ai ghi | Nghĩa |
+|---|---|---|
+| Trạng thái NCC duyệt nhãn: *Chưa duyệt*, *Đã duyệt* | Vật tư bao bì, Chuyên viên, Quản lý sản xuất | Nơi gia công đã đồng ý nhãn chưa |
+| Khảo sát VTBB: *Chưa khảo sát*, *Đã khảo sát* | Như trên | Đã xem nơi gia công có đủ vật tư bao bì chưa |
+| Đã dự trù nhãn, mã yêu cầu | Như trên | Số phiếu đã dự trù nhãn |
+| Đã dự trù BTP, mã yêu cầu | Nguyên liệu, Chuyên viên, Quản lý sản xuất | Số phiếu đã dự trù bán thành phẩm |
+
+Ghi được từ lúc đơn còn nháp tới khi đơn đóng hoặc hủy. Bốn ô chỉ để theo dõi, **không chặn** việc gì, và tự hiện sang yêu cầu của Kinh doanh. Ví dụ dòng yêu cầu lên hai đơn, một đơn đã duyệt nhãn: yêu cầu ghi *Đã duyệt 1/2 đơn*.
+
+### 5.5 Rút lại, nhân bản
 
 - **Rút lại:** người gửi duyệt rút lại được khi **chưa ai duyệt**. Nút nằm ở thẻ *Lịch sử phê duyệt*. Đơn về nháp để sửa rồi gửi lại.
 - **Nhân bản:** ra một đơn nháp mới cùng công ty, nơi gia công, mã hàng và số lượng. Đơn mới **không** gắn với yêu cầu cũ, nên số đã lên đơn của yêu cầu không đổi. Người bấm là người phụ trách đơn mới.
@@ -482,7 +495,7 @@ Mọi số dưới đây tính cho một dòng đơn, đơn vị gói hoặc cha
 | Phần | Chuyên viên Sản xuất | Quản lý sản xuất | Bộ phận duyệt | Kinh doanh |
 |---|---|---|---|---|
 | Danh sách và chi tiết đơn | Lập, sửa, tách, in, ghi ngày mốc, đổi trạng thái | Như Chuyên viên | Xem | Không mở |
-| Số đặt, nhập kho trong chi tiết dòng | Ghi | Ghi | Xem; riêng Sự cố sửa được *SL mẫu Lab* lúc đang duyệt | Xem số trên yêu cầu |
+| Số đặt, nhập kho trong chi tiết dòng | Ghi | Ghi | Xem; Sự cố sửa *SL mẫu Lab* lúc đang duyệt; Vật tư bao bì, Nguyên liệu ghi ô nhãn, dự trù của mình | Xem số trên yêu cầu |
 | Thông tin bảy bộ phận | Xem | Xem; ghi phần của mình | Ghi phần của mình, xem phần khác | Không thấy |
 | Đóng đơn | Có | Có | Không | Không |
 | Hủy đơn, mở lại đơn | Không | Có | Không | Không |

@@ -151,7 +151,7 @@ Bảng ngoài chỉ hiện các ô chính. Bấm **nút cây viết** để ghi 
 
 Các ô khóa (Mã hàng, Phân loại, Tên hàng, Tên pháp lý, ĐVT) lấy từ danh mục Sản phẩm. Thấy sai thì sửa ở danh mục, không sửa ở đây.
 
-**Duyệt nhãn, khảo sát vật tư bao bì, dự trù nhãn, dự trù BTP không ghi ở yêu cầu.** Máy giữ bốn thông tin này theo dòng của *Đơn hàng sản xuất*, vì một dòng yêu cầu có thể lên hai đơn ở hai nơi gia công. Yêu cầu chỉ xem kết quả, ví dụ *Chưa lên đơn*, *Chưa duyệt*, *Đã duyệt 1/2 đơn* hoặc *Đã duyệt*. Chỗ ghi ở đơn hàng còn chờ chốt, xem điểm 1 ở [mục 13](#13-điểm-còn-chờ-chốt).
+**Duyệt nhãn, khảo sát vật tư bao bì, dự trù nhãn, dự trù BTP không ghi ở yêu cầu.** Máy giữ bốn thông tin này theo dòng của *Đơn hàng sản xuất*, vì một dòng yêu cầu có thể lên hai đơn ở hai nơi gia công. Yêu cầu chỉ xem kết quả, ví dụ *Chưa lên đơn*, *Chưa duyệt*, *Đã duyệt 1/2 đơn* hoặc *Đã duyệt*. Bên Sản xuất ghi ở chi tiết dòng của đơn, xem [tài liệu 14 mục 5.4](14-don-hang-gia-cong.md#54-duyệt-nhãn-khảo-sát-dự-trù-của-từng-dòng).
 
 *Số ngày sản xuất* máy tính: ngày yêu cầu sẵn kho trừ ngày lập yêu cầu. Ví dụ lập 02/01, cần sẵn kho 06/02 thì ghi 35 ngày.
 
@@ -260,7 +260,7 @@ Tài liệu đang viết theo bản mẫu; chốt khác thì sửa đúng mục 
 
 | # | Điểm | Đang viết theo | Mục |
 |---|---|---|---|
-| 1 | Bốn ô duyệt nhãn, khảo sát, dự trù ghi ở đâu trên màn. Đề nghị: thêm vào chi tiết dòng của Đơn hàng sản xuất | Máy giữ theo dòng đơn, màn chưa có ô ghi | 6.3 |
+| 1 | Bốn ô duyệt nhãn, khảo sát, dự trù ghi ở đâu | Đã chốt 30/12: chi tiết dòng của Đơn hàng sản xuất; yêu cầu chỉ xem | 6.3 |
 | 2 | Bỏ phần còn lại Kinh doanh không cần nữa | Đã làm: nút *Bỏ phần còn lại* ở thẻ *Chờ lên đơn* | 6.4 |
 | 3 | Mã A đã đóng đơn, mã B chưa lên đơn: yêu cầu có *Hoàn thành* không. Đề nghị: còn dòng chờ lên đơn thì chưa *Hoàn thành* | Plan mục 5.2, chưa nói tới dòng chưa có đơn | 9 |
 | 4 | Kinh doanh có sửa được yêu cầu nháp của người cùng phòng không, hay chỉ xem | Plan ghi *lập, sửa, xem* của phòng mình | 3, 11 |
