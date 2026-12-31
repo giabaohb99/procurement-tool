@@ -20,6 +20,7 @@ from app.core.logging_codes import AI_CHANNEL_MCP
 from app.core.request_context import current_ai_channel
 from app.core.scoping import apply_scope
 from app.modules.bom.card_controller import get_card
+from app.modules.bom.content_access import ensure_product_bom_allowed
 from app.modules.bom.controller import list_bom_headers
 from app.modules.bom.explode_controller import explode
 from app.modules.bom.schema import BomExplodeRequest
@@ -38,6 +39,8 @@ CODE_MAX_LEN = 100
 NOT_FOUND = "Không tìm thấy bản định mức, hoặc bạn không được xem."
 DENIED_BOM = "định mức sản phẩm"
 DENIED_PRODUCT = "sản phẩm"
+DENIED_THIS_BOM = "định mức của mã này"
+NO_ACTIVE = "Mã này chưa có bản định mức đang hiệu lực, hoặc có mà người hỏi không được xem: nói đủ hai khả năng."
 PRIVATE_ONLY = ("Công thức sản phẩm là dữ liệu nhạy cảm nên trợ lý chỉ trả lời trong cuộc trò chuyện RIÊNG (chat riêng đã liên "
                 "kết với bot, hoặc Trợ lý trên web ERP), hoặc qua cổng MCP khi quản trị đã bật nhóm định mức. Hãy hỏi lại ở "
                 "đó, hoặc xem ở màn Định mức.")
@@ -58,6 +61,15 @@ def _find_product(ctx: ToolContext, args: dict):
         return query.filter(Product.id == pid).first()
     code = cut(args.get("product_code"), CODE_MAX_LEN)
     return query.filter(Product.code == code).first() if code else None
+
+
+def _is_bom_denied(ctx: ToolContext, product_id: int) -> bool:
+    """Mã xem được nhưng định mức CỦA loại mã đó thì không (duoc-CR-945): phải báo thiếu quyền, đừng báo là chưa có định mức."""
+    try:
+        ensure_product_bom_allowed(ctx.db, ctx.user, product_id)
+    except HTTPException:
+        return True
+    return False
 
 
 def _active_boms(ctx: ToolContext, product_id: int, processor_id) -> list[dict]:
@@ -111,6 +123,8 @@ def product_bom_card(ctx: ToolContext, args: dict) -> dict:
     product = _find_product(ctx, args)
     if product is None:
         return {"error": "Không tìm thấy mã, hoặc bạn không được xem."}
+    if _is_bom_denied(ctx, product.id):
+        return denied(DENIED_THIS_BOM)
     base = {"product_code": product.code, "product_name_text": cut(product.name)}
     bom_id = clamp_int(args.get("bom_id"), 0, 0, 2**62)
     if not bom_id:
@@ -120,7 +134,7 @@ def product_bom_card(ctx: ToolContext, args: dict) -> dict:
         boms = _active_boms(ctx, product.id, proc)
         chosen, candidates = _choose(boms)
         if not boms:
-            return {**base, "bom": None, "note": "Mã này chưa có bản định mức đang hiệu lực."}
+            return {**base, "bom": None, "note": NO_ACTIVE}
         if chosen is None:
             return {**base, "bom": None, "candidates": [_candidate(b) for b in candidates],
                     "note": "Mã có nhiều bản đang hiệu lực: hỏi người dùng chọn rồi gọi lại với bom_id (hoặc processor_id)."}
@@ -166,6 +180,9 @@ def _explode_target(ctx: ToolContext, args: dict) -> tuple[int | None, dict | No
     code = cut(args.get("product_code"), CODE_MAX_LEN)
     if not code:
         return None, {"error": "Thiếu bom_id hoặc product_code."}
+    product = _find_product(ctx, {"product_code": code}) if ctx.can("product") else None
+    if product is not None and _is_bom_denied(ctx, product.id):
+        return None, denied(DENIED_THIS_BOM)
     params = {"q": code, "status": [int(BomStatus.ACTIVE)], "page": 1, "page_size": 50}
     boms = [b for b in call_route(list_bom_headers, ctx.db, ctx.user, params).get("items", [])
             if str(b.get("product_code", "")).upper() == code.upper()]

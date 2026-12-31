@@ -30,6 +30,7 @@ ALLOWED_IMPORTS = {
     "app.core.logging_codes": {"AI_CHANNEL_MCP"},
     "app.core.request_context": {"current_ai_channel"},
     "app.core.scoping": {"apply_scope"},
+    "app.modules.bom.content_access": {"ensure_product_bom_allowed"},     # duoc-CR-945: chỉ kiểm quyền, không trả dữ liệu
     "app.modules.bom.card_controller": {"get_card"},
     "app.modules.bom.controller": {"list_bom_headers"},
     "app.modules.bom.explode_controller": {"explode"},
@@ -70,7 +71,7 @@ def test_cua_co_that_va_chi_import_trong_danh_sach_trang():
             seen.setdefault(module, set()).update(names)
     #  Mọi module của bom được nhập đều nằm trong tập route / lược đồ cho phép (không nhập module định mức nào khác).
     bom_modules = {m for m in seen if m.startswith("app.modules.bom")}
-    assert bom_modules == {"app.modules.bom.card_controller", "app.modules.bom.controller", "app.modules.bom.explode_controller",
+    assert bom_modules == {"app.modules.bom.card_controller", "app.modules.bom.content_access", "app.modules.bom.controller", "app.modules.bom.explode_controller",
                            "app.modules.bom.schema"}
 
 

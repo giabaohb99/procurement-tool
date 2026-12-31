@@ -71,6 +71,21 @@ def test_ma_khong_co_va_ban_khong_co_cung_mot_khuon(env):
     assert run(db, user, CARD, {"product_code": "BTPR9001", "bom_id": s.hh.id})["error"].startswith("Không tìm thấy")
 
 
+def test_packaging_only_reader_is_told_no_permission_for_semi_finished_bom(env):
+    """duoc-CR-945: mã xem được mà định mức của loại mã đó thì không: phải nói thiếu quyền, trước đây nói là mã chưa có định mức."""
+    db, s, world, _user = env
+    world.grant("a2", "product", "all", actions=("read",))
+    world.grant("a2", "bom", "all", actions=("read",))
+    other = world.actor("a2").user
+    denied = {"denied": True, "reason": "Bạn không có quyền xem định mức của mã này."}
+    assert run(db, other, CARD, {"product_code": "BTPR9001"}) == denied
+    assert run(db, other, CARD, {"product_code": "BTPR9001", "bom_id": s.btpr.id}) == denied
+    assert run(db, other, EXPLODE, {"product_code": "BTPR9001", "qty": 10}) == denied
+    finished = run(db, other, CARD, {"product_id": s.p.hh.id, "bom_id": s.hh.id})
+    assert finished["lines"] and "chưa được cấp quyền xem" in finished["note"]
+    assert views(db, other.id) == []
+
+
 # ── kênh: chỉ chat riêng hoặc MCP ─────────────────────────────────────────────────
 def test_chat_nhom_va_tai_khoan_lui_bi_tu_choi_chat_rieng_va_mcp_duoc(env):
     db, s, world, user = env

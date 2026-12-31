@@ -2055,6 +2055,17 @@ Lịch sử mua hàng ở trang sản phẩm và trang nhà cung cấp nay lọc
 
 Mã nguồn: `purchase_history/controller.py`, `purchase_history/list_filter_service.py`, `purchase-history-qty-range.tsx`, `purchase-history-columns.tsx`, `use-purchase-history-filters.ts`
 
+## duoc-CR-945-tro-ly-noi-ro-thieu-quyen-dinh-muc | Trợ lý nói rõ là không có quyền khi hỏi định mức không được xem
+
+- status: xong
+- date: 2026-12-31
+- pic: NSU231
+- tag: Được
+
+Người chỉ có quyền xem định mức thành phẩm mà hỏi Trợ lý về định mức của một bán thành phẩm thì trước đây Trợ lý trả lời là mã đó chưa có định mức, dễ làm người hỏi hiểu sai. Nay Trợ lý, bot và cổng MCP đều trả lời là không có quyền xem định mức của mã đó.
+
+Mã nguồn: `product_bom_tool.py`, `test_cong_cu_san_pham_cr821_dinh_muc.py`, `test_ai_cua_dinh_muc_cr821.py`
+
 ## duoc-CR-944-vai-tro-xem-dinh-muc-ban-thanh-pham | Thêm ba vai trò chỉ xem thông tin thành phẩm, định mức thành phẩm và định mức bán thành phẩm
 
 - status: xong
