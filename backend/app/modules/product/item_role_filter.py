@@ -3,6 +3,7 @@
 Thu mua chỉ làm việc với mã loại 0 (chưa phân), 1 (vật tư bao bì), 2 (nguyên liệu). Mã loại 3 đến 5 (bán thành phẩm,
 thành phẩm, phí dịch vụ) do Kho và Sản xuất nạp về sau không được hiện ở danh sách, ô chọn, công cụ AI, số đếm trang chủ
 của Thu mua — trừ khi người gọi nói rõ loại mã muốn xem.
+Riêng hai công cụ AI tra cứu (`product_search`, `erp_read` resource product) tìm đủ mọi loại trong phạm vi người hỏi (duoc-CR-946).
 
 CHỈ dùng cho đường tìm / liệt kê. Đường tra ĐÚNG MỘT MÃ (lấy theo id, theo mã), nhập CSV / Excel, chống trùng, lịch sử mua,
 Giá nguyên vật liệu, tự điền dòng chứng từ KHÔNG được lọc: chứng từ cũ vẫn phải tìm thấy mã của nó.

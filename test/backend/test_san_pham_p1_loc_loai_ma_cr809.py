@@ -106,18 +106,35 @@ def ai_ctx(db, world, monkeypatch):
     return ToolContext(db=db, user=user)
 
 
-def test_ai_tools_search_only_purchasing_roles(db, ai_ctx):
-    from app.modules.assistant.tools import catalog, draft_tool, market_tool
+def test_ai_draft_and_market_tools_match_only_purchasing_roles(db, ai_ctx):
+    from app.modules.assistant.tools import draft_tool, market_tool
 
     _seed_six_roles(db)
-    found = {r["code"] for r in catalog.product_search(ai_ctx, {"keyword": KEY, "limit": 50})["items"]}
-    assert found == {"LM0", "LM1", "LM2"}
     _, candidates = draft_tool._match_product(db, KEY)
     assert {c["code"] for c in candidates} <= {"LM0", "LM1", "LM2"} and candidates
     _, candidates = market_tool._resolve_product(ai_ctx, KEY)
     assert {c["code"] for c in candidates} == {"LM0", "LM1", "LM2"}
     codes, _ = market_tool._product_codes_for(ai_ctx, KEY, "")
     assert set(codes) == {"LM0", "LM1", "LM2"}
+
+
+def test_ai_lookup_finds_every_type_with_purchasing_items_first(db, ai_ctx):
+    """duoc-CR-946: hỏi thông tin một thành phẩm thì phải ra, mà từ khóa chung vẫn ưu tiên mã Thu mua hay dùng."""
+    from app.modules.assistant.tools.catalog import product_search
+    from app.modules.assistant.tools.erp_read_tool import _erp_read
+
+    _seed_six_roles(db)
+    items = product_search(ai_ctx, {"keyword": KEY, "limit": 50})["items"]
+    assert [r["code"] for r in items] == ["LM0", "LM1", "LM2", "LM3", "LM4", "LM5"]
+    assert items[4]["item_role_label"] == "Thành phẩm"
+    assert [r["code"] for r in product_search(ai_ctx, {"keyword": KEY, "limit": 2})["items"]] == ["LM0", "LM1"]
+    assert product_search(ai_ctx, {"keyword": "LM4", "limit": 1})["items"][0]["code"] == "LM4"
+
+    def read(**filters):
+        return {r["code"] for r in _erp_read(ai_ctx, {"resource": "product", "filters": {"search": KEY, **filters}})["items"]}
+
+    assert read() == {"LM0", "LM1", "LM2", "LM3", "LM4", "LM5"}
+    assert read(item_role=4) == {"LM4"}
 
 
 def test_ai_exact_code_lookups_are_not_filtered(db, ai_ctx):

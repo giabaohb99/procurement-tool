@@ -12,7 +12,7 @@ Gác quyền (thực tế trong mã, khác chữ ở tài liệu vì `purchase_h
 import json
 from datetime import date
 
-from sqlalchemy import func, or_
+from sqlalchemy import case, func, or_
 
 from app.core.scoping import apply_scope, scope_condition
 from app.core.status_codes import CONTRACT_STATUS
@@ -88,7 +88,8 @@ def product_search(ctx: ToolContext, args: dict) -> dict:
         apply_scope(ctx.db.query(Product), Product, "product", ctx.user, ctx.profile)
         .filter(or_(Product.code.like(like), Product.name.like(like),
                     Product.hh_code.like(like), Product.hh_name.like(like)))
-        .filter(purchasing_item_role_condition())   # duoc-CR-809: Thu mua chỉ thấy loại mã 0, 1, 2
+        #  duoc-CR-946: tìm cả thành phẩm, bán thành phẩm (theo đúng phạm vi của người hỏi). Trúng mã đứng đầu, rồi tới mã Thu mua hay dùng.
+        .order_by(case((Product.code == kw, 0), (purchasing_item_role_condition(), 1), else_=2), Product.code, Product.id)
         .limit(limit + 1)
         .all()
     )
@@ -96,7 +97,7 @@ def product_search(ctx: ToolContext, args: dict) -> dict:
     image_counts = _count_product_images(ctx.db, [r.id for r in page])
     items = [
         {"code": r.code, "name": r.name, "item_group": r.item_group,
-         "unit": r.unit, "hh_code": r.hh_code, "image_count": image_counts.get(r.id, 0)}
+         "item_role_label": r.item_role_label, "unit": r.unit, "hh_code": r.hh_code, "image_count": image_counts.get(r.id, 0)}
         for r in page
     ]
     return _page(items, len(rows) > limit)
@@ -724,6 +725,8 @@ SPECS: list[ToolSpec] = [
         name="product_search",
         description="Tra mã hàng theo mã/tên/mô tả. Dùng khi người hỏi mô tả sản phẩm bằng "
                     "lời (vd 'thùng carton 5 lớp') để tìm ra product_code trước khi gọi tool khác. "
+                    "item_role_label = loại mã (vật tư bao bì, nguyên liệu, bán thành phẩm, thành phẩm...); lập yêu cầu mua hàng "
+                    "thì ưu tiên vật tư bao bì, nguyên liệu, chỉ lấy thành phẩm / bán thành phẩm khi người dùng nói rõ. "
                     "Mỗi dòng có image_count = số ảnh sản phẩm của mã (0 là chưa có ảnh); "
                     "không trả đường dẫn ảnh.",
         parameters={

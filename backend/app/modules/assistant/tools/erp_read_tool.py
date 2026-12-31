@@ -22,6 +22,7 @@ from urllib.parse import quote
 
 from fastapi import HTTPException
 
+from app.core.product_codes import ItemRole
 from app.core.scoping import apply_scope
 from app.core.status_codes import CONTRACT_STATUS, PO_DOCUMENT_STATUS
 
@@ -58,6 +59,7 @@ class Resource:
     hide_without_supplier: tuple[str, ...] = ()
     decorate: Callable[[dict], dict] | None = None
     list_fn: Callable | None = None           # (ctx, params, page, size) -> {total, items} khi không gọi route danh sách
+    default_params: dict = field(default_factory=dict)   # tham số gửi kèm khi AI không tự lọc trường đó
     max_page_size: int = MAX_PAGE_SIZE        # route có trần nhỏ hơn (diễn đàn 50)
 
 
@@ -233,7 +235,8 @@ RESOURCES: dict[str, Resource] = {r.key: r for r in (
              filters=("search", "item_group", "unit", "is_active", "item_role", "brand_id"),
              list_route=_route("product.controller", "list_products"),
              detail=_route_detail("product.controller", "get_product", "pid"), detail_url="/production/products/{id}",
-             decorate=_product_deco),
+             #  duoc-CR-946: đường danh sách mặc định chỉ trả mã của Thu mua; AI đọc đủ mọi loại, phạm vi người hỏi vẫn áp.
+             default_params={"item_role": ",".join(str(int(r)) for r in ItemRole)}, decorate=_product_deco),
     Resource("contract", "Hợp đồng", "contract", "/production/contracts",
              fields=("id", "code", "title", "party_type_label", "party_code", "party_name", "contract_type_label",
                      "start_date", "end_date", "signed", "status", "status_label", "expiry_label", "company_id"),
@@ -288,7 +291,7 @@ def _list_page(ctx: ToolContext, res: Resource, params: dict, page: int, size: i
         return res.list_fn(ctx, params, page, size)
     from .route_call import call_route
 
-    return call_route(res.list_route(), ctx.db, ctx.user, {**params, "page": page, "page_size": size})
+    return call_route(res.list_route(), ctx.db, ctx.user, {**res.default_params, **params, "page": page, "page_size": size})
 
 
 def _erp_read(ctx: ToolContext, args: dict) -> dict:

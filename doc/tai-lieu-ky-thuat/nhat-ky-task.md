@@ -2055,6 +2055,17 @@ Lịch sử mua hàng ở trang sản phẩm và trang nhà cung cấp nay lọc
 
 Mã nguồn: `purchase_history/controller.py`, `purchase_history/list_filter_service.py`, `purchase-history-qty-range.tsx`, `purchase-history-columns.tsx`, `use-purchase-history-filters.ts`
 
+## duoc-CR-946-tro-ly-tim-duoc-thanh-pham | Trợ lý tìm được thông tin thành phẩm và bán thành phẩm
+
+- status: xong
+- date: 2026-12-31
+- pic: NSU231
+- tag: Được
+
+Trước đây hỏi Trợ lý thông tin của một thành phẩm thì Trợ lý trả lời là không tìm thấy, dù người hỏi mở trang sản phẩm vẫn xem được, vì phần tìm kiếm chỉ xét mã của Thu mua. Nay Trợ lý, bot và cổng MCP tìm được mọi loại mã mà người hỏi có quyền xem. Mã bao bì và nguyên liệu vẫn xếp trước để việc mua hàng không bị lẫn. Định mức vẫn cần quyền riêng.
+
+Mã nguồn: `catalog.py`, `erp_read_tool.py`, `test_san_pham_p1_loc_loai_ma_cr809.py`
+
 ## duoc-CR-945-tro-ly-noi-ro-thieu-quyen-dinh-muc | Trợ lý nói rõ là không có quyền khi hỏi định mức không được xem
 
 - status: xong

@@ -146,6 +146,7 @@ def test_assistant_tools_follow_the_limit(env, limited):
     ctx = ToolContext(db=env.db, user=env.user)
     assert product_search(ctx, {"keyword": env.p.nlt1.code})["items"] == []
     assert product_search(ctx, {"keyword": env.p.cht.code})["items"]
+    assert product_search(ctx, {"keyword": env.p.hh.code})["items"] == []          # duoc-CR-946: AI tìm cả thành phẩm, giới hạn vẫn áp
     assert env.p.hh.code not in str(recent_purchases(ctx, {})["items"])
     assert "items" not in product_purchase_history(ctx, {"product_code": env.p.hh.code})
     assert product_purchase_history(ctx, {"product_code": env.p.cht.code})["total"] == 1
