@@ -19,7 +19,6 @@ from app.modules.product.model import Product
 from .explode import explode_bom
 from .content_access import BomAccess
 from .content_lines import prune_exploded
-from .formula_view_log import formula_bom_ids_from_lines
 from .material_need_service import calculate_extra
 from .model import Bom
 from .quantity_math import BomExplodeError
@@ -51,10 +50,10 @@ def _load_component_names(db: Session, product_ids: set[int]) -> dict[int, str]:
 
 
 def build_bom_sheet(db: Session, bom: Bom, levels: str, qty: Decimal, *, with_waste: bool = False, access: BomAccess) -> dict:
-    """`{mode, qty, bom, lines, warnings, formula_bom_ids, rows}`.
+    """`{mode, qty, bom, lines, warnings, shown_pairs, rows}`.
 
-    `lines` là dòng thô cho phiếu in; `rows` là dòng phẳng cho Excel (đã dựng sẵn cho cả hai dạng); `formula_bom_ids` là các bản có dòng
-    nguyên liệu, phụ gia trong dữ liệu vừa dựng (để ghi `formula_view`). `with_waste`: số của phần *Tính vật tư* (duoc-CR-924), tức một
+    `lines` là dòng thô cho phiếu in; `rows` là dòng phẳng cho Excel (đã dựng sẵn cho cả hai dạng); `shown_pairs` là các
+    cặp `(bản, vai dòng)` trong dữ liệu vừa dựng (để ghi `formula_view` và kiểm lại quyền). `with_waste`: số của phần *Tính vật tư* (duoc-CR-924), tức một
     tầng cũng nhân theo `qty`, và `qty` cộng số làm thêm từ các khoản hao hụt.
     """
     detail = serialize_bom_detail(db, bom, view=access.load_view(db, bom.id))
@@ -63,9 +62,9 @@ def build_bom_sheet(db: Session, bom: Bom, levels: str, qty: Decimal, *, with_wa
                  "component_name": ln["component_name"] or ln["component_text"], "role_label": ln["line_role_label"],
                  "qty": ln["qty"], "unit_name": ln["unit_name"], "supplied_by_label": ln["supplied_by_label"],
                  "loss_pct": ln["loss_pct"], "note": ln["note"]} for ln in detail["lines"]]
-        ids = formula_bom_ids_from_lines((ln["bom_id"], ln["line_role"]) for ln in detail["lines"])
+        pairs = [(bom.id, None)] + [(ln["bom_id"], ln["line_role"]) for ln in detail["lines"]]
         return {"mode": "levels_1", "qty": None, "bom": _head(detail), "lines": detail["lines"], "warnings": detail["warnings"],
-                "formula_bom_ids": ids, "rows": rows}
+                "shown_pairs": pairs, "rows": rows}
     try:
         if with_waste:
             qty += calculate_extra(db, bom.id, qty)[0]
@@ -78,6 +77,6 @@ def build_bom_sheet(db: Session, bom: Bom, levels: str, qty: Decimal, *, with_wa
              "component_name": ln["component_name"] or ln["component_text"], "role_label": ", ".join(bc.BOM_LINE_ROLE_SET.label_of(str(r)) for r in ln["line_roles"]),
              "qty": ln["qty"], "unit_name": ln["unit_name"], "supplied_by_label": bc.BOM_SUPPLIER_SET.label_of(str(ln["effective_supplied_by"])),
              "loss_pct": None, "note": ""} for ln in lines]
-    ids = formula_bom_ids_from_lines((ln["parent_bom_id"], r) for ln in lines for r in ln["line_roles"])
+    pairs = [(bom.id, None)] + [(ln["parent_bom_id"], r) for ln in lines for r in ln["line_roles"]]
     return {"mode": "levels_1" if levels == "1" else "all", "qty": qty, "bom": _head(detail), "lines": lines,
-            "warnings": result.warnings, "formula_bom_ids": ids, "rows": rows}
+            "warnings": result.warnings, "shown_pairs": pairs, "rows": rows}

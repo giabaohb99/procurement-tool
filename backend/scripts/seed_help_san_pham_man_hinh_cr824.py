@@ -444,7 +444,7 @@ TREE["children"].extend([
 <p>Công thức định mức là bí mật của công ty, nên hệ thống ghi lại ai mở công thức. Bài này nói hai chỗ bạn sẽ thấy trên màn. Nội dung đầy đủ về cách ghi, thời gian giữ, công tắc tắt bật nằm ở {ref(CR820_THOI_GIAN, "bài Hệ thống ghi thời gian bạn xem công thức định mức")}.</p>
 
 <h2>1. Dòng ghi nhận lượt xem (ai cũng thấy)</h2>
-<p>Khi bạn mở một bản có nguyên liệu hoặc phụ gia, dưới đầu phiếu hiện dòng <em>Lượt xem công thức của bạn được ghi lại (giờ mở, thời gian xem)</em>. Bấm <strong>Chi tiết</strong> để đọc lời giải thích đầy đủ, <strong>Thu gọn</strong> để đóng. Dòng này hiện ở trang bản và ở tab <strong>Định mức</strong> của mã. Không có dòng này nghĩa là bản không có công thức nhạy cảm hoặc công tắc ghi đang tắt.</p>
+<p>Khi bạn mở một bản có bán thành phẩm, nguyên liệu hoặc phụ gia, dưới đầu phiếu hiện dòng <em>Lượt xem công thức của bạn được ghi lại (giờ mở, thời gian xem)</em>. Bấm <strong>Chi tiết</strong> để đọc lời giải thích đầy đủ, <strong>Thu gọn</strong> để đóng. Dòng này hiện ở trang bản và ở tab <strong>Định mức</strong> của mã. Không có dòng này nghĩa là bản không có công thức nhạy cảm hoặc công tắc ghi đang tắt.</p>
 <p>Hệ thống không ghi bạn xem dòng nào, không chụp màn hình, không ghi nội dung bạn gõ. Số liệu không dùng để chấm năng suất.</p>
 
 <h2>2. Khối Ai đã xem bản này (chỉ người có quyền duyệt định mức)</h2>
@@ -967,6 +967,7 @@ Bên dưới là bảng <strong>Giấy tờ</strong>. Nhãn <em>Giấy tờ: h�
 <li>Trang này cần quyền <strong>Lịch sử thay đổi</strong> của sản phẩm, xem được sản phẩm thôi thì chưa đủ.</li>
 <li>Vào được rồi, bạn chỉ thấy dòng của những đối tượng mình có quyền xem. Ví dụ không có quyền xem định mức thì không có dòng định mức nào.</li>
 <li>Lượt <strong>Xem công thức</strong> không hiện sẵn; chọn đúng hành động đó mới thấy.</li>
+<li>Dòng đỏ <strong>Xem khi không có quyền</strong>: dữ liệu định mức đã lọt tới người không được cấp quyền. Quản trị cũng nhận chuông. Gặp dòng này thì báo bộ phận kỹ thuật ngay. Người được cấp quyền nhầm thì vẫn là có quyền nên không hiện ở đây.</li>
 <li>Hồ sơ và giấy tờ pháp lý nằm ở đối tượng <strong>Tên pháp lý</strong>; cặp mã nhà cung cấp nằm ở <strong>Sản phẩm &amp; Vật tư</strong>.</li>
 <li>Trên điện thoại, mỗi lượt là một thẻ.</li>
 </ul>""",

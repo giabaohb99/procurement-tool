@@ -156,6 +156,12 @@ describe('ProductHistoryTimeline', () => {
       expect(screen.queryByText(/không đo được/)).toBeNull()
     })
 
+    it('marks a view without permission in red', () => {
+      state.query = viewEntry({ action: 'formula_view_denied', action_label: 'Xem khi không có quyền' })
+      renderTimeline()
+      expect(screen.getByText('Xem khi không có quyền')).toHaveClass('text-destructive')
+    })
+
     it('dòng khác không phải xem công thức thì không hiện dù có khóa', () => {
       state.query = viewEntry({ action: 'bom_lines', view_sessions: 3, view_visible_seconds: 5, view_active_seconds: 5 })
       renderTimeline()

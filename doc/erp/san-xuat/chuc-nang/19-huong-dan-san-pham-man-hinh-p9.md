@@ -107,7 +107,7 @@ Thanh phân đoạn của trang bản (**Thông tin**, **Dòng thành phần**, 
 ## 5c. Nhật ký sản phẩm (bài *Nhật ký sản phẩm: ai đã đổi gì ở mã, định mức và danh mục*, duoc-CR-915)
 
 - Dùng `GET /api/audit-logs?entity__in=...` với chín đối tượng: sản phẩm, định mức, tên pháp lý, thương hiệu, thuộc tính, mẫu thuộc tính, nhóm thuộc tính, phân loại hàng, đơn vị tính. Hồ sơ và giấy tờ pháp lý ghi dưới tên pháp lý; cặp mã nhà cung cấp ghi dưới sản phẩm.
-- Ô **Tìm trong nội dung**, **Mọi đối tượng** (chỉ bày thứ người xem có quyền), **Mọi hành động**, khoảng ngày; bộ lọc giữ trên địa chỉ trang. Bấm dòng xem đủ nội dung và nút **Mở trang ...** (dòng xóa không có nút). Lượt **Xem công thức** chỉ hiện khi chọn đúng hành động đó.
+- Ô **Tìm trong nội dung**, **Mọi đối tượng** (chỉ bày thứ người xem có quyền), **Mọi hành động**, khoảng ngày; bộ lọc giữ trên địa chỉ trang. Bấm dòng xem đủ nội dung và nút **Mở trang ...** (dòng xóa không có nút). Lượt **Xem công thức** chỉ hiện khi chọn đúng hành động đó. Dòng đỏ **Xem khi không có quyền** (duoc-CR-947) luôn hiện, kèm chuông cho quản trị.
 - Che câu như Nhật ký hệ thống (duoc-CR-816). Hai màn dùng chung một bảng nên Nhật ký hệ thống cũng có thẻ điện thoại.
 
 ## 5d. Tra theo thuộc tính (bài *Tra theo thuộc tính: tìm mã theo cổ chai, dung tích, chất liệu*, duoc-CR-915)

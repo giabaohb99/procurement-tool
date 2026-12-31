@@ -40,7 +40,7 @@ def test_print_all_levels_explodes_by_qty_and_logs_each_bom_with_formula_lines(s
     body = data(c.get(f"/api/boms/{sample.hh.id}/print", params={"levels": "all", "qty": 100}))
     assert body["mode"] == "all" and float(body["qty"]) == 100 and {ln["level"] for ln in body["lines"]} == {1, 2}
     assert fk_db.query(AuditLog).filter_by(entity_id=sample.btpr.id, action="formula_view").count() == 1     # bản ruột có nguyên liệu
-    assert fk_db.query(AuditLog).filter_by(entity_id=sample.hh.id, action="formula_view").count() == 0         # bản bao bì thì không
+    assert fk_db.query(AuditLog).filter_by(entity_id=sample.hh.id, action="formula_view").count() == 1       # bản có ruột (duoc-CR-947)
 
 
 def test_all_levels_carry_component_names_in_print_and_excel(sample, world, client_as):  # noqa: F811

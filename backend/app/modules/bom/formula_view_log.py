@@ -1,6 +1,6 @@
 """Dấu vết *Xem công thức* (`formula_view`) cho các đường ĐỌC định mức (duoc-CR-816, quyết 6).
 
-Chỉ dòng vai nguyên liệu (9) và phụ gia (10) là "công thức"; bản chỉ có bao bì, ruột không ghi. Một dòng nhật ký mỗi (người, bản, KÊNH AI)
+"Công thức" là dòng vai bán thành phẩm (8, thêm ở duoc-CR-947), nguyên liệu (9), phụ gia (10); bản chỉ có bao bì không ghi. Một dòng nhật ký mỗi (người, bản, KÊNH AI)
 trong 10 phút (mốc theo ĐỒNG HỒ CƠ SỞ DỮ LIỆU, vì `created_at` của nhật ký là `server_default now()` và Python / MySQL có thể lệch
 múi giờ), tối đa `MAX_ROWS` bản mỗi lượt (dòng cuối ghi *và N bản khác*), ghi bằng MỘT câu chèn qua `core.audit.record_many`.
 
@@ -19,33 +19,38 @@ from app.core.bom_codes import BomLineRole
 from app.core.logging_codes import AI_CHANNEL_LABELS, AI_CHANNEL_NONE
 from app.core.request_context import current_ai_channel
 
+from .view_right_check import report_denied_views
+
 log = logging.getLogger("app.bom")
 ENTITY = "bom"
-FORMULA_ROLES = frozenset({int(BomLineRole.RAW_MATERIAL), int(BomLineRole.ADDITIVE)})
+FORMULA_ROLES = frozenset({int(BomLineRole.INTERMEDIATE), int(BomLineRole.RAW_MATERIAL), int(BomLineRole.ADDITIVE)})
 DEDUP_MINUTES = 10
 MAX_ROWS = 100
 
 
 def formula_bom_ids_from_lines(lines: Iterable[tuple[int, int]]) -> list[int]:
-    """Id bản có ít nhất một dòng vai 9, 10, từ các cặp `(bom_id, line_role)` ĐÃ DỰNG để trả (không truy vấn thêm)."""
+    """Id bản có ít nhất một dòng vai 8, 9, 10, từ các cặp `(bom_id, line_role)` ĐÃ DỰNG để trả (không truy vấn thêm)."""
     return sorted({int(b) for b, role in lines if int(role) in FORMULA_ROLES})
 
 
-def log_lines_views(db: Session, user_id: int, lines: Iterable[tuple[int, int]], via: str) -> int:
-    """Như `log_formula_views` nhưng nhận cặp `(bom_id, line_role)`: dựng danh sách id nằm TRONG khối bắt lỗi (đổi hình dạng dữ liệu trả về
-    không được làm hỏng đường đọc)."""
+def log_lines_views(db: Session, user_id: int, lines: Iterable[tuple[int, int | None]], via: str) -> int:
+    """Như `log_formula_views` nhưng nhận cặp `(bom_id, line_role)` vừa trả, và kiểm lại quyền trên MỌI bản đó, kể cả bản chỉ có bao bì
+    (`view_right_check.py`). Dựng danh sách id nằm TRONG khối bắt lỗi: đổi hình dạng dữ liệu trả về không được làm hỏng đường đọc.
+    Vai `None` là chỉ trả đầu phiếu."""
     try:
-        ids = formula_bom_ids_from_lines(lines)
+        lines = list(lines)
+        ids = formula_bom_ids_from_lines((b, role) for b, role in lines if role is not None)
     except Exception:  # noqa: BLE001 — dấu vết hỏng không được làm hỏng việc đọc
         log.exception("Không dựng được danh sách bản có công thức để ghi dấu xem (người %s)", user_id)
         return 0
+    report_denied_views(db, user_id, lines, via)
     return log_formula_views(db, user_id, ids, via)
 
 
 def log_detail_views(db: Session, user_id: int, detail: dict, via: str) -> int:
-    """Ghi `formula_view` cho gói chi tiết bản (`serialize_bom_detail`) vừa dựng, nếu nó có dòng vai 9, 10."""
+    """Ghi `formula_view` cho gói chi tiết bản (`serialize_bom_detail`) vừa dựng, nếu nó có dòng công thức."""
     try:
-        pairs = [(ln["bom_id"], ln["line_role"]) for ln in detail.get("lines") or []]
+        pairs = [(detail["id"], None)] + [(ln["bom_id"], ln["line_role"]) for ln in detail.get("lines") or []]
     except Exception:  # noqa: BLE001
         log.exception("Gói chi tiết bản định mức không có dạng mong đợi (người %s)", user_id)
         return 0

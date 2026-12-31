@@ -30,6 +30,7 @@ export const PRODUCT_LOG_ACTIONS: readonly { value: string; label: string }[] = 
   { value: 'legal_change', label: 'Đổi hồ sơ pháp lý' },
   { value: 'attribute_change', label: 'Đổi từ điển thuộc tính' },
   { value: 'formula_view', label: 'Xem công thức' },
+  { value: 'formula_view_denied', label: 'Xem khi không có quyền' },
   { value: 'print', label: 'In' },
   { value: 'import', label: 'Nhập dữ liệu' },
 ]

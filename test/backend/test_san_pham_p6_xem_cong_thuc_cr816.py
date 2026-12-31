@@ -36,9 +36,9 @@ def test_formula_view_is_a_labelled_view_action():
     assert label_of_action("formula_view") == "Xem công thức" and group_of_action("formula_view") == ACTION_GROUP_VIEW
 
 
-def test_formula_bom_ids_keeps_only_raw_material_and_additive_roles():
+def test_formula_bom_ids_keeps_only_formula_roles():
     lines = [(1, 8), (1, 1), (2, 9), (2, 9), (3, 10), (4, 11), (5, 13)]
-    assert fvl.formula_bom_ids_from_lines(lines) == [2, 3]
+    assert fvl.formula_bom_ids_from_lines(lines) == [1, 2, 3]            # vai 8 (bán thành phẩm) tính từ duoc-CR-947
 
 
 def test_record_many_inserts_all_rows_in_one_statement_without_commit(db):
@@ -128,20 +128,20 @@ def test_open_detail_logs_only_boms_with_formula_roles_and_dedups(api):
     db, c, s, uid = api
     data(c.get(f"/api/boms/{s.btpr.id}"))
     assert [(i, "mở chi tiết" in m) for i, m in _logged(db, uid)] == [(s.btpr.id, True)]
-    data(c.get(f"/api/boms/{s.hh.id}"))                                                     # chỉ bao bì, ruột: không ghi
+    data(c.get(f"/api/boms/{s.hh.id}"))                                                     # có ruột (bán thành phẩm): ghi từ duoc-CR-947
     data(c.get(f"/api/boms/{s.btpr.id}"))                                                   # mở lại ngay: không ghi thêm
-    assert len(_logged(db, uid)) == 1
-    old = db.query(AuditLog).filter_by(action="formula_view", created_by=uid).one()
+    assert [i for i, _ in _logged(db, uid)] == [s.btpr.id, s.hh.id]
+    old = db.query(AuditLog).filter_by(action="formula_view", created_by=uid, entity_id=s.btpr.id).one()
     old.created_at = db.scalar(select(func.now())) - timedelta(minutes=11)
     db.commit()
     data(c.get(f"/api/boms/{s.btpr.id}"))
-    assert len(_logged(db, uid)) == 2
+    assert len(_logged(db, uid)) == 3
 
 
-def test_explode_all_levels_logs_the_child_bom_that_has_formula_lines(api):
+def test_explode_all_levels_logs_every_bom_that_has_formula_lines(api):
     db, c, s, uid = api
     data(c.post(f"/api/boms/{s.hh.id}/explode", json={"qty": 100}))
-    assert [(i, "bung lượng" in m) for i, m in _logged(db, uid)] == [(s.btpr.id, True)]
+    assert [(i, "bung lượng" in m) for i, m in _logged(db, uid)] == [(i, True) for i in sorted((s.btpr.id, s.hh.id))]
 
 
 def test_card_logs_for_bom_reader_only_and_where_used_logs_parent_boms(api, world, client_as):  # noqa: F811
@@ -204,7 +204,7 @@ def test_fresh_view_query_count_does_not_grow_with_lines_and_a_write_failure_sti
         return len(hits)
 
     assert selects(f"/api/boms/{small.id}") == selects(f"/api/boms/{big.id}")               # cả hai đều là lượt ghi dấu đầu tiên
-    assert len(_logged(db, uid)) == 3
+    assert len(_logged(db, uid)) == 4
     monkeypatch.setattr(fvl, "record_many", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("chèn hỏng")))
     old = db.query(AuditLog).filter_by(action="formula_view", created_by=uid).all()
     for row in old:

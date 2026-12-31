@@ -14,7 +14,7 @@ from app.core.response import success
 from app.modules.export_log.model import ExportLog
 
 from .content_access import get_visible_bom, resolve_access
-from .formula_view_log import log_formula_views
+from .formula_view_log import log_lines_views
 from .model import Bom
 from .print_export_service import COLUMNS, build_bom_sheet, safe_file_stem
 
@@ -37,13 +37,13 @@ def print_bom(bom_id: int, levels: Literal["1", "all"] = _Levels, qty: Decimal =
     """Dữ liệu phiếu in một bản định mức (B04): đầu phiếu, dòng một tầng hoặc kết quả bung mọi tầng, cảnh báo.
 
     Quyền `bom.print` VÀ `bom.read`. `levels=all` bung `qty` theo đơn vị tồn của mã đầu ra (1 đến 10^9, tối đa 6 số lẻ). Ghi dòng
-    nhật ký `print` và dấu *Xem công thức* khi có dòng nguyên liệu, phụ gia.
+    nhật ký `print` và dấu *Xem công thức* khi có dòng bán thành phẩm, nguyên liệu, phụ gia.
     """
     bom = _bom_for(db, user, bom_id, "print")
     sheet = build_bom_sheet(db, bom, levels, qty, access=resolve_access(db, user))
     record(db, user.id, "bom", bom_id, "print", f"In bản {bom.code} ({'một tầng' if levels == '1' else 'mọi tầng'})", doc_code=bom.code)
-    log_formula_views(db, user.id, sheet["formula_bom_ids"], "in")
-    return success({k: v for k, v in sheet.items() if k not in ("formula_bom_ids", "rows")})
+    log_lines_views(db, user.id, sheet["shown_pairs"], "in")
+    return success({k: v for k, v in sheet.items() if k not in ("shown_pairs", "rows")})
 
 
 @router.get("/{bom_id}/export")
@@ -52,7 +52,7 @@ def export_bom(bom_id: int, levels: Literal["1", "all"] = _Levels, qty: Decimal 
                db: Session = Depends(get_db), user=Depends(require("bom", "export"))):
     """Xuất Excel một bản định mức (một tầng hoặc mọi tầng), tên tệp `dinh-muc-<mã bản>`.
 
-    Quyền `bom.export` VÀ `bom.read`. Ghi `tab_export_log` (mã bản, số tầng, lượng) và dấu *Xem công thức* khi có dòng nguyên liệu, phụ gia.
+    Quyền `bom.export` VÀ `bom.read`. Ghi `tab_export_log` (mã bản, số tầng, lượng) và dấu *Xem công thức* khi có dòng bán thành phẩm, nguyên liệu, phụ gia.
     """
     bom = _bom_for(db, user, bom_id, "export")
     sheet = build_bom_sheet(db, bom, levels, qty, with_waste=with_waste, access=resolve_access(db, user))
@@ -61,5 +61,5 @@ def export_bom(bom_id: int, levels: Literal["1", "all"] = _Levels, qty: Decimal 
     db.add(ExportLog(entity="bom", fmt="xlsx", row_count=len(sheet["rows"]), filename=response_filename(response),
                      file_size=len(response.body), file_id=0, filter_summary=summary, created_by=user.id, updated_by=user.id))
     db.commit()
-    log_formula_views(db, user.id, sheet["formula_bom_ids"], "xuất tệp")
+    log_lines_views(db, user.id, sheet["shown_pairs"], "xuất tệp")
     return response

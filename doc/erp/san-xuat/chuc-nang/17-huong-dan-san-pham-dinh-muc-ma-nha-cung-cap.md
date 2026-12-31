@@ -81,7 +81,7 @@ Nói đúng như lời thông báo trên màn (`formula-view-notice.tsx`), chưa
 - Ghi **bản nào, lúc mở, thời gian hiện trên màn, thời gian thao tác**, kèm **phiên đăng nhập** (qua đó biết thiết bị, trình duyệt, địa chỉ IP). Không ghi xem dòng nào, không chụp màn hình, không ghi nội dung gõ.
 - Mục đích: bảo vệ bí mật công thức, không dùng đánh giá năng suất. Xem được: quản trị hệ thống và người có quyền duyệt định mức (người duyệt cũng bị ghi). Giữ **500 ngày** rồi xóa.
 - Số đo là **cận trên**, **số tham khảo, không phải bằng chứng**; không dùng một mình để kết luận hay xử lý ai.
-- Chỉ đo khi bản có nguyên liệu hoặc phụ gia và công tắc bật; dòng thông báo có nút **Chi tiết** / **Thu gọn**.
+- Chỉ đo khi bản có bán thành phẩm, nguyên liệu hoặc phụ gia và công tắc bật; dòng thông báo có nút **Chi tiết** / **Thu gọn**.
 - **Dành cho quản trị**: khối **Ai đã xem bản này** (kỳ 30 / 90 / 365 ngày; cột **Người xem**, **Số phiên**, **Khoảng phiên** (máy chủ thấy), **Hiện trên màn**, **Chủ động**, **Phiên dài nhất** (trình duyệt khai), **Lần xem cuối**, **Không đo được**). Công tắc: Quản trị ▸ Cấu hình hệ thống, tab **Chung**, ô **Ghi thời gian xem công thức định mức** (mặc định bật; tắt thì không đo, dòng *Xem công thức* vẫn ghi).
 
 ## 8. Quyền và vai mẫu

@@ -2055,6 +2055,17 @@ Lịch sử mua hàng ở trang sản phẩm và trang nhà cung cấp nay lọc
 
 Mã nguồn: `purchase_history/controller.py`, `purchase_history/list_filter_service.py`, `purchase-history-qty-range.tsx`, `purchase-history-columns.tsx`, `use-purchase-history-filters.ts`
 
+## duoc-CR-947-canh-xem-dinh-muc-khong-quyen | Báo động khi có người xem được định mức mà không có quyền
+
+- status: xong
+- date: 2026-12-31
+- pic: NSU231
+- tag: Được
+
+Trước đây lượt xem định mức chỉ có dòng bán thành phẩm và bao bì không được ghi là xem công thức, và nhật ký không phân biệt được người xem có quyền hay không. Nay hệ thống ghi cả lượt xem dòng bán thành phẩm. Mỗi lần trả dữ liệu định mức qua web, Trợ lý, bot hay cổng MCP, máy kiểm lại quyền thêm một lượt, tách khỏi chỗ chặn đang có. Nếu dữ liệu lọt tới người không có quyền thì Nhật ký sản phẩm có dòng đỏ và quản trị nhận chuông ngay. Người được cấp quyền nhầm vẫn là có quyền nên không bị báo.
+
+Mã nguồn: `view_right_check.py`, `formula_view_log.py`, `action_catalog.py`, `product-log-options.ts`, `product-history-timeline.tsx`, `test_canh_xem_dinh_muc_khong_quyen_cr947.py`
+
 ## duoc-CR-946-tro-ly-tim-duoc-thanh-pham | Trợ lý tìm được thông tin thành phẩm và bán thành phẩm
 
 - status: xong

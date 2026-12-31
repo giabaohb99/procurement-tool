@@ -332,6 +332,8 @@ _VIEW = (
     #  duoc-CR-816: người có `bom.read` mở / bung / in / xuất / tra ngược công thức (dòng định mức vai nguyên liệu, phụ gia).
     #  Hệ thống tự ghi khi đọc (`bom/formula_view_log.py`), không phải thao tác chủ động nên `usage_profile` không đếm.
     ActionCode("formula_view", "Xem công thức", ACTION_GROUP_VIEW),
+    #  duoc-CR-947: kiểm lại sau khi trả mà thấy người nhận không có quyền (`bom/view_right_check.py`); kèm chuông cho quản trị.
+    ActionCode("formula_view_denied", "Xem khi không có quyền", ACTION_GROUP_VIEW),
 )
 
 #  =====================================================================

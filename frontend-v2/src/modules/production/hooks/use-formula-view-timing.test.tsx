@@ -49,7 +49,8 @@ describe('hasFormulaLines', () => {
   it('chỉ vai nguyên liệu (9) và phụ gia (10) mới là công thức', () => {
     expect(hasFormulaLines([{ line_role: BOM_LINE_ROLE_CODE.RAW_MATERIAL }])).toBe(true)
     expect(hasFormulaLines([{ line_role: BOM_LINE_ROLE_CODE.ADDITIVE }])).toBe(true)
-    expect(hasFormulaLines([{ line_role: BOM_LINE_ROLE_CODE.CAP }, { line_role: BOM_LINE_ROLE_CODE.INTERMEDIATE }])).toBe(false)
+    expect(hasFormulaLines([{ line_role: BOM_LINE_ROLE_CODE.CAP }, { line_role: BOM_LINE_ROLE_CODE.INTERMEDIATE }])).toBe(true)
+    expect(hasFormulaLines([{ line_role: BOM_LINE_ROLE_CODE.CAP }, { line_role: BOM_LINE_ROLE_CODE.LABEL }])).toBe(false)
     expect(hasFormulaLines([])).toBe(false)
   })
 })

@@ -116,11 +116,11 @@ def test_the_dinh_muc_chi_co_truong_trong_danh_sach_trang(env):
     assert out["has_more"] is False and out["total"] == 3
 
 
-def test_ban_chi_bao_bi_tra_duoc_nhung_khong_ghi_dau_xem_cong_thuc(env):
+def test_ban_co_ban_thanh_pham_ghi_dau_xem_cong_thuc(env):
     db, s, world, user = env
     out = run(db, user, CARD, {"product_code": "HH9036"})
     assert out["bom"]["code"].startswith("BDM_HH9036") and out["total"] == 6
-    assert views(db, user.id) == []
+    assert [r.entity_id for r in views(db, user.id)] == [s.hh.id]
 
 
 def test_buoc_tim_ban_khong_tra_dong_va_khong_ghi_dau(env):
@@ -281,7 +281,7 @@ def test_moi_cong_cu_ghi_dung_mot_dau_mang_kenh_va_chu_qua_kenh(env):
     assert rows[0].message == "Xem công thức (thẻ sản phẩm), qua Trợ lý web"
     run(db, user, EXPLODE, {"product_code": "HH9036", "qty": 10, "levels": 2}, channel=AI_CHANNEL_MCP)
     rows = views(db, user.id)
-    assert [(r.entity_id, r.ai_channel) for r in rows] == [(s.btpr.id, AI_CHANNEL_WEB), (s.btpr.id, AI_CHANNEL_MCP)]
+    assert [(r.entity_id, r.ai_channel) for r in rows] == [(s.btpr.id, AI_CHANNEL_WEB), (s.btpr.id, AI_CHANNEL_MCP), (s.hh.id, AI_CHANNEL_MCP)]
     assert rows[1].message == "Xem công thức (bung lượng), qua Ứng dụng AI (MCP)"
 
 

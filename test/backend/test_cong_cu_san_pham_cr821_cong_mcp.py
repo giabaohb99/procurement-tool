@@ -313,7 +313,7 @@ def test_cong_b_nhom_chat_telegram_khong_co_co_rieng_bi_tu_choi_con_mcp_duoc(gw)
     assert "denied" not in private and private["total"] == 8
     mcp_ok = call("product_bom_explode", {"product_code": "HH9036", "qty": 10, "levels": 2}, channel=AI_CHANNEL_MCP).json()["data"]
     assert "denied" not in mcp_ok
-    assert sorted(r.ai_channel for r in views(db, user.id)) == [AI_CHANNEL_TELEGRAM, AI_CHANNEL_MCP]
+    assert sorted(r.ai_channel for r in views(db, user.id)) == [AI_CHANNEL_TELEGRAM] * 2 + [AI_CHANNEL_MCP] * 2      # bản thành phẩm và bản ruột
 
 
 def test_cong_b_thieu_header_ky_thi_tu_choi_cong_thuc_nhung_hai_tool_khac_van_chay(gw):

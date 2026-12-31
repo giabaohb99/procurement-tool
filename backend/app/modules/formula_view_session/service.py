@@ -20,7 +20,7 @@ VIA = "phiên xem"
 
 
 def has_formula_lines(db: Session, bom_id: int) -> bool:
-    """Bản có ít nhất một dòng vai nguyên liệu (9) hay phụ gia (10) không. Bản chỉ có bao bì thì không đo."""
+    """Bản có ít nhất một dòng công thức (bán thành phẩm, nguyên liệu, phụ gia) không. Bản chỉ có bao bì thì không đo."""
     return bool(db.scalar(select(exists().where(BomLine.bom_id == bom_id, BomLine.line_role.in_(FORMULA_ROLES)))))
 
 

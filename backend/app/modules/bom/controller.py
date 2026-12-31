@@ -86,7 +86,7 @@ def where_used(
 ):
     """Tra ngược một tầng: mã này là thành phần của những bản định mức nào (báo cáo B06).
 
-    Quyền `bom_where_used.read`; chỉ trả bản người gọi xem được và dòng thuộc loại người gọi được xem. Ghi dấu *Xem công thức* cho bản cha có dòng nguyên liệu, phụ gia. Phân trang 50 mỗi trang, xếp theo mã sản phẩm rồi id; trả tổng số. Nhiều tầng là việc của màn P9.
+    Quyền `bom_where_used.read`; chỉ trả bản người gọi xem được và dòng thuộc loại người gọi được xem. Ghi dấu *Xem công thức* cho bản cha có dòng bán thành phẩm, nguyên liệu, phụ gia. Phân trang 50 mỗi trang, xếp theo mã sản phẩm rồi id; trả tổng số. Nhiều tầng là việc của màn P9.
     """
     access = resolve_access(db, user)
     cond = combine_conditions(scope_condition(Bom, "bom_where_used", user, get_perm_profile(db, user), "read"), access.bom_condition())
@@ -101,7 +101,7 @@ def where_used(
 def get_bom(bom_id: int, db: Session = Depends(get_db), user=Depends(require("bom", "read"))):
     """Chi tiết một bản kèm dòng (công thức một tầng) và cảnh báo tính lúc đọc.
 
-    Quyền `bom.read`. Ghi dấu *Xem công thức* khi bản có dòng nguyên liệu, phụ gia. Cảnh báo không lưu, không chặn: thiếu bao bì chứa, quy cách bằng 0, lệch đơn vị, thiếu tỷ trọng, lệch cổ chai...
+    Quyền `bom.read`. Ghi dấu *Xem công thức* khi bản có dòng bán thành phẩm, nguyên liệu, phụ gia. Cảnh báo không lưu, không chặn: thiếu bao bì chứa, quy cách bằng 0, lệch đơn vị, thiếu tỷ trọng, lệch cổ chai...
     Số truy vấn cố định bất kể số dòng.
     """
     detail = serialize_bom_detail(db, get_visible_bom(db, user, bom_id, "read"), view=load_user_view(db, user, bom_id))

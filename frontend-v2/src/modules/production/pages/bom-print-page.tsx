@@ -3,7 +3,6 @@ import { useEffect, useMemo } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { useAuthStore } from '@/core/auth/auth-store'
-import { BOM_LINE_ROLE_CODE } from '@/shared/constants/statuses'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { Button } from '@/shared/ui/button'
 import { ErrorState } from '@/shared/ui/error-state'
@@ -12,7 +11,7 @@ import { formatDateTime } from '@/shared/utils/format-date'
 import { BomPrintHead } from '../components/bom-print-head'
 import { BomPrintTable } from '../components/bom-print-table'
 import { useBomPrintData, usePrintProductLegalName } from '../hooks/use-bom-print'
-import { hasFormulaLines, useFormulaViewTiming } from '../hooks/use-formula-view-timing'
+import { hasFormulaLines, isFormulaRole, useFormulaViewTiming } from '../hooks/use-formula-view-timing'
 import type { BomPrintData } from '../types/bom-print'
 import { parsePrintOptions } from '../utils/bom-print-options'
 
@@ -32,7 +31,7 @@ const printStyles = (landscape: boolean) => `
 function printHasFormula(data: BomPrintData | undefined): boolean {
   if (!data) return false
   if (data.mode === 'levels_1') return hasFormulaLines(data.lines)
-  return data.lines.some((l) => l.line_roles.some((r) => r === BOM_LINE_ROLE_CODE.RAW_MATERIAL || r === BOM_LINE_ROLE_CODE.ADDITIVE))
+  return data.lines.some((l) => l.line_roles.some(isFormulaRole))
 }
 
 /**

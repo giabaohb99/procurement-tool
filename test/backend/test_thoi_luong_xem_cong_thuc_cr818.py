@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from sqlalchemy import event
 
+from app.modules.bom.model import BomLine
 from app.core import app_settings
 from app.core.bom_codes import FormulaViewEndReason as R
 from app.modules.audit.model import AuditLog
@@ -37,6 +38,9 @@ def test_s2_two_opens_share_one_view_row(env):
 
 
 def test_s3_packaging_only_bom_has_no_session_and_no_view_row(env):
+    db = env.db                                                      # bỏ dòng ruột: bán thành phẩm tính là công thức từ duoc-CR-947
+    db.query(BomLine).filter(BomLine.bom_id == env.s.hh.id, BomLine.line_role == 8).delete()
+    db.commit()
     body = data(open_(env.c, env.s.hh.id))
     assert body["session_id"] is None and env.db.query(S).count() == 0
     assert formula_view_rows(env.db, env.uid, env.s.hh.id) == []

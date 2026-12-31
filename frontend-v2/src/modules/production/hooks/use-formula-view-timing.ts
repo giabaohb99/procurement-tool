@@ -7,9 +7,13 @@ import { formulaViewSessionApi } from '../api/formula-view-session-api'
 import type { BomLine } from '../types/bom'
 import { createFormulaViewTimer } from '../utils/formula-view-timer'
 
-/** Bản có dòng nguyên liệu hoặc phụ gia thì mới có công thức (khớp `FORMULA_ROLES` của backend). */
+const FORMULA_ROLES: readonly number[] = [BOM_LINE_ROLE_CODE.INTERMEDIATE, BOM_LINE_ROLE_CODE.RAW_MATERIAL, BOM_LINE_ROLE_CODE.ADDITIVE]
+
+export const isFormulaRole = (role: number): boolean => FORMULA_ROLES.includes(role)
+
+/** Bản có dòng bán thành phẩm, nguyên liệu hoặc phụ gia thì mới có công thức (khớp `FORMULA_ROLES` của backend). */
 export function hasFormulaLines(lines: readonly Pick<BomLine, 'line_role'>[]): boolean {
-  return lines.some((l) => l.line_role === BOM_LINE_ROLE_CODE.RAW_MATERIAL || l.line_role === BOM_LINE_ROLE_CODE.ADDITIVE)
+  return lines.some((l) => isFormulaRole(l.line_role))
 }
 
 /**

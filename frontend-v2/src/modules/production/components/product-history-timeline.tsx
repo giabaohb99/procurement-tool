@@ -40,15 +40,16 @@ function Entry({ entry, last }: { entry: ProductHistoryEntry; last: boolean }) {
   const [open, setOpen] = useState(false)
   const count = entry.changes.length
   const viewText = viewDurationText(entry)
+  const isDenied = entry.action === 'formula_view_denied'
   return (
     <TimelineItem
       last={last}
-      marker={<span className="mt-1.5 block size-2.5 shrink-0 rounded-full bg-primary" />}
+      marker={<span className={cn('mt-1.5 block size-2.5 shrink-0 rounded-full bg-primary', isDenied && 'bg-destructive')} />}
     >
       <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
         <span className="text-xs tabular-nums text-muted-foreground">{formatDateTime(entry.at)}</span>
         <span>{entry.by}</span>
-        <span className="font-medium">{entry.action_label}</span>
+        <span className={cn('font-medium', isDenied && 'text-destructive')}>{entry.action_label}</span>
         {viewText && <span className="text-xs text-muted-foreground">({viewText})</span>}
       </div>
       {entry.message && <p className="break-words text-sm text-muted-foreground">{entry.message}</p>}

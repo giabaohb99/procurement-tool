@@ -26,7 +26,7 @@ def get_card(product_id: int,
 
     Quyền `product.read`. Dòng và cảnh báo của định mức chỉ trả khi người gọi xem được bản đó (không thì chỉ quy cách thùng, hộp); nhãn và câu
     cảnh báo pháp lý trả cho mọi người, danh sách hồ sơ chỉ khi có `legal_name.read`. Nơi được phép (`allowed_processors`) chỉ trả khi có
-    `allowed_processor.read`. Trả dòng nguyên liệu, phụ gia thì ghi dấu *Xem công thức*. Số truy vấn cố định bất kể số dòng.
+    `allowed_processor.read`. Trả dòng bán thành phẩm, nguyên liệu, phụ gia thì ghi dấu *Xem công thức*. Số truy vấn cố định bất kể số dòng.
     """
     product = get_scoped(db, Product, "product", product_id, user, get_perm_profile(db, user), "read")
     if product is None:

@@ -592,6 +592,8 @@ khóa `summary`, chi tiết), `/api/audit-logs` (kể cả ô `search`, không k
 `not_stored` (dòng ghi từ P4 tới P6, lúc đó giá trị vốn không lưu). Hệ quả đã nhận: giá trị công thức nằm lâu trong `tab_change_log`
 (16 tháng) và trong gói lưu trữ tháng (chỉ quản trị tải). Lùi: script `backend/scripts/che_lai_nhat_ky_dinh_muc.py`. Hành động
 `formula_view` (*Xem công thức*) ghi ở các đường đọc, chống lặp 10 phút theo (người, bản).
+`formula_view_denied` (*Xem khi không có quyền*, duoc-CR-947) ghi khi kiểm lại thấy dữ liệu định mức đã trả cho người không có quyền, kèm
+chuông tới người nhận cảnh báo bất thường.
 
 ### Bốn cái bẫy, xử từ đầu
 

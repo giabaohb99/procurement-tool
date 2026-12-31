@@ -130,7 +130,7 @@ TREE = {
 <li>Bấm tab <strong>Định mức</strong>. Không thấy tab này nghĩa là bạn chưa được cấp quyền xem định mức, xem {ref(QUYEN, "bài quyền")}.</li>
 </ol>
 <h2>2. Bảng các bản của mã</h2>
-<p>Tab là một bảng, <strong>mỗi bản một dòng</strong>, bản mới nhất ở đầu; con số cạnh tên tab là số bản. <strong>Bấm một dòng để mở trang của bản đó.</strong> Mở tab chỉ là xem danh sách nên không bị ghi; <strong>mở trang của bản thì hệ thống ghi lại bạn xem công thức</strong> (nếu bản có nguyên liệu hoặc phụ gia): xem {ref(THOI_GIAN, "bài ghi thời gian xem")}.</p>
+<p>Tab là một bảng, <strong>mỗi bản một dòng</strong>, bản mới nhất ở đầu; con số cạnh tên tab là số bản. <strong>Bấm một dòng để mở trang của bản đó.</strong> Mở tab chỉ là xem danh sách nên không bị ghi; <strong>mở trang của bản thì hệ thống ghi lại bạn xem công thức</strong> (nếu bản có bán thành phẩm, nguyên liệu hoặc phụ gia): xem {ref(THOI_GIAN, "bài ghi thời gian xem")}.</p>
 <ul>
 <li>Bảng có đủ cột như màn Định mức: <strong>Mã định mức</strong>, <strong>Phiên bản</strong>, <strong>Trạng thái</strong> (<strong>Nháp</strong>, <strong>Hiệu lực</strong>, <strong>Hết hiệu lực</strong>), <strong>Bản mặc định</strong>, <strong>Làm tại</strong>, <strong>Mục đích</strong>, <strong>Quy cách thùng</strong>, <strong>Số dòng</strong>, <strong>Dòng chưa có mã</strong>, <strong>Hiệu lực từ</strong>, <strong>Hiệu lực đến</strong>, <strong>Cập nhật lần cuối</strong>. Kéo ngang để xem hết; cột <strong>Thao tác</strong> luôn nằm ở mép phải. Mã và tên sản phẩm ẩn sẵn vì cả bảng là một mã, bật ở nút <strong>Cột</strong>.</li>
 <li>Nhãn <strong>Mặc định</strong> ở cột <strong>Bản mặc định</strong> là bản hệ thống chọn khi cần công thức của mã. Mỗi bộ (mã, nơi làm, mục đích, công ty) chỉ có một bản mặc định.</li>
@@ -420,7 +420,7 @@ TREE = {
 <p>Công thức là bí mật kinh doanh của công ty. Vì vậy khi bạn mở công thức của một bản định mức, hệ thống ghi lại. Bài này nói đúng những gì máy ghi, để bạn biết trước.</p>
 
 <h2>Bạn nhìn thấy gì trên màn</h2>
-<p>Khi bản có nguyên liệu hoặc phụ gia (có công thức) và tính năng đang bật, trong khung chi tiết bản có một dòng chữ nhỏ: <em>Hệ thống ghi lại bạn mở công thức bản này lúc nào và trong bao lâu, kèm phiên đăng nhập của bạn.</em> Bấm <strong>Chi tiết</strong> để đọc đầy đủ, bấm <strong>Thu gọn</strong> để gập. Bản chỉ có bao bì (không nguyên liệu, không phụ gia) thì không đo và không có dòng này.</p>
+<p>Khi bản có bán thành phẩm, nguyên liệu hoặc phụ gia (có công thức) và tính năng đang bật, trong khung chi tiết bản có một dòng chữ nhỏ: <em>Hệ thống ghi lại bạn mở công thức bản này lúc nào và trong bao lâu, kèm phiên đăng nhập của bạn.</em> Bấm <strong>Chi tiết</strong> để đọc đầy đủ, bấm <strong>Thu gọn</strong> để gập. Bản chỉ có bao bì thì không đo và không có dòng này.</p>
 
 <h2>Hệ thống ghi gì</h2>
 <ul>
@@ -428,6 +428,7 @@ TREE = {
 <li>Kèm <strong>phiên đăng nhập</strong> của bạn: qua đó biết <strong>thiết bị, trình duyệt và địa chỉ IP</strong> đã ghi khi bạn đăng nhập.</li>
 <li>Hệ thống <strong>không</strong> ghi bạn xem dòng nào, <strong>không</strong> chụp màn hình, <strong>không</strong> ghi nội dung bạn gõ.</li>
 <li>Ngoài ra mỗi lần mở bản, tính vật tư, xuất Excel... hệ thống ghi một dòng <em>Xem công thức</em> (lúc nào, ai, bản nào), chống lặp trong 10 phút.</li>
+<li>Nếu dữ liệu định mức lọt tới người không có quyền xem, hệ thống ghi dòng <strong>Xem khi không có quyền</strong> và báo chuông cho quản trị ngay.</li>
 </ul>
 
 <h2>Để làm gì</h2>
