@@ -32,7 +32,8 @@ def test_entities_count_unchanged_and_sys_entities_keep_bom_and_legal_name():
 
 def test_roles_with_bom_or_legal_name_are_exactly_the_four_mfg_roles():
     #  duoc-CR-938: `product_info_viewer` xem được pháp lý nhưng không có định mức.
-    for key, extra in (("bom", set()), ("legal_name", {"product_info_viewer"})):
+    #  duoc-CR-944: hai vai cấp lẻ chỉ xem định mức.
+    for key, extra in (("bom", {"product_finished_bom_viewer", "product_formula_viewer"}), ("legal_name", {"product_info_viewer", "product_finished_info_viewer"})):
         assert {c for c, r in seed.STD_ROLES.items() if key in r["perms"]} == set(MFG) | extra
 
 

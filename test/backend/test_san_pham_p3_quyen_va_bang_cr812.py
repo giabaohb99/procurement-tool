@@ -66,7 +66,8 @@ def test_legal_name_entity_is_declared_everywhere():
     assert "legal_name" not in STD_ROLES["pur_manager"]["perms"]
     #  duoc-CR-816: bốn vai mẫu `mfg_*` được giữ khóa; ngoài ra chỉ `admin`. So BẰNG tập, `pur_manager` vẫn không.
     assert {key for key, role in STD_ROLES.items() if "legal_name" in role["perms"]} == {
-        "mfg_manager", "mfg_bom_editor", "mfg_legal", "mfg_bom_viewer", "product_info_viewer"}  # duoc-CR-938
+        "mfg_manager", "mfg_bom_editor", "mfg_legal", "mfg_bom_viewer", "product_info_viewer",
+        "product_finished_info_viewer"}  # duoc-CR-938
 
 
 def test_legal_actions_are_in_action_catalog():

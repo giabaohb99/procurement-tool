@@ -22,6 +22,9 @@ class Role(Base, AuditMixin):
     #  (`source_type`), cách nhau dấu phẩy, vd `production`. Rỗng là không giới hạn. Nằm trên chính vai nên chép vai (lập vai
     #  mới cùng cấu hình) thì cờ đi theo; `core/scoping` AND điều kiện nguồn vào grant của vai (migration sxdh837).
     source_limit: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    #  duoc-CR-944: vai chỉ xem một số LOẠI HÀNG (số `ItemRole`, cách nhau dấu phẩy, vd `4` là thành phẩm); rỗng là mọi loại. Vai trò
+    #  chuẩn khai trong `seed.py`, chưa có đường sửa. Áp ở `core/item_role_limit`, cộng thêm giới hạn riêng của từng tài khoản.
+    item_role_limit: Mapped[str] = mapped_column(String(50), default="", server_default="")
 
 
 class Permission(Base, AuditMixin):

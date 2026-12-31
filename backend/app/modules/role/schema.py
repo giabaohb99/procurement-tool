@@ -71,6 +71,7 @@ class RoleOut(BaseModel):
     description: str = ""
     sort_order: int = 0
     source_limit: str = ""   # plan Sản xuất điều 55
+    item_role_limit: str = ""   # duoc-CR-944: loại hàng vai này được xem, chỉ đọc
     updated_at: datetime | None = None   # bao-CR-294 — cột "Ngày cập nhật" (roles sort phía client)
     model_config = {"from_attributes": True}
 

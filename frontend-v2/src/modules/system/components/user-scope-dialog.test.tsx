@@ -955,4 +955,15 @@ describe('product type limit', () => {
     await openExceptions(user)
     expect(await screen.findByRole('button', { name: 'Nguyên liệu' })).toHaveAttribute('aria-pressed', 'true')
   })
+
+  //  duoc-CR-944: vai tự mang giới hạn thì nói ra và không bày ô chọn, chọn loại khác ở đây cũng không mở ra được gì.
+  it('states the built-in item type of the role instead of offering a choice', async () => {
+    permissions = { ...permissions, role: { read: true } }
+    mockRoutes({ rolePermissions: PRODUCT_ROLE as RouteData['rolePermissions'] })
+    const user = userEvent.setup()
+    build({ itemRoleLimit: '4' })
+    await openExceptions(user)
+    expect(screen.getByText(/chỉ cho xem loại hàng/)).toHaveTextContent('Thành phẩm')
+    await waitFor(() => expect(screen.queryByText('Chỉ xem loại hàng')).toBeNull())
+  })
 })

@@ -55,6 +55,8 @@ interface UserScopeDialogProps {
   employeeId: number
   /** `null` = đóng. Mở bằng cách truyền id vai trò cần chỉnh phạm vi. */
   roleId: number | null
+  /** Giới hạn loại hàng ghi sẵn trên vai trò; rỗng là mọi loại. */
+  itemRoleLimit?: string
   roleName: string
   onClose: () => void
 }
@@ -105,6 +107,7 @@ export function UserScopeDialog({
   employeeId,
   roleId,
   roleName,
+  itemRoleLimit = '',
   onClose,
 }: UserScopeDialogProps) {
   const [scope, setScope] = useState<UserScope>(EMPTY_USER_SCOPE)
@@ -189,10 +192,14 @@ export function UserScopeDialog({
   const roleSeesEverything = tierGroups.length === 1 && tierGroups[0].scope === 'all'
 
   //  Không đọc được ma trận quyền thì cứ bày ô, để giới hạn đã khai vẫn gỡ được.
+  //  Vai đã tự giới hạn loại hàng (duoc-CR-944) thì chỉ nói ra, không bày ô chọn: chọn thêm loại khác ở đây không mở ra được gì.
+  const fixedItemRoles = itemRoleLimit
+    ? ITEM_ROLE.filter((role) => itemRoleLimit.split(',').includes(String(role.value))).map((role) => role.label)
+    : []
   const showItemRoles =
     !rolePermissions ||
     scope.item_roles.length > 0 ||
-    rolePermissions.some((row) => row.can_read === true && ITEM_ROLE_LIMITED_ENTITIES.has(row.entity))
+    (fixedItemRoles.length === 0 && rolePermissions.some((row) => row.can_read === true && ITEM_ROLE_LIMITED_ENTITIES.has(row.entity)))
 
   // Nạp phạm vi đã lưu vào state cục bộ mỗi lần mở một vai trò khác.
   if (useHasChanged(saved)) setScope(saved ?? EMPTY_USER_SCOPE)
@@ -305,6 +312,12 @@ export function UserScopeDialog({
                 thắng mọi bậc phạm vi, nên với mọi vai trò có gắn phạm vi này, phiếu
                 của phòng đó sẽ không còn thấy — chỉ còn phiếu phòng khác nhờ phòng
                 này xử lý. Vẫn lưu được nếu đó là ý muốn.
+              </p>
+            )}
+
+            {fixedItemRoles.length > 0 && (
+              <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm">
+                Vai trò này chỉ cho xem loại hàng: <strong>{fixedItemRoles.join(', ')}</strong>.
               </p>
             )}
 

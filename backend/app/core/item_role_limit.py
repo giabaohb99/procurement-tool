@@ -1,7 +1,7 @@
 """Giới hạn theo LOẠI HÀNG của từng người (duoc-CR-934): ô *Chỉ xem loại hàng* ở mục Ngoại lệ của hộp Phạm vi.
 
 Lưu ở `tab_user_scope` với `dim = item_role`, `value` = số `ItemRole`; gắn vào cặp (tài khoản, vai trò) như công ty, phòng ban, nhân sự. Không
-khai dòng nào là không giới hạn. Nhiều vai trò thì vẫn là HỢP: vai trò khác cho xem sản phẩm mà không giới hạn thì người đó thấy đủ.
+khai dòng nào là không giới hạn. Vai trò cũng tự mang giới hạn được (`tab_role.item_role_limit`, duoc-CR-944): khai cả hai thì lấy phần CHUNG. Nhiều vai trò thì vẫn là HỢP: vai trò khác cho xem sản phẩm mà không giới hạn thì người đó thấy đủ.
 
 Vì sao không đổi `SCOPE_FIELDS["product"]` khỏi `PUBLIC`: mã hàng không có công ty, phòng ban hay người phụ trách, khai cột vào đó là vai trò
 đang ở bậc *của mình* bị chặn sạch. Chứng từ (đơn mua, phiếu kho, đơn sản xuất) nối nhau bằng mã hàng và CỐ Ý không lọc theo giới hạn này.
@@ -20,10 +20,22 @@ ITEM_ROLE_LIMITED_ENTITIES = frozenset({
 _KNOWN = frozenset(int(r) for r in ItemRole)
 
 
+def parse_role_limit(text: str | None) -> frozenset[int] | None:
+    """Giới hạn ghi trên vai trò: `"3,4"` -> `{3, 4}`; rỗng -> `None` (mọi loại). Có ghi mà toàn giá trị hỏng thì tập rỗng, tức là chặn."""
+    parts = [p.strip() for p in (text or "").split(",") if p.strip()]
+    return frozenset(int(p) for p in parts if p.isdigit() and int(p) in _KNOWN) if parts else None
+
+
 def _list_limits(entity: str, grant: dict) -> set[int] | None:
     """Loại hàng của một grant; `None` = không giới hạn. Có khai mà toàn giá trị hỏng thì tập rỗng (chặn, không nới ra)."""
-    raw = ((grant.get("scope") or {}).get("inc") or {}).get(ITEM_ROLE_DIM) if entity in ITEM_ROLE_LIMITED_ENTITIES else None
-    return {v for v in raw if v in _KNOWN} if raw else None
+    if entity not in ITEM_ROLE_LIMITED_ENTITIES:
+        return None
+    raw = ((grant.get("scope") or {}).get("inc") or {}).get(ITEM_ROLE_DIM)
+    of_user = {v for v in raw if v in _KNOWN} if raw else None
+    of_role = grant.get("item_role_limit")
+    if of_role is None:
+        return of_user
+    return set(of_role) if of_user is None else of_user & of_role
 
 
 def build_item_role_condition(model, entity: str, grant: dict):

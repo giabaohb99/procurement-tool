@@ -23,7 +23,8 @@ def test_bom_entity_is_declared_in_every_register():
     assert model_of("bom") is Bom
     assert "bom" in _SYS_ENTITIES and "bom" not in STD_ROLES["pur_manager"]["perms"]
     #  duoc-CR-816: bốn vai mẫu `mfg_*` được giữ khóa; ngoài ra chỉ `admin`. So BẰNG tập, `pur_manager` vẫn không.
-    assert {key for key, role in STD_ROLES.items() if "bom" in role["perms"]} == {"mfg_manager", "mfg_bom_editor", "mfg_legal", "mfg_bom_viewer"}
+    assert {key for key, role in STD_ROLES.items() if "bom" in role["perms"]} == {"mfg_manager", "mfg_bom_editor", "mfg_legal", "mfg_bom_viewer",
+                                                                           "product_finished_bom_viewer", "product_formula_viewer"}  # duoc-CR-944
 
 
 def test_admin_role_gets_every_bom_action_from_ensure_admin_role(db):

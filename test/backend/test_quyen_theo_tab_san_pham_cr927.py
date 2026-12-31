@@ -248,7 +248,8 @@ def test_split_keeps_every_old_right():
 def test_formula_key_goes_to_bom_readers_except_legal_and_viewer():
     """Công thức là bí mật: vai Pháp lý, Xem định mức chỉ có phần vật tư bao bì; Quản lý sản xuất và người lập định mức có đủ."""
     for entity in EXTRA_ENTITIES:
-        assert {c for c, r in STD_ROLES.items() if entity in r["perms"]} == {"mfg_manager", "mfg_bom_editor"}
+        assert {c for c, r in STD_ROLES.items() if entity in r["perms"]} == {
+            "mfg_manager", "mfg_bom_editor", "product_formula_viewer"}  # duoc-CR-944: vai chỉ xem, gán riêng từng người
         assert all(set(STD_ROLES[c]["perms"][entity][0]) == {"read", "write"} for c in ("mfg_manager", "mfg_bom_editor"))
     for code in ROLES_WITHOUT_FORMULA:
         assert "read" in STD_ROLES[code]["perms"]["bom"][0] and "bom_where_used" in STD_ROLES[code]["perms"]

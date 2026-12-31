@@ -184,15 +184,16 @@ def get_perm_profile(db: Session, user) -> dict:
     from app.modules.role.model import Permission
     from app.modules.user.model import UserRole, UserScope, User
 
-    from app.core.item_role_limit import ITEM_ROLE_DIM
+    from app.core.item_role_limit import ITEM_ROLE_DIM, parse_role_limit
     from app.core.permissions import parse_source_limit
     from app.modules.role.model import Role
     #  Mã vai và cờ giới hạn nguồn của vai (plan Sản xuất điều 52, 55: `tab_role.source_limit`) trong CÙNG câu, không thêm truy vấn.
-    role_rows = (db.query(UserRole.role_id, Role.code, Role.source_limit).outerjoin(Role, Role.id == UserRole.role_id)
+    role_rows = (db.query(UserRole.role_id, Role.code, Role.source_limit, Role.item_role_limit).outerjoin(Role, Role.id == UserRole.role_id)
                  .filter(UserRole.user_id == user.id).all())
-    role_ids = [rid for rid, _code, _limit in role_rows]
-    role_codes = {rid: code or "" for rid, code, _limit in role_rows}
-    role_limits = {rid: parse_source_limit(limit) for rid, _code, limit in role_rows}
+    role_ids = [row[0] for row in role_rows]
+    role_codes = {rid: code or "" for rid, code, _limit, _items in role_rows}
+    role_limits = {rid: parse_source_limit(limit) for rid, _code, limit, _items in role_rows}
+    item_limits = {rid: parse_role_limit(items) for rid, _code, _limit, items in role_rows}   # duoc-CR-944
 
     # Quyền theo từng vai trò
     role_perms: dict = {}
@@ -237,7 +238,7 @@ def get_perm_profile(db: Session, user) -> dict:
                 b[kind].setdefault("department_name", []).append(name)
 
     grants = [{"role_id": rid, "role_code": role_codes.get(rid, ""), "source_limit": role_limits.get(rid, ()),
-               "perms": role_perms.get(rid, {}),
+               "item_role_limit": item_limits.get(rid), "perms": role_perms.get(rid, {}),
                "scope": scope_by_role.get(rid, {"inc": {}, "exc": {}})} for rid in role_ids]
 
     perms_union: dict = {}

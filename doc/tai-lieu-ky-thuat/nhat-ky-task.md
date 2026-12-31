@@ -2055,6 +2055,17 @@ Lịch sử mua hàng ở trang sản phẩm và trang nhà cung cấp nay lọc
 
 Mã nguồn: `purchase_history/controller.py`, `purchase_history/list_filter_service.py`, `purchase-history-qty-range.tsx`, `purchase-history-columns.tsx`, `use-purchase-history-filters.ts`
 
+## duoc-CR-944-vai-tro-xem-dinh-muc-ban-thanh-pham | Thêm ba vai trò chỉ xem thông tin thành phẩm, định mức thành phẩm và định mức bán thành phẩm
+
+- status: xong
+- date: 2026-12-31
+- pic: NSU231
+- tag: Được
+
+Trước đây muốn cho một người chỉ xem công thức bán thành phẩm thì phải gán vai trò có cả quyền sửa, hoặc mở rộng vai trò Xem định mức cho mọi người đang giữ. Nay có vai trò riêng, tick là xem được đủ ba phần của định mức mà không sửa, in hay xuất được. Có thêm vai trò chỉ xem định mức thành phẩm: thấy phần vật tư bao bì, còn nguyên liệu và bán thành phẩm bị che. Vai trò thứ ba cho xem thông tin sản phẩm nhưng chỉ thấy mã loại thành phẩm, tick là dùng được, không phải chỉnh phạm vi từng tài khoản. Cả ba vai trò chưa gán cho ai.
+
+Mã nguồn: `seed.py`, `item_role_limit.py`, `auth.py`, `user-scope-dialog.tsx`, migration `vaithanhpham944`, `test_vai_tro_gioi_han_loai_hang_cr944.py`, `test_vai_tro_xem_thong_tin_san_pham_cr938.py`
+
 ## duoc-CR-943-loc-them-dinh-muc | Thêm bộ lọc cho bảng định mức
 
 - status: xong

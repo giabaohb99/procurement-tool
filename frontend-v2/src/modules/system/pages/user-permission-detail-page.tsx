@@ -311,6 +311,7 @@ export function UserPermissionDetailPage() {
         employeeId={account.employee_id}
         roleId={scopeRoleId}
         roleName={scopeRoleName}
+        itemRoleLimit={roles?.find((role) => role.id === scopeRoleId)?.item_role_limit}
         onClose={() => setScopeRoleId(null)}
       />
     </PageContainer>

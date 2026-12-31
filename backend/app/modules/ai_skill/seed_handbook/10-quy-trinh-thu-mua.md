@@ -278,6 +278,9 @@ Hỏi về sản phẩm thì dùng công cụ, **không tự nhẩm từ trí nh
   - chỉ xem thông tin chung của mã: vai trò *Sản phẩm — Xem thông tin chung*;
   - lịch sử mua hàng, giá đã mua: *Sản phẩm — Xem lịch sử mua hàng*;
   - trang *Nơi gia công được phép* và tên nơi gia công trong pháp lý: *Sản phẩm — Xem nơi gia công được phép*;
+  - thông tin sản phẩm nhưng chỉ mã loại thành phẩm: *Sản phẩm — Xem thông tin thành phẩm* (gán thay cho *Xem thông tin chung*, không gán cả hai);
+  - định mức của thành phẩm, chỉ phần vật tư bao bì: *Sản phẩm — Xem định mức thành phẩm*;
+  - định mức của bán thành phẩm, công thức: *Sản phẩm — Xem định mức bán thành phẩm* (bí mật, quản trị cân nhắc trước khi gán);
   - *Lịch sử thay đổi*, *Nhật ký sản phẩm*: ô *Xem* ở dòng *Lịch sử thay đổi*, nhóm Sản phẩm;
   - định mức có ba dòng: *vật tư bao bì* (quyền nền), *nguyên liệu, phụ gia*, *bán thành phẩm*. Phần không có quyền thì công cụ không trả: nói là bản còn phần họ chưa được xem,
     đừng đoán phần đó là gì. Mỗi dòng đặt được phạm vi: bản của mình, bản của một số người, hay tất cả.

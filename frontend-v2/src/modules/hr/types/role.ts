@@ -11,6 +11,8 @@ export interface Role {
    * không giới hạn. Máy chủ cũ chưa trả.
    */
   source_limit?: string
+  /** duoc-CR-944: loại hàng vai này được xem (số `ItemRole`, cách nhau dấu phẩy); rỗng là mọi loại. Chỉ đọc. */
+  item_role_limit?: string
   /**
    * Số tài khoản đang giữ vai trò — chỉ có ở `GET /api/roles` (bao-CR-428),
    * các đường trả một vai trò (tạo, sửa) không kèm.

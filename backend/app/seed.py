@@ -14,6 +14,7 @@ from app.core.bom_content import CONTENT_ENTITIES, EXTRA_ENTITIES
 from app.core.config import settings
 from app.core.database import SessionLocal, engine
 from app.core.permissions import ACTIONS, ENTITIES
+from app.core.product_codes import ItemRole
 
 # Import tất cả model để metadata biết các bảng
 from app.modules.attachment.model import FileLink, StoredFile  # noqa: F401
@@ -945,9 +946,21 @@ STD_ROLES["product_info_viewer"] = {"name": "Sản phẩm — Xem thông tin chu
     "legal_name": (["read"], "all"),
     "product_file": (["read"], "all"),
 }}
+#  duoc-CR-944: như vai trên nhưng chỉ thấy mã loại THÀNH PHẨM. Dùng THAY vai trên: gán cả hai thì vẫn thấy mọi loại.
+STD_ROLES["product_finished_info_viewer"] = {
+    "name": "Sản phẩm — Xem thông tin thành phẩm", "item_role_limit": str(int(ItemRole.FINISHED)),
+    "perms": dict(STD_ROLES["product_info_viewer"]["perms"])}
 #  Gán kèm khi ai đó cần xem thêm giá mua cũ: chỉ mở đúng tab Lịch sử mua hàng.
 STD_ROLES["product_purchase_viewer"] = {"name": "Sản phẩm — Xem lịch sử mua hàng", "perms": {
     "product_purchase_history": (["read"], "all"),
+}}
+#  duoc-CR-944: xem định mức của thành phẩm, chỉ phần vật tư bao bì; dòng nguyên liệu, bán thành phẩm vẫn bị che.
+STD_ROLES["product_finished_bom_viewer"] = {"name": "Sản phẩm — Xem định mức thành phẩm", "perms": {
+    "bom": (["read"], "all"),
+}}
+#  duoc-CR-944: xem đủ ba phần của định mức, kể cả định mức CỦA bán thành phẩm. Là công thức bí mật nên tách vai riêng, chỉ gán cho người cần.
+STD_ROLES["product_formula_viewer"] = {"name": "Sản phẩm — Xem định mức bán thành phẩm", "perms": {
+    **{entity: (["read"], "all") for entity in CONTENT_ENTITIES},
 }}
 #  duoc-CR-939: mở riêng trang Nơi gia công được phép cho người không xem định mức.
 STD_ROLES["allowed_processor_viewer"] = {"name": "Sản phẩm — Xem nơi gia công được phép", "perms": {
@@ -1016,9 +1029,13 @@ def derive_product_tab_perms(perms: dict) -> dict:
 ROLES_WITHOUT_FORMULA = ("mfg_legal", "mfg_bom_viewer")
 #  Hai tab lịch sử phải được tick mới xem (duoc-CR-938): vai nền Nhân sự và vai chỉ xem thông tin chung không suy hai khóa này từ `product`.
 PRODUCT_HISTORY_ENTITIES = ("product_purchase_history", "product_history")
-ROLES_WITHOUT_HISTORY = ("employee", "product_info_viewer")
+ROLES_WITHOUT_HISTORY = ("employee", "product_info_viewer", "product_finished_info_viewer")
+#  Vai cấp lẻ giữ đúng các khóa đã khai: xem định mức không kéo theo Dùng trong sản phẩm, Mã nhà cung cấp, Nơi gia công được phép (duoc-CR-944).
+ROLES_WITHOUT_DERIVED_TABS = ("product_finished_bom_viewer", "product_formula_viewer")
 
 for _code, _role_info in STD_ROLES.items():
+    if _code in ROLES_WITHOUT_DERIVED_TABS:
+        continue
     for _entity, _grant in derive_product_tab_perms(_role_info["perms"]).items():
         if _entity in EXTRA_ENTITIES and _code in ROLES_WITHOUT_FORMULA:
             continue
@@ -1028,8 +1045,8 @@ for _code, _role_info in STD_ROLES.items():
 
 
 #  duoc-CR-939: ai xem được định mức thì xem được nơi gia công được phép (như trước khi tách khóa); vai chỉ xem thông tin chung thì không.
-for _role_info in STD_ROLES.values():
-    if "read" in _role_info["perms"].get("bom", ((), ""))[0]:
+for _code, _role_info in STD_ROLES.items():
+    if _code not in ROLES_WITHOUT_DERIVED_TABS and "read" in _role_info["perms"].get("bom", ((), ""))[0]:
         _role_info["perms"].setdefault("allowed_processor", (["read"], "all"))
 
 
@@ -1080,7 +1097,10 @@ ROLE_DESCRIPTIONS = {
     "mfg_legal": "Pháp lý sản xuất: lập và sửa tên pháp lý, hồ sơ, giấy tờ; xem hạn giấy phép nơi gia công, xem và in định mức; đổi trạng thái pháp lý của mã.",
     "mfg_bom_viewer": "Xem định mức: chỉ đọc và in định mức, không xuất tệp; dành cho giá vốn, kế toán, phòng lab.",
     "product_info_viewer": "Chỉ xem tab Thông tin của sản phẩm: thông tin chung, thuộc tính, mã nhà cung cấp, pháp lý, tệp đính kèm.",
+    "product_finished_info_viewer": "Chỉ xem tab Thông tin, và chỉ của mã loại thành phẩm. Dùng thay vai Xem thông tin chung, không gán cả hai.",
     "product_purchase_viewer": "Xem lịch sử mua hàng của sản phẩm, có đơn giá mua; gán kèm vai trò xem được sản phẩm.",
+    "product_finished_bom_viewer": "Xem định mức của thành phẩm, chỉ phần vật tư bao bì; nguyên liệu và bán thành phẩm bị che. Không sửa, in, xuất.",
+    "product_formula_viewer": "Xem định mức đủ ba phần, gồm công thức bán thành phẩm; không sửa, không in, không xuất. Chỉ gán cho người được biết công thức.",
     "allowed_processor_viewer": "Xem trang Nơi gia công được phép và tên nơi gia công trong Pháp lý; không mở định mức.",
     "processing_contract_owner": "Sửa hợp đồng gia công do chính mình lập; gán kèm vai trò Kho sản xuất.",
     "stock_keeper": "Thủ kho một hay vài kho được gán: lập, xác nhận xuất, nhận hàng, in phiếu ở kho mình; không xem tiền, "
@@ -1118,7 +1138,8 @@ def seed_standard_roles(db):
         if is_new:
             #  duoc-CR-816: vai MỚI + quyền + mô tả đi cùng MỘT giao dịch. Trước đây `Role` commit trước, quyền commit sau:
             #  sập giữa hai lần để lại vai rỗng mà lần sau coi là "đã có" (D-018) và không bao giờ nạp quyền.
-            role = Role(code=code, name=info["name"], source_limit=info.get("source_limit", ""))
+            role = Role(code=code, name=info["name"], source_limit=info.get("source_limit", ""),
+                        item_role_limit=info.get("item_role_limit", ""))
             db.add(role)
             db.flush()
         # bao-CR-428: mô tả chỉ điền khi trống — chạy cho cả vai trò cũ, KHÔNG qua cổng FORCE_SYNC.

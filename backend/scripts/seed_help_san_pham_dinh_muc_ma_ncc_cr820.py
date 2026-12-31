@@ -466,14 +466,17 @@ TREE = {
             "content": f"""<h2>Ai thấy gì ở định mức và mã nhà cung cấp theo quyền</h2>
 <p>Mỗi tab của trang sản phẩm có một quyền riêng, tick ở <strong>Phân quyền tài khoản</strong>, nhóm <strong>Sản phẩm</strong>. Thiếu quyền của tab nào thì tab đó không hiện. Bài này dành cho người cần giải thích vì sao <em>tôi thấy tab này mà bạn không thấy</em>, và cho quản trị khi gán vai.</p>
 
-<h2>Cấp quyền cho một người: ba vai trò có sẵn</h2>
+<h2>Cấp quyền cho một người: sáu vai trò có sẵn</h2>
 <p>Quyền gán theo <strong>vai trò dùng chung</strong>, không phải tạo riêng cho từng người. Một người mang được nhiều vai trò, quyền của các vai trò <strong>cộng lại</strong>.</p>
 <table>
 <thead><tr><th>Vai trò</th><th>Người đó xem được</th></tr></thead>
 <tbody>
 <tr><td><strong>Sản phẩm — Xem thông tin chung</strong></td><td>Chỉ tab <strong>Thông tin</strong> của sản phẩm: thông tin chung, thuộc tính, mã nhà cung cấp, pháp lý, tệp đính kèm. Không thấy định mức, giá mua, lịch sử, tên nơi gia công.</td></tr>
+<tr><td><strong>Sản phẩm — Xem thông tin thành phẩm</strong></td><td>Như <strong>Xem thông tin chung</strong> nhưng chỉ thấy mã loại thành phẩm. Gán <strong>thay cho</strong> Xem thông tin chung; gán cả hai, hoặc còn vai trò khác xem được sản phẩm, thì người đó vẫn thấy mọi loại.</td></tr>
 <tr><td><strong>Sản phẩm — Xem lịch sử mua hàng</strong></td><td>Thêm tab <strong>Lịch sử mua hàng</strong>, có đơn giá. Gán kèm một vai trò xem được sản phẩm.</td></tr>
 <tr><td><strong>Sản phẩm — Xem nơi gia công được phép</strong></td><td>Thêm trang <strong>Nơi gia công được phép</strong> và tên nơi gia công trong Pháp lý. Không mở định mức.</td></tr>
+<tr><td><strong>Sản phẩm — Xem định mức thành phẩm</strong></td><td>Xem định mức của thành phẩm, chỉ phần vật tư bao bì. Dòng nguyên liệu và bán thành phẩm bị che, định mức của bán thành phẩm không mở được. Không sửa, in, xuất. Gán kèm một vai trò xem được sản phẩm.</td></tr>
+<tr><td><strong>Sản phẩm — Xem định mức bán thành phẩm</strong></td><td>Xem định mức đủ ba phần: vật tư bao bì, nguyên liệu và phụ gia, bán thành phẩm; mở được cả định mức của bán thành phẩm (đã gồm vai thành phẩm ở trên, không cần gán cả hai). Không sửa, in, xuất. Đây là <strong>công thức</strong>, chỉ gán cho người được biết. Gán kèm một vai trò xem được sản phẩm.</td></tr>
 </tbody>
 </table>
 <ol>
@@ -540,7 +543,7 @@ TREE = {
 <li><strong>Admin thu mua</strong>: có quyền sửa mã nhà cung cấp, nghĩa là thêm, sửa, ngưng, mở lại cặp mã; <strong>không duyệt</strong>. Không có quyền xem định mức nên không thấy tab <strong>Định mức</strong>, vẫn thấy thẻ <strong>Mã nhà cung cấp</strong>.</li>
 <li><strong>Quản lý thu mua</strong>: có quyền duyệt mã nhà cung cấp nên <strong>duyệt được cặp mã</strong> và thấy màn Duyệt; không có quyền xem định mức nên không thấy tab <strong>Định mức</strong>.</li>
 </ul>
-<p>Định mức là quyền <strong>cố ý tách riêng</strong>: không vai thu mua nào có sẵn, chỉ quản trị hệ thống và bốn vai mẫu trên. Phần nguyên liệu, phụ gia và phần bán thành phẩm chỉ có sẵn ở <strong>Sản xuất — Quản lý sản xuất</strong> và <strong>Sản xuất — Lập định mức và khai mã</strong>; hai vai <strong>Pháp lý</strong> và <strong>Xem định mức</strong> chỉ thấy vật tư bao bì. Muốn đổi thì quản trị tick hoặc bỏ tick <strong>Định mức: nguyên liệu, phụ gia</strong> và <strong>Định mức: bán thành phẩm</strong>.</p>
+<p>Định mức là quyền <strong>cố ý tách riêng</strong>: không vai thu mua nào có sẵn, chỉ quản trị hệ thống, bốn vai mẫu trên và hai vai <strong>Sản phẩm — Xem định mức thành phẩm</strong>, <strong>Sản phẩm — Xem định mức bán thành phẩm</strong>. Phần nguyên liệu, phụ gia và phần bán thành phẩm chỉ có sẵn ở <strong>Sản xuất — Quản lý sản xuất</strong>, <strong>Sản xuất — Lập định mức và khai mã</strong> và <strong>Sản phẩm — Xem định mức bán thành phẩm</strong> (chỉ xem); hai vai <strong>Pháp lý</strong> và <strong>Xem định mức</strong> chỉ thấy vật tư bao bì. Muốn đổi thì quản trị tick hoặc bỏ tick <strong>Định mức: nguyên liệu, phụ gia</strong> và <strong>Định mức: bán thành phẩm</strong>.</p>
 
 <h2>Ai thấy tab nào</h2>
 <table>
@@ -568,6 +571,7 @@ TREE = {
 <thead><tr><th>Hiện tượng</th><th>Nghĩa là</th><th>Làm gì</th></tr></thead>
 <tbody>
 <tr><td>Không thấy tab <strong>Định mức</strong></td><td>Tài khoản chưa có quyền xem định mức (thu mua thường không có).</td><td>Nhờ quản trị gán vai, xem {ref(QUYEN, "bài quyền")}.</td></tr>
+<tr><td>Thấy tab <strong>Định mức</strong> nhưng không mở được định mức của bán thành phẩm, hoặc bản báo còn phần chưa được xem</td><td>Chỉ có quyền phần vật tư bao bì.</td><td>Nhờ quản trị gán vai trò <strong>Sản phẩm — Xem định mức bán thành phẩm</strong>.</td></tr>
 <tr><td>Không thấy thẻ <strong>Mã nhà cung cấp</strong></td><td>Thiếu quyền xem mã nhà cung cấp.</td><td>Như trên.</td></tr>
 <tr><td>Không thấy tab <strong>Lịch sử mua hàng</strong></td><td>Chưa có quyền xem lịch sử mua hàng.</td><td>Nhờ quản trị gán vai trò <strong>Sản phẩm — Xem lịch sử mua hàng</strong>.</td></tr>
 <tr><td>Không thấy tab <strong>Lịch sử thay đổi</strong> hoặc trang <strong>Nhật ký sản phẩm</strong></td><td>Chưa có quyền xem lịch sử thay đổi.</td><td>Nhờ quản trị tick <strong>Xem</strong> ở dòng <strong>Lịch sử thay đổi</strong>, nhóm Sản phẩm.</td></tr>

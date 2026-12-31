@@ -109,3 +109,55 @@ def test_migration_removes_history_from_staff_only_and_can_go_back(fk_db):  # no
         module.downgrade()
         module.downgrade()
     assert held("employee") == {"product"} | HISTORY
+
+
+# ── duoc-CR-944: vai trò xem định mức bán thành phẩm ────────────────────────────
+FORMULA_ROLE = "product_formula_viewer"
+BOM_KEYS = {"bom", "bom_material", "bom_formula"}
+
+
+def _login_formula(world, client_as, code=FORMULA_ROLE):  # noqa: F811
+    for entity in BOM_KEYS & set(seed.STD_ROLES[code]["perms"]):
+        world.grant("a2", entity, "all", actions=tuple(seed.STD_ROLES[code]["perms"][entity][0]))
+    return _login(world, client_as)
+
+
+def test_formula_role_holds_only_the_three_bom_keys():
+    perms = seed.STD_ROLES[FORMULA_ROLE]["perms"]
+    assert all(perms[e] == (["read"], "all") for e in BOM_KEYS)
+    assert not ((OPEN | CLOSED) - BOM_KEYS | {"allowed_processor"}) & set(perms)
+    assert len(seed.ROLE_DESCRIPTIONS[FORMULA_ROLE]) <= 255
+
+
+def test_formula_role_opens_semi_finished_bom_read_only(sample, world, client_as):  # noqa: F811
+    client = _login_formula(world, client_as)
+    pid = sample.p.btpr.id
+    items = client.get(f"/api/boms?product_id={pid}").json()["data"]["items"]
+    assert items and not any(i["content_hidden"] for i in items)
+    bom_id = items[0]["id"]
+    got = client.get(f"/api/boms/{bom_id}").json()["data"]
+    assert got["lines"] and got["hidden_parts"] == [] and got["editable_types"] == []
+    assert client.patch(f"/api/boms/{bom_id}", json={"note": "x"}).status_code == 403
+    assert client.post(f"/api/boms/{bom_id}/revise").status_code == 403
+    assert client.get("/api/boms/export").status_code == 403
+    assert client.get(f"/api/boms/where-used?component_id={pid}").status_code == 403
+
+
+def test_packaging_only_role_still_cannot_open_it(sample, world, client_as):  # noqa: F811
+    client = _login_formula(world, client_as, "mfg_bom_viewer")
+    assert client.get(f"/api/boms?product_id={sample.p.btpr.id}").json()["data"]["items"] == []
+
+
+def test_finished_goods_role_shows_packaging_and_hides_the_formula(sample, world, client_as):  # noqa: F811
+    code = "product_finished_bom_viewer"
+    perms = seed.STD_ROLES[code]["perms"]
+    assert perms["bom"] == (["read"], "all")
+    assert not ((OPEN | CLOSED) - {"bom"} | {"allowed_processor"}) & set(perms)
+    client = _login_formula(world, client_as, code)
+    got = client.get(f"/api/boms/{sample.hh.id}")
+    assert got.status_code == 200, got.text
+    data = got.json()["data"]
+    assert data["lines"] and data["hidden_parts"] and data["editable_types"] == []
+    assert client.get(f"/api/boms?product_id={sample.p.btpr.id}").json()["data"]["items"] == []
+    assert client.post(f"/api/boms/{sample.hh.id}/revise").status_code == 403
+    assert client.get("/api/boms/export").status_code == 403
