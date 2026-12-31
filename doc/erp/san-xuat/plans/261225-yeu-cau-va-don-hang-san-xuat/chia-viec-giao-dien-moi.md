@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.1 | 31/12/2026 | A1 Điều phối | Nháp, chờ chủ dự án duyệt; cụm 5 và 6 chờ chốt mockup mới | bao-CR-810, mã của Được chưa cấp |
+| 0.2 | 31/12/2026 | A1 Điều phối | **Tạm gác** (chủ dự án 31/12): chưa chia việc, chưa làm máy chủ. Hiện chỉ cùng sửa giao diện bản mẫu | bao-CR-810, mã của Được chưa cấp |
 
 ## 1. Mục đích
 
