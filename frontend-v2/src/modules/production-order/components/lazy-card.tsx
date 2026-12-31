@@ -33,7 +33,7 @@ export function LazyCard({ title, icon: Icon, count, actions, children, classNam
   return (
     <Card className={cn('gap-4 py-4', className)}>
       <CardHeader className={cn('flex min-h-9 flex-row items-center gap-2.5 px-4', collapse.open && 'border-b border-dashed pb-3!')}>
-        {Icon && <Icon className="size-4.5 shrink-0 text-muted-foreground" />}
+        {Icon && <Icon className="size-4.5 shrink-0" />}
         <CardTitle className="text-base text-navy dark:text-foreground">{title}</CardTitle>
         {count != null && <span className="rounded-full bg-muted px-2 text-xs tabular-nums text-muted-foreground">{count}</span>}
         {(actions || collapse.collapsible) && (

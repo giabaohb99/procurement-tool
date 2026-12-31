@@ -145,8 +145,8 @@ describe('dòng yêu cầu đang gõ', () => {
 
   it('báo đủ mọi ô thiếu trong một lượt; đủ rồi thì không còn lỗi', () => {
     const empty = emptyRequestLine()
-    expect(Object.keys(validateRequestLine(empty, true)).sort()).toEqual(['need_date', 'product_id', 'qty'])
-    const filled = { ...setCartonQty(applyProduct(empty, product), 1), need_date: '2027-01-20' }
+    expect(Object.keys(validateRequestLine(empty, true)).sort()).toEqual(['customer_material_note', 'need_date', 'other_material_note', 'product_id', 'qty'])
+    const filled = { ...setCartonQty(applyProduct(empty, product), 1), need_date: '2027-01-20', customer_material_note: 'Không có', other_material_note: 'Không có' }
     expect(validateRequestLine(filled, true)).toEqual({})
     expect(validateRequestLine({ ...filled, pack_size: 0 }, true)).toEqual({ pack_size: 'Chưa có quy cách thùng' })
     expect(validateRequestLine({ ...filled, pack_size: 0 }, false)).toEqual({})

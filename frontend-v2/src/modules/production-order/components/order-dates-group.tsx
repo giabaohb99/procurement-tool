@@ -4,9 +4,11 @@ import { Label } from '@/shared/ui/label'
 import { formatDate } from '@/shared/utils/format-date'
 import { canEditOrderDate, ORDER_DATE_KEYS, ORDER_DATE_LABEL, type OrderDateKey } from '../config/order-dates'
 import { useAutoSave } from '../hooks/use-auto-save'
+import { SharedDateInput, SharedDateSummary } from '../additions/line-dates'
 import type { OrderDatesPatch, ProductionOrderDetail } from '../types/production-order'
 import { dueNote, earliestNeed } from '../utils/due-note'
 import { AutoSaveMark, FieldGroup, PlainField } from './detail-fields'
+import { DateCellInput } from './date-cell-input'
 import { OrderDateInput } from './order-date-input'
 
 /**
@@ -17,9 +19,14 @@ import { OrderDateInput } from './order-date-input'
 export function OrderDatesGroup({
   order,
   onPatchDates,
+  typing,
+  onType,
 }: {
   order?: ProductionOrderDetail
   onPatchDates?: (patch: OrderDatesPatch) => Promise<unknown>
+  /** Trang tạo: hai ngày đang gõ, ghi xuống ngay sau khi lưu đơn. */
+  typing?: Partial<Record<OrderDateKey, string>>
+  onType?: (field: OrderDateKey, value: string) => void
 }) {
   return (
     <FieldGroup title="Thời gian" className="lg:grid-cols-3">
@@ -27,7 +34,19 @@ export function OrderDatesGroup({
         const hint = order && dateHint(order, field)
         return (
           <div key={field} className="min-w-0">
-            {order && onPatchDates && canEditOrderDate(order, field) ? (
+            {order && !order.actions.can_edit && field !== 'sent_date' ? (
+              <PlainField label={ORDER_DATE_LABEL[field]}>
+                <SharedDateSummary order={order} field={field === 'expected_date' ? 'expected' : 'ready'} />
+              </PlainField>
+            ) : typing && field !== 'sent_date' ? (
+              <>
+                <Label htmlFor={`order-${field}`} className="mb-1.5">{ORDER_DATE_LABEL[field]}</Label>
+                <DateCellInput id={`order-${field}`} aria-label={ORDER_DATE_LABEL[field]} value={typing[field] ?? ''} onChange={(value) => onType?.(field, value)} />
+                <p className="mt-1 text-xs text-muted-foreground">Chung cho mọi sản phẩm, lưu xong sửa riêng từng sản phẩm được</p>
+              </>
+            ) : order && onPatchDates && field !== 'sent_date' && canEditOrderDate(order, field) ? (
+              <SharedDateInput order={order} field={field === 'expected_date' ? 'expected' : 'ready'} label={ORDER_DATE_LABEL[field]} onPatchDates={onPatchDates} />
+            ) : order && onPatchDates && canEditOrderDate(order, field) ? (
               <EditableDate order={order} field={field} onPatchDates={onPatchDates} />
             ) : (
               <PlainField label={ORDER_DATE_LABEL[field]} emptyText={lockedText(order, field)}>

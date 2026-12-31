@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { DeptInfo } from '../types/production-order'
-import { copyFirstRow, countEmptyCells, deptCells, resultLabel } from './dept-info'
+import { countEmptyCells, deptCells, emptyDraft, fillRows, resultLabel } from './dept-info'
 
 const COMMON = [
   { value: 2, label: 'Duyệt' },
@@ -62,13 +62,15 @@ describe('nhóm ô theo máy chủ (plan điều 66)', () => {
     expect(deptCells(grouped, row({})).map((cell) => cell.label)).toEqual(['Công thức', 'Ghi chú'])
   })
 
-  it('chép dòng đầu sang các dòng còn lại, không chép số mẫu, giữ mã dòng', () => {
-    const [first, second] = copyFirstRow([
-      { ...row({ state: 1, values: { formula: 'CT' } }), qty_sample: 5 },
-      { ...row({ order_line_id: 2 }), qty_sample: 9 },
-    ])
-    expect(second).toMatchObject({ order_line_id: 2, state: 1, values: { formula: 'CT' }, qty_sample: 9 })
-    second.values.formula = 'khác'
-    expect(first.values.formula).toBe('CT')
+  it('nhập nhanh: chỉ điền dòng được chọn, ô để trống giữ nguyên phần đã ghi, không đụng số mẫu', () => {
+    const rows = [
+      { ...row({ values: { formula: 'CŨ', note: 'riêng' } }), qty_sample: 5 },
+      { ...row({ order_line_id: 2, state: 1, values: { formula: 'B' } }), qty_sample: 9 },
+      row({ order_line_id: 3 }),
+    ]
+    const [first, second, third] = fillRows(rows, { ...emptyDraft(), state: 2, values: { formula: 'CT', note: ' ' } }, new Set([1, 3]))
+    expect(first).toMatchObject({ order_line_id: 1, state: 2, values: { formula: 'CT', note: 'riêng' }, qty_sample: 5 })
+    expect(second).toBe(rows[1])
+    expect(third).toMatchObject({ state: 2, values: { formula: 'CT' } })
   })
 })

@@ -7,6 +7,7 @@ import {
   useRequestOptions,
 } from './use-production-requests'
 import type { ProductionRequestDetail, RequestOption } from '../types/production-request'
+import { carryBom } from '../additions/line-bom'
 import { isStaleDocument } from '../utils/api-error'
 import { readFieldErrors } from '../utils/order-line-draft'
 import { todayIso } from '../utils/parse-typed-date'
@@ -188,7 +189,7 @@ export function useRequestDraft(request: ProductionRequestDetail | null, editabl
     const version = draft ? startedAt : request?.content_version
     busyRef.current = true
     try {
-      return await save.mutateAsync({
+      const saved = await save.mutateAsync({
         approverName: approver?.name,
         id: request?.id ?? null,
         input: {
@@ -202,6 +203,8 @@ export function useRequestDraft(request: ProductionRequestDetail | null, editabl
           ...(version !== undefined && { content_version: version }),
         },
       })
+      carryBom('request', values.lines, saved.lines)
+      return saved
     } catch (error) {
       if (isStaleDocument(error)) {
         setConflict(true)

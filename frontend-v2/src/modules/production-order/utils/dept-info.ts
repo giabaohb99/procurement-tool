@@ -78,20 +78,23 @@ export function countEmptyCells(info: DeptInfo, rows: DeptRowInput[]): number {
   )
 }
 
-/** Chép kết quả, ngày đủ và mọi ô của dòng đầu sang các dòng còn lại; không chép số mẫu (plan điều 66). */
-export function copyFirstRow(rows: DeptRowDraft[]): DeptRowDraft[] {
-  const [first, ...rest] = rows
-  if (!first) return rows
-  return [
-    first,
-    ...rest.map((row) => ({
-      ...row,
-      state: first.state,
-      ready_date_internal: first.ready_date_internal,
-      ready_date_tax: first.ready_date_tax,
-      values: { ...first.values },
-    })),
-  ]
+/** Dòng trống để ghi chung cho nhiều sản phẩm. */
+export const emptyDraft = (): DeptRowDraft => ({ order_line_id: 0, state: 0, ready_date_internal: null, ready_date_tax: null, values: {} })
+
+/** Điền phần ghi chung vào các dòng đã chọn: ô nào ghi chung để trống thì giữ nguyên ô của từng dòng. */
+export function fillRows(rows: DeptRowDraft[], common: DeptRowDraft, picked: ReadonlySet<number>): DeptRowDraft[] {
+  const values = Object.fromEntries(Object.entries(common.values).filter(([, value]) => !blank(value)))
+  return rows.map((row) =>
+    !picked.has(row.order_line_id)
+      ? row
+      : {
+          ...row,
+          state: common.state || row.state,
+          ready_date_internal: common.ready_date_internal || row.ready_date_internal,
+          ready_date_tax: common.ready_date_tax || row.ready_date_tax,
+          values: { ...row.values, ...values },
+        },
+  )
 }
 
 /**

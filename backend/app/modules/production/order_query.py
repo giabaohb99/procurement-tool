@@ -63,9 +63,19 @@ def _warning_ids_filter(kind: str, today: date, company_id: int | None = None):
     return ProductionOrder.id.in_(select(ids.c.id))
 
 
+def _before_send(state: int):
+    """Đơn đang ở một mốc TRƯỚC khi gửi nơi gia công, đúng luật nhãn duy nhất của màn: đặt tay hay đã hủy thì theo trạng thái; đang
+    duyệt và đủ duyệt chỉ tính khi đơn chưa gửi (trạng thái 10)."""
+    rule = [ProductionOrder.approval_state == state, ProductionOrder.status_mode != int(StatusChangeMode.MANUAL),
+            ProductionOrder.status != 180]
+    if state in (int(ProductionApprovalState.APPROVING), int(ProductionApprovalState.APPROVED)):
+        rule.append(ProductionOrder.status == 10)
+    return and_(*rule)
+
+
 def apply_filters(query, *, q: str = "", processor_id: int | None = None, warning: str | None = None,
                   owner_id: int | None = None, date_from: date | None = None, date_to: date | None = None,
-                  approving: bool = False, manual: bool = False, my_approval_employee: int | None = None,
+                  approving: bool = False, before_send: int | None = None, manual: bool = False, my_approval_employee: int | None = None,
                   company_id: int | None = None):
     """Bộ lọc danh sách đơn, trừ ô trạng thái (để đếm theo trạng thái dùng lại được)."""
     text = (q or "").strip()
@@ -93,6 +103,8 @@ def apply_filters(query, *, q: str = "", processor_id: int | None = None, warnin
         query = query.filter(_warning_ids_filter(warning, vn_today(), company_id))
     if approving:
         query = query.filter(ProductionOrder.approval_state == int(ProductionApprovalState.APPROVING))
+    if before_send:
+        query = query.filter(_before_send(before_send))
     if manual:
         query = query.filter(ProductionOrder.status_mode == int(StatusChangeMode.MANUAL))
     if my_approval_employee is not None:
@@ -108,12 +120,23 @@ def list_orders(db: Session, base, filters: dict, statuses: list[int], page: dic
     #  thì dùng chỉ mục nơi gia công / công ty (EXPLAIN H02 của Agent 3: 98 -> 50 ms, 132 -> 48 ms). Chỉ mục do sxdh830 tạo.
     query = apply_filters(base, **filters).with_hint(ProductionOrder, "IGNORE INDEX (ix_tab_production_order_is_deleted)",
                                                      "mysql")
-    counts = (query.with_entities(ProductionOrder.status, func.count(ProductionOrder.id))
+    #  Hai bộ số đếm của ô lọc trạng thái không tính chính ô đó, kẻo đang chọn một mốc thì các mốc khác hiện 0.
+    others = {**filters, "before_send": None}
+    counted = query if not filters.get("before_send") else apply_filters(base, **others)
+    counts = (counted.with_entities(ProductionOrder.status, func.count(ProductionOrder.id))
               .group_by(ProductionOrder.status).all())
+    before = dict.fromkeys(range(1, 6), 0)
+    for state, code, n in (apply_filters(base, **others)
+                           .filter(ProductionOrder.status_mode != int(StatusChangeMode.MANUAL), ProductionOrder.status != 180)
+                           .with_entities(ProductionOrder.approval_state, ProductionOrder.status, func.count(ProductionOrder.id))
+                           .group_by(ProductionOrder.approval_state, ProductionOrder.status)):
+        if state in before and (state not in (int(ProductionApprovalState.APPROVING), int(ProductionApprovalState.APPROVED)) or code == 10):
+            before[state] += n
     #  Không lọc trạng thái thì tổng là cộng các nhóm vừa đếm (bỏ một câu); có lọc thì đếm thẳng, không bọc bảng tạm
     #  (đo của Agent 3 trên bộ dữ liệu lớn: H02).
-    if statuses:
-        query = query.filter(ProductionOrder.status.in_(statuses))
+    if statuses or filters.get("before_send"):
+        if statuses:
+            query = query.filter(ProductionOrder.status.in_(statuses))
         total = query.with_entities(func.count(ProductionOrder.id)).scalar() or 0
     else:
         total = sum(n for _, n in counts)
@@ -123,7 +146,8 @@ def list_orders(db: Session, base, filters: dict, statuses: list[int], page: dic
             .offset(page["offset"]).limit(page["limit"]).all())
     return {"total": total, "items": list_items(db, rows), "status_counts": {str(s): n for s, n in counts},
             "waiting_line_count": (waiting_base.with_entities(func.count(ProductionRequestLine.id)).scalar() or 0)
-            if waiting_base is not None else 0}
+            if waiting_base is not None else 0,
+            "before_send_counts": {str(s): before[s] for s in sorted(before)}}
 
 
 def list_items(db: Session, rows: list[ProductionOrder]) -> list[dict]:

@@ -1,4 +1,4 @@
-import { ChevronDown, Clock, FileWarning, Hand, Info, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { ChevronDown, Clock, FileWarning, Hand, Info, TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { Badge } from '@/shared/ui/badge'
@@ -9,6 +9,7 @@ import { formatDate } from '@/shared/utils/format-date'
 import { ORDER_STATUS, orderHeadStatus } from '../config/order-status'
 import type { ProductionOrderDetail } from '../types/production-order'
 import { formatQty } from '../utils/format-qty'
+import { Notice } from './notice'
 
 /** Nhãn trạng thái gộp của đơn (plan điều 63): dùng ở đầu trang và trong hộp Đổi trạng thái. */
 export function OrderHeadLabel({ order, children }: { order: ProductionOrderDetail; children?: ReactNode }) {
@@ -92,13 +93,12 @@ export function OrderAttention({
   return (
     <div className="space-y-2 empty:hidden">
       {order.status_mode === 2 && !order.closed && (
-        <Notice icon={Hand} tone={order.auto_moved ? 'warning' : 'info'}>
-          {manualText(order)}.{order.auto_moved && ` Đơn đã sang bước ${order.auto_status_label}.`}
-          {onStatusAuto && (
-            <Button type="button" size="sm" variant="outline" className="ml-2 h-7" onClick={onStatusAuto}>
+        <Notice icon={Hand} tone={order.auto_moved ? 'warning' : 'info'} action={onStatusAuto && (
+            <Button type="button" size="sm" variant="outline" onClick={onStatusAuto}>
               Để máy tự đặt lại
             </Button>
-          )}
+          )}>
+          {manualText(order)}.{order.auto_moved && ` Đơn đã sang bước ${order.auto_status_label}.`}
         </Notice>
       )}
       {order.closed && !order.fully_received && (
@@ -127,17 +127,3 @@ export function OrderAttention({
   )
 }
 
-const NOTICE_TONE = {
-  info: 'border-sky-300 bg-sky-50 text-sky-900 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200',
-  warning: 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200',
-  danger: 'border-red-300 bg-red-50 text-red-900 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200',
-} as const
-
-function Notice({ icon: Icon, tone, children }: { icon: LucideIcon; tone: keyof typeof NOTICE_TONE; children: ReactNode }) {
-  return (
-    <div className={cn('flex items-start gap-2 rounded-md border px-3 py-2 text-sm', NOTICE_TONE[tone])}>
-      <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <div>{children}</div>
-    </div>
-  )
-}

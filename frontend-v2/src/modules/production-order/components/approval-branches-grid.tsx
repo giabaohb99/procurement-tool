@@ -26,7 +26,7 @@ export function ApprovalBranchesGrid({ branches, onOpen }: { branches: ApprovalB
   const signed = branches.filter((branch) => isSigned(branch.state)).length
   const waiting = branches.filter((branch) => branch.state === 2).map((branch) => branch.name)
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2">
       <p className="text-sm">
         <b>
           Đã duyệt {signed}/{branches.length}

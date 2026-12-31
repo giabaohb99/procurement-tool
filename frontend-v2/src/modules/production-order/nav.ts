@@ -5,6 +5,7 @@ import type { ModuleNavItem } from '@/app/router/module-definition'
 import { appRoutes } from '@/shared/constants/app-routes'
 
 import { PRODUCTION_ENTITY } from './config/permission-keys'
+import { additionsNav, additionsRoutes } from './additions/nav'
 
 /**
  * Menu và route của Yêu cầu sản xuất, Đơn hàng sản xuất, Tiến độ sản xuất, gắn vào phân hệ Sản xuất bằng
@@ -34,6 +35,7 @@ export const productionOrderNav: ModuleNavItem[] = [
     entities: [PRODUCTION_ENTITY.order, PRODUCTION_ENTITY.request],
     group: 'Đơn hàng',
   },
+  ...additionsNav,
 ]
 
 export const productionOrderRoutes: RouteObject[] = [
@@ -78,4 +80,5 @@ export const productionOrderRoutes: RouteObject[] = [
     path: appRoutes.production.progress,
     lazy: async () => ({ Component: (await import('./pages/production-progress-page')).ProductionProgressPage }),
   },
+  ...additionsRoutes,
 ]

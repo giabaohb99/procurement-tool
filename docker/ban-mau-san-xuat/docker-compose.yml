@@ -1,0 +1,61 @@
+# Chạy bản mẫu Yêu cầu và Đơn hàng sản xuất (nhánh san-xuat-giao-dien-moi) trên máy lập trình, tách hẳn stack thường dùng.
+# Cách chạy: xem README.md cùng thư mục. Giao diện http://localhost:8093, API http://localhost:8030/api/docs
+name: ban-mau-sx
+services:
+  db:
+    image: mysql:8.0
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --skip-log-bin --innodb-buffer-pool-size=256M --performance-schema=OFF
+    mem_limit: 1g
+    environment:
+      MYSQL_ROOT_PASSWORD: chi-may-local
+      MYSQL_DATABASE: ban_mau_sx
+    # Đặt ban-mau-san-xuat.sql.gz vào thư mục du-lieu/ trước lần chạy đầu: MySQL tự nạp khi database còn trống.
+    volumes: ["db_data:/var/lib/mysql", "./du-lieu:/docker-entrypoint-initdb.d:ro"]
+    healthcheck:
+      # Lúc nạp dữ liệu MySQL chưa mở cổng mạng, nên hỏi qua 127.0.0.1 mới biết đã nạp xong.
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+  redis:
+    image: redis:7-alpine
+    mem_limit: 128m
+  api:
+    build:
+      context: ../..
+      dockerfile: docker/Dockerfile.api
+      args:
+        INSTALL_TEST_DEPS: "1"
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    mem_limit: 1500m
+    environment:
+      TZ: UTC
+      API_DOCS_ENABLED: "true"
+      DB_HOST: db
+      DB_NAME: ban_mau_sx
+      DB_USER: root
+      DB_PASSWORD: chi-may-local
+      JWT_SECRET: chi-dung-tren-may-local-khong-phai-khoa-that
+      REDIS_URL: redis://redis:6379/0
+    volumes: ["../../backend:/app", "../../test:/app/test"]
+    ports: ["127.0.0.1:${API_PORT:-8030}:8000"]
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_started}
+  web:
+    build:
+      context: ../..
+      dockerfile: docker/Dockerfile.erp
+    mem_limit: 3g
+    environment:
+      NODE_OPTIONS: "--max-old-space-size=2048"
+      VITE_API_PROXY_TARGET: http://api:8000
+      # Hiện menu Đổi tài khoản nhanh để xem theo từng vai.
+      VITE_DEVELOPER_MODE: dev
+    # Gắn thẳng mã nguồn: sửa tệp là màn hình đổi theo.
+    volumes: ["../../frontend-v2:/app", "web_modules:/app/node_modules"]
+    ports: ["127.0.0.1:${WEB_PORT:-8093}:5174"]
+    depends_on: [api]
+volumes:
+  db_data:
+  web_modules:

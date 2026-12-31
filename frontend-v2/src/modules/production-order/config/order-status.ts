@@ -42,7 +42,7 @@ export const ORDER_STATUS_DEFS: OrderStatusDef[] = [
   { code: 50, label: 'Chờ nhập kho NL/BTP', tone: 'pending', auto: false },
   { code: 60, label: 'Thành phẩm dở dang', tone: 'progress', auto: false },
   { code: 70, label: 'Hàng sẵn kho', tone: 'progress', auto: false },
-  { code: 80, label: 'Đang nhận hàng', tone: 'progress', auto: true },
+  { code: 80, label: 'Đang nhận hàng', tone: 'partial', auto: true },
   { code: 90, label: 'Đã lấy hàng, chờ kq test ngoại dạng', tone: 'progress', auto: false },
   { code: 100, label: 'Chờ phương án', tone: 'pending', auto: false },
   { code: 110, label: 'Chờ lấy hoá đơn', tone: 'pending', auto: false },
@@ -60,15 +60,6 @@ export const ORDER_STATUS_DEFS: OrderStatusDef[] = [
  * (Hủy đơn, Tạm ngưng, nhãn, kho, hóa đơn...), nhóm máy tự đặt sau, đi ngược tiến trình từ Hoàn thành về Chưa gửi đơn.
  */
 export const ORDER_STATUS_MENU_ORDER: readonly number[] = [180, 160, 130, 140, 150, 50, 60, 70, 90, 100, 110, 120, 170, 80, 40, 30, 20, 10]
-
-/** Sắp một danh sách có `code` theo thứ tự ô chọn của bản mẫu; mã lạ đứng cuối. */
-export function byMenuOrder<T extends { code: number }>(rows: readonly T[]): T[] {
-  const rank = (code: number) => {
-    const index = ORDER_STATUS_MENU_ORDER.indexOf(code)
-    return index < 0 ? ORDER_STATUS_MENU_ORDER.length : index
-  }
-  return [...rows].sort((a, b) => rank(a.code) - rank(b.code))
-}
 
 const BY_CODE = new Map(ORDER_STATUS_DEFS.map((def) => [def.code, def]))
 
@@ -92,28 +83,17 @@ export const APPROVAL_STATE = {
   REJECTED: 5,
 } as const
 
-/** Chữ phụ cạnh trạng thái *Chưa gửi đơn* (plan mục 5.1 dòng 6). Đã có ngày gửi hoặc đơn hủy thì không có. */
-export function approvalSubLabel(input: {
-  approval_state: number
-  approval_done: number
-  approval_total: number
-  sent_date: string | null
-  status: number
-}): string {
-  if (input.sent_date || input.status === ORDER_STATUS.CANCELLED) return ''
-  switch (input.approval_state) {
-    case APPROVAL_STATE.NOT_SUBMITTED:
-      return 'nháp'
-    case APPROVAL_STATE.APPROVED:
-      return 'đủ duyệt'
-    case APPROVAL_STATE.RETURNED:
-      return 'bị trả lại'
-    case APPROVAL_STATE.REJECTED:
-      return 'bị từ chối'
-    default:
-      return `đang duyệt ${input.approval_done}/${input.approval_total}`
-  }
-}
+/**
+ * Các mốc trước khi gửi nơi gia công, theo thứ tự đơn đi qua; mã là `approval_state`. Ô lọc danh sách dùng thay cho một mục
+ * *Chưa gửi đơn* gộp chung (chủ dự án 31/12/2026).
+ */
+export const BEFORE_SEND_STAGES = [
+  { state: APPROVAL_STATE.NOT_SUBMITTED, label: 'Nháp' },
+  { state: APPROVAL_STATE.IN_REVIEW, label: 'Đang duyệt' },
+  { state: APPROVAL_STATE.RETURNED, label: 'Bị trả lại' },
+  { state: APPROVAL_STATE.REJECTED, label: 'Bị từ chối' },
+  { state: APPROVAL_STATE.APPROVED, label: 'Đủ duyệt, chờ gửi đơn' },
+] as const
 
 /**
  * Nhãn DUY NHẤT của đơn ở đầu trang chi tiết (plan điều 63), gộp trạng thái với tình trạng duyệt: đơn nháp là *Nháp*,
@@ -134,12 +114,14 @@ export function orderHeadStatus(order: {
     case APPROVAL_STATE.NOT_SUBMITTED:
       return { label: 'Nháp', tone: 'neutral' }
     case APPROVAL_STATE.RETURNED:
-      return { label: 'Bị trả lại', tone: 'pending' }
+      return { label: 'Bị trả lại', tone: 'returned' }
     case APPROVAL_STATE.REJECTED:
       return { label: 'Bị từ chối', tone: 'danger' }
   }
+  //  Gửi đơn là một bước riêng sau duyệt: có ngày gửi thì nhãn nói rõ là đã gửi.
+  if (order.status === ORDER_STATUS.NO_SCHEDULE) return { ...own, label: 'Đã gửi, chưa có lịch SX' }
   if (order.status !== ORDER_STATUS.NOT_SENT) return own
   return order.approval_state === APPROVAL_STATE.APPROVED
-    ? { label: 'Đủ duyệt, chưa gửi đơn', tone: 'progress' }
+    ? { label: 'Đủ duyệt, chờ gửi đơn', tone: 'handoff' }
     : { label: `Đang duyệt ${order.approval_done}/${order.approval_total}`, tone: 'pending' }
 }

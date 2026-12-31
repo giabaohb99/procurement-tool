@@ -22,11 +22,11 @@ import { Button } from '@/shared/ui/button'
 import { DateRangePicker } from '@/shared/ui/date-range-picker'
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 import { SearchField } from '@/shared/ui/search-field'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { cn } from '@/shared/utils/cn'
 
 import { copyProductionOrder, exportProductionOrders } from '../api/production-order-api'
-import { byMenuOrder, ORDER_STATUS_DEFS } from '../config/order-status'
+import { BEFORE_SEND_STAGES, ORDER_STATUS, ORDER_STATUS_DEFS } from '../config/order-status'
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
 import { useOwnerOptions, useProcessorOptions, useProductionOrderList } from '../hooks/use-production-orders'
 import type { ProductionOrderListItem, ProductionOrderListParams } from '../types/production-order'
@@ -58,12 +58,15 @@ const positiveInt = (raw: string | null, fallback: number) => (Number.isInteger(
 /** Đọc bộ lọc từ URL thành tham số máy chủ; giá trị lạ gõ tay thì coi như chưa lọc. */
 export function readOrderListParams(searchParams: URLSearchParams, q: string, sortBy: string, sortDir: 'asc' | 'desc'): ProductionOrderListParams {
   const status = Number(searchParams.get(P.status))
+  //  `a2` là mốc trước khi gửi (tình trạng duyệt), số trơn là trạng thái sau khi gửi.
+  const stage = /^a([1-5])$/.exec(searchParams.get(P.status) ?? '')
   const processor = Number(searchParams.get(P.processor))
   const owner = Number(searchParams.get(P.owner))
   const warning = searchParams.get(P.warning)
   return {
     q: q || undefined,
     status: ORDER_STATUS_DEFS.some((d) => d.code === status) ? [status] : undefined,
+    before_send: stage ? Number(stage[1]) : undefined,
     processor_id: processor > 0 ? processor : undefined,
     owner_id: owner > 0 ? owner : undefined,
     warning: warning === 'late' || warning === 'notice' ? warning : undefined,
@@ -119,7 +122,7 @@ export function OrderListTable() {
   const queryClient = useQueryClient()
   const { data: owners } = useOwnerOptions()
 
-  const status = params.status?.[0] ? String(params.status[0]) : ALL
+  const status = params.before_send ? `a${params.before_send}` : params.status?.[0] ? String(params.status[0]) : ALL
   const processor = params.processor_id ? String(params.processor_id) : ALL
   const warning = params.warning ?? ALL
   const moreCount = (params.owner_id ? 1 : 0) + (params.date_from || params.date_to ? 1 : 0)
@@ -245,11 +248,22 @@ export function OrderListTable() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL}>Tất cả trạng thái</SelectItem>
-              {byMenuOrder(ORDER_STATUS_DEFS).map((def) => (
-                <SelectItem key={def.code} value={String(def.code)}>
-                  {def.label} ({counts[def.code] ?? 0})
-                </SelectItem>
-              ))}
+              <SelectGroup>
+                <SelectLabel>Trước khi gửi nơi gia công</SelectLabel>
+                {BEFORE_SEND_STAGES.map((stage) => (
+                  <SelectItem key={stage.state} value={`a${stage.state}`}>
+                    {stage.label} ({data?.before_send_counts?.[stage.state] ?? 0})
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+              <SelectGroup>
+                <SelectLabel>Sau khi gửi</SelectLabel>
+                {ORDER_STATUS_DEFS.filter((def) => def.code !== ORDER_STATUS.NOT_SENT).map((def) => (
+                  <SelectItem key={def.code} value={String(def.code)}>
+                    {def.code === ORDER_STATUS.NO_SCHEDULE ? 'Đã gửi, chưa có lịch SX' : def.label} ({counts[def.code] ?? 0})
+                  </SelectItem>
+                ))}
+              </SelectGroup>
             </SelectContent>
           </Select>
           <Select value={processor} onValueChange={setFilter(P.processor)}>

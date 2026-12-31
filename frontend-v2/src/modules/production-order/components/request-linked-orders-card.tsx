@@ -1,4 +1,4 @@
-import { ClipboardList } from 'lucide-react'
+import { PackageCheck } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
 import { appRoutes } from '@/shared/constants/app-routes'
@@ -59,7 +59,7 @@ const COLUMNS: DataTableColumn<RequestLinkedOrder>[] = [
 /** Thẻ *Đơn hàng sản xuất liên kết* của Yêu cầu: tải riêng, mỗi dòng là một dòng đơn làm cho yêu cầu này. */
 export function RequestLinkedOrdersCard({ requestId }: { requestId: number }) {
   return (
-    <LazyCard title="Đơn hàng sản xuất liên kết" icon={ClipboardList} actions={<RequestLinkedOrdersCount requestId={requestId} />}>
+    <LazyCard title="Đơn hàng sản xuất liên kết" icon={PackageCheck} actions={<RequestLinkedOrdersCount requestId={requestId} />}>
       {() => <RequestLinkedOrdersTable requestId={requestId} />}
     </LazyCard>
   )

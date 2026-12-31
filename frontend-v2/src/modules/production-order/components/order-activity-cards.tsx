@@ -6,9 +6,8 @@ import { cn } from '@/shared/utils/cn'
 import { orderMockAuditEntries } from '../api/production-order-api'
 import { APPROVAL_STATE } from '../config/order-status'
 import { useDeptMutations, useOrderBranches } from '../hooks/use-production-orders'
+import { ApprovalTable } from '../additions/approval-table'
 import type { OrderApprovalBranch, ProductionOrderDetail } from '../types/production-order'
-import { ApprovalBranchesGrid } from './approval-branches-grid'
-import { DeptInfoDialog } from './dept-info-dialog'
 import { fieldError } from './order-action-dialogs'
 import { ReasonDialog } from './reason-dialog'
 import { SharedApprovalCard, type MockApprovalEvent } from './shared-approval-card'
@@ -57,30 +56,16 @@ const DECIDE_TEXT = {
   reject: { title: 'Từ chối đơn', confirm: 'Từ chối', description: 'Từ chối cả đơn; đơn về người lập.' },
 } as const
 
-function BranchesSection({ order }: { order: ProductionOrderDetail }) {
+function BranchesSection({ order, openDept }: { order: ProductionOrderDetail; openDept?: string }) {
   const { data: branches } = useOrderBranches(order.id)
   const { decide } = useDeptMutations(order.id)
-  const [openCode, setOpenCode] = useState<string | null>(null)
   const [deciding, setDeciding] = useState<{ code: string; kind: 'return' | 'reject' } | null>(null)
   const [reasonError, setReasonError] = useState('')
   const decideText = deciding ? DECIDE_TEXT[deciding.kind] : null
   return (
     <div className="space-y-2">
       {branches && branches.length > 0 && (
-        <>
-          <ApprovalBranchesGrid
-            branches={branches.map((branch) => ({ ...branch, key: branch.dept_code, name: branch.dept_name }))}
-            onOpen={setOpenCode}
-          />
-          <DeptInfoDialog
-            order={order}
-            branches={branches}
-            deptCode={openCode}
-            onSelect={setOpenCode}
-            onDecide={(code, kind) => setDeciding({ code, kind })}
-            onClose={() => setOpenCode(null)}
-          />
-        </>
+        <ApprovalTable order={order} branches={branches} openDept={openDept} onDecide={(code, kind) => setDeciding({ code, kind })} />
       )}
       <ReasonDialog
         open={deciding !== null}
@@ -104,7 +89,6 @@ function BranchesSection({ order }: { order: ProductionOrderDetail }) {
             {
               onSuccess: () => {
                 setDeciding(null)
-                setOpenCode(null)
               },
               onError: (error) => setReasonError(fieldError(error, 'reason')),
             },
@@ -116,7 +100,7 @@ function BranchesSection({ order }: { order: ProductionOrderDetail }) {
 }
 
 /** Thẻ 3, 7, 8, 9 của chi tiết đơn: Lịch sử phê duyệt (kèm lưới bảy bộ phận), Tệp, Trao đổi, Lịch sử thao tác. */
-export function OrderApprovalCard({ order }: { order: ProductionOrderDetail }) {
+export function OrderApprovalCard({ order, openDept }: { order: ProductionOrderDetail; openDept?: string }) {
   const { data: branches } = useOrderBranches(order.id)
   return (
     <SharedApprovalCard
@@ -125,7 +109,7 @@ export function OrderApprovalCard({ order }: { order: ProductionOrderDetail }) {
       area="order"
       badge={<ApprovalStateBadge order={order} />}
       mockEvents={mockEvents(branches)}
-      extra={<BranchesSection order={order} />}
+      extra={<BranchesSection order={order} openDept={openDept} />}
     />
   )
 }

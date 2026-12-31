@@ -1,4 +1,4 @@
-import { Copy, Pencil, X } from 'lucide-react'
+import { Copy, Pencil, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { LinesTable } from '@/shared/data-table/lines-table'
@@ -24,6 +24,9 @@ import {
   type OrderLineField,
 } from '../utils/order-line-draft'
 import { todayIso } from '../utils/parse-typed-date'
+import { DateCellInput } from './date-cell-input'
+import { LineBomField } from '../additions/line-bom'
+import { specialSummary } from '../additions/special-items-card'
 import { RequestProductSelect } from './request-product-select'
 
 //  Bày theo plan điều 67 (bản mẫu 2.6, orderForm): ba ô số lượng, dòng phụ dưới mã là tên hàng.
@@ -34,7 +37,8 @@ const COLUMNS: LinesTableColumn[] = [
   { key: 'pack_size', header: 'Quy cách *', width: 95, minWidth: 85, hideable: false },
   { key: 'qty_ordered', header: 'Chai, gói *', width: 110, minWidth: 110, hideable: false },
   { key: 'qty_sample', header: 'Mẫu Lab', width: 82 },
-  { key: 'need_date', header: 'Yêu cầu sẵn kho', width: 122 },
+  { key: 'bom', header: 'Định mức', width: 230, minWidth: 170 },
+  { key: 'need_date', header: 'Yêu cầu sẵn kho', width: 150, control: 'date' },
   { key: 'actions', header: 'Thao tác', width: 116, align: 'center', hideable: false },
 ].map((column) => ({ ...column, sortable: false }) as LinesTableColumn)
 
@@ -162,15 +166,21 @@ export function OrderFormLinesTable({
       }
       case 'qty_sample':
         return numberCell('qty_sample', 'Số mẫu Lab', line.qty_sample, (value) => onChangeLine(index, { ...line, qty_sample: value }))
+      case 'bom':
+        return <LineBomField line={{ kind: 'order', id: line.id, key: line.key, requestLineId: line.request_line_id, productId: line.product_id }} label={`Định mức dòng ${position}`} />
       case 'need_date': {
         const left = daysLeft(line.need_date, todayIso())
-        return line.need_date ? (
+        const direct = line.request_line_id == null
+        return direct || line.need_date ? (
           <>
-            {formatDate(line.need_date)}
+            {/*  Sản phẩm lên trực tiếp không có yêu cầu để lấy ngày nên ghi ngay ở đây. */}
+            {direct ? (
+              <DateCellInput size="sm" aria-label={`Yêu cầu sẵn kho dòng ${position}`} value={line.need_date ?? ''} onChange={(need_date) => onChangeLine(index, { ...line, need_date })} />
+            ) : (
+              formatDate(line.need_date)
+            )}
             {left && <p className={cn('text-xs', left.late ? 'text-destructive' : 'text-muted-foreground')}>{left.text}</p>}
           </>
-        ) : line.request_line_id == null ? (
-          <span className="text-muted-foreground">Không có</span>
         ) : null
       }
       case 'unit_price':
@@ -208,7 +218,7 @@ export function OrderFormLinesTable({
                 disabled={locked}
                 onClick={() => onRemoveLine(index)}
               >
-                <X className="size-4" />
+                <Trash2 className="size-4" />
               </IconButton>
             )}
           </div>
@@ -226,7 +236,7 @@ export function OrderFormLinesTable({
       <LinesTable
         columns={price.show ? COLUMNS_WITH_PRICE : COLUMNS}
         rows={lines}
-        storageKey="production-order-form-lines-v2"
+        storageKey="production-order-form-lines-v3-need"
         rowKey={(line) => line.key}
         renderCell={renderCell}
         renderSubRow={(line) =>
@@ -289,8 +299,8 @@ function RequestNote({ line, processorName }: { line: OrderLineDraft; processorN
   const items: [string, string | undefined][] = [
     ['Loại', info?.request_kind_label],
     ['Mã BDM BTP', info?.bdm_btp_code],
-    ['Vật tư khác', info?.other_material_note],
-    ['NVL khách mang qua', info?.customer_material_note],
+    ['Vật tư khác', specialSummary(info?.other_material_note)],
+    ['NVL khách mang qua', specialSummary(info?.customer_material_note)],
     ['Yêu cầu khác', info?.note],
   ]
   return (

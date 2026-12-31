@@ -17,14 +17,3 @@ export function requestKindLabel(value: number | string | null | undefined): str
   return REQUEST_KIND_OPTIONS.find((option) => option.value === kind)?.label ?? ''
 }
 
-type RequestTextField =
-  | 'bdm_btp_code'
-  | 'other_material_note'
-  | 'customer_material_note'
-
-/** Các ô chữ Kinh doanh gõ trong popup dòng, đúng chữ trên bản mẫu. */
-export const REQUEST_TEXT_FIELDS: { key: RequestTextField; label: string; maxLength: number }[] = [
-  { key: 'bdm_btp_code', label: 'Mã BDM BTP', maxLength: 50 },
-  { key: 'other_material_note', label: 'Vật tư khác (ngoài chai, túi, nhãn, thùng)', maxLength: 500 },
-  { key: 'customer_material_note', label: 'NVL khách mang qua', maxLength: 500 },
-]

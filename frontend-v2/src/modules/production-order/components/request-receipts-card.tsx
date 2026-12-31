@@ -1,11 +1,12 @@
-import { PackageCheck } from 'lucide-react'
+import { Warehouse } from 'lucide-react'
 
 import { appRoutes } from '@/shared/constants/app-routes'
 import { DataTable, RowLink, type DataTableColumn } from '@/shared/data-table'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatQuantity } from '@/shared/utils/format-money'
+import { RequestGoods } from '../additions/request-goods'
 import { useRequestReceipts } from '../hooks/use-production-requests'
-import type { RequestReceipt } from '../types/production-request'
+import type { ProductionRequestLine, RequestReceipt } from '../types/production-request'
 import { LazyCard } from './lazy-card'
 
 const COLUMNS: DataTableColumn<RequestReceipt>[] = [
@@ -41,11 +42,14 @@ const COLUMNS: DataTableColumn<RequestReceipt>[] = [
   },
 ]
 
-/** Thẻ *Nhập kho* của Yêu cầu: các lần nhập đã vào sổ của mọi đơn làm cho yêu cầu này. Chỉ xem, không mở phiếu kho. */
-export function RequestReceiptsCard({ requestId }: { requestId: number }) {
+/**
+ * Thẻ *Nhập kho* của Yêu cầu: hàng đang tới đâu, vẽ theo từng sản phẩm; bảng từng phiếu kho gập bên dưới, cần tra mới mở. Chỉ xem,
+ * không mở phiếu kho.
+ */
+export function RequestReceiptsCard({ requestId, lines }: { requestId: number; lines: ProductionRequestLine[] }) {
   return (
-    <LazyCard title="Nhập kho" icon={PackageCheck} actions={<RequestReceiptsCount requestId={requestId} />}>
-      {() => <RequestReceiptsTable requestId={requestId} />}
+    <LazyCard title="Nhập kho" icon={Warehouse} actions={<RequestReceiptsCount requestId={requestId} />}>
+      {() => <RequestReceiptsBody requestId={requestId} lines={lines} />}
     </LazyCard>
   )
 }
@@ -54,6 +58,22 @@ export function RequestReceiptsCard({ requestId }: { requestId: number }) {
 function RequestReceiptsCount({ requestId }: { requestId: number }) {
   const { data } = useRequestReceipts(requestId)
   return data && <span className="text-sm text-muted-foreground">{data.doc_count} phiếu</span>
+}
+
+function RequestReceiptsBody({ requestId, lines }: { requestId: number; lines: ProductionRequestLine[] }) {
+  const { data, isError } = useRequestReceipts(requestId)
+  if (isError) return <RequestReceiptsTable requestId={requestId} />
+  return (
+    <div className="space-y-3">
+      <RequestGoods lines={lines} items={data?.items} />
+      {data && data.items.length > 0 && (
+        <details className="text-sm">
+          <summary className="cursor-pointer font-medium text-primary">Xem từng phiếu kho ({data.doc_count})</summary>
+          <div className="mt-2"><RequestReceiptsTable requestId={requestId} /></div>
+        </details>
+      )}
+    </div>
+  )
 }
 
 function RequestReceiptsTable({ requestId }: { requestId: number }) {

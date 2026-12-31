@@ -1,8 +1,10 @@
-import { Copy, Loader2 } from 'lucide-react'
+import { ListChecks, Loader2 } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
+import { toast } from 'sonner'
 
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
+import { Checkbox } from '@/shared/ui/checkbox'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Label } from '@/shared/ui/label'
@@ -16,7 +18,7 @@ import { productionReceiptApi } from '../api/production-receipt-api'
 import { branchState } from '../config/branch-state'
 import { useDeptInfo, useDeptMutations, useReadyDates } from '../hooks/use-production-orders'
 import type { DeptInfo, DeptRow, OrderApprovalBranch, OrderDetailLine, OrderLineCheckKey, ProductionOrderDetail } from '../types/production-order'
-import { copyFirstRow, countEmptyCells, deptCells, deptGroups, resultLabel, toDeptDrafts, usesCommonResult, type DeptRowDraft } from '../utils/dept-info'
+import { countEmptyCells, emptyDraft, fillRows, deptCells, deptGroups, resultLabel, toDeptDrafts, usesCommonResult, type DeptRowDraft } from '../utils/dept-info'
 import { formatQty } from '../utils/format-qty'
 import { hasLineChecks } from '../utils/order-line-checks'
 import { DateCellInput } from './date-cell-input'
@@ -24,6 +26,7 @@ import { DeptGroupInputs, ResultButtons } from './dept-field-inputs'
 import { AutoSaveScopeContext, useAutoSave, useAutoSaveGuard } from '../hooks/use-auto-save'
 import { AutoSaveError, AutoSaveMark, PlainField } from './detail-fields'
 import { OrderLineCheckFields } from './order-line-checks'
+import { ACTIVE_PANEL, PANEL } from '../config/layout-style'
 
 /** Ô nhãn, vật tư bao bì nào hiện ở khung của bộ phận nào (plan điều 59, 61 L05). Mã thứ hai là của dữ liệu mẫu. */
 const CHECK_KEYS: Record<string, OrderLineCheckKey[]> = {
@@ -144,13 +147,14 @@ function subtitle(info: DeptInfo, branch?: OrderApprovalBranch): string {
   return `${branchState(branch?.state ?? 1).label}, chỉ xem`
 }
 
-function DeptBody({
+export function DeptBody({
   order,
   info,
   signing,
   draft,
   onDraft,
   onSaved,
+  onLevel,
   onDecide,
   onCancel,
 }: {
@@ -161,6 +165,8 @@ function DeptBody({
   draft: DeptRowDraft[] | undefined
   onDraft: (rows: DeptRowDraft[]) => void
   onSaved: () => void
+  /** Có thì tách hai nút duyệt: để xuất đơn, và duyệt đủ (chủ dự án 30/12). */
+  onLevel?: (level: 'export' | 'full') => void
   onDecide: (kind: 'return' | 'reject') => void
   onCancel: () => void
 }) {
@@ -204,7 +210,7 @@ function DeptBody({
    * Plan điều 40: duyệt xong thì khối bị khóa, nên còn ô chưa ghi thì hỏi TRƯỚC khi gửi. Máy chủ vẫn trả warnings sau
    * khi duyệt (dòng chưa ở trạng thái đạt) và hook hiện thông báo vàng.
    */
-  const approveWithCheck = async () => {
+  const approveWithCheck = async (level?: 'export' | 'full') => {
     const empty = countEmptyCells(info, rows)
     if (empty > 0) {
       const ok = await confirm({
@@ -215,16 +221,20 @@ function DeptBody({
       })
       if (!ok) return
     }
-    await run(() => approve.mutateAsync({ code: info.dept_code, rows: inputs(), comment: comment.trim() }))
+    await run(async () => {
+      await approve.mutateAsync({ code: info.dept_code, rows: inputs(), comment: comment.trim() })
+      if (level) onLevel?.(level)
+    })
   }
 
   return (
     <>
       <div className="-mx-6 min-h-0 flex-1 space-y-3 overflow-y-auto px-6">
+        {info.can_edit && info.rows.length > 1 && <QuickFill info={info} rows={rows} onFill={onDraft} />}
         {info.rows.map((row, index) => {
           const line = order.lines.find((item) => item.id === row.order_line_id)
           return (
-            <section key={row.order_line_id} className="space-y-3 rounded-md border p-3.5" aria-label={`Dòng ${index + 1}`}>
+            <section key={row.order_line_id} className={cn('space-y-3', PANEL)} aria-label={`Dòng ${index + 1}`}>
               <RowHead info={info} row={row} />
               {info.can_edit ? (
                 <RowForm info={info} row={rows[index]} productId={line?.product_id} unit={row.unit_name.toLowerCase()} position={index + 1} onPatch={(patch) => patchRow(index, patch)} />
@@ -232,14 +242,6 @@ function DeptBody({
                 <RowView orderId={order.id} info={info} row={row} position={index + 1} />
               )}
               <RowChecks order={order} line={line} deptCode={info.dept_code} />
-              {info.can_edit && index === 0 && info.rows.length > 1 && (
-                <div className="text-right">
-                  <Button type="button" size="sm" variant="outline" onClick={() => onDraft(copyFirstRow(rows))}>
-                    <Copy className="size-4" />
-                    Chép sang {info.rows.length - 1} dòng còn lại
-                  </Button>
-                </div>
-              )}
             </section>
           )
         })}
@@ -276,14 +278,74 @@ function DeptBody({
             Lưu
           </Button>
         )}
+        {signing && onLevel && (
+          <Button type="button" variant="outline" disabled={pending} onClick={() => void approveWithCheck('export')}>
+            Lưu và duyệt để xuất đơn
+          </Button>
+        )}
         {signing && (
-          <Button type="button" disabled={pending} onClick={() => void approveWithCheck()}>
+          <Button type="button" disabled={pending} onClick={() => void approveWithCheck(onLevel && 'full')}>
             {approve.isPending && <Loader2 className="size-4 animate-spin" />}
-            Lưu và duyệt
+            {onLevel ? 'Lưu và duyệt đủ' : 'Lưu và duyệt'}
           </Button>
         )}
       </DialogFooter>
     </>
+  )
+}
+
+/**
+ * *Nhập nhanh cho nhiều sản phẩm*: ghi một lần, chọn sản phẩm rồi điền xuống; ô để trống thì không đụng tới phần đã ghi của
+ * từng sản phẩm. Điền xong vẫn sửa riêng được, bấm Lưu hoặc Duyệt mới gửi máy chủ.
+ */
+function QuickFill({ info, rows, onFill }: { info: DeptInfo; rows: DeptRowDraft[]; onFill: (rows: DeptRowDraft[]) => void }) {
+  const [open, setOpen] = useState(false)
+  const [common, setCommon] = useState(emptyDraft)
+  const [picked, setPicked] = useState<ReadonlySet<number>>(() => new Set(rows.map((row) => row.order_line_id)))
+  const all = picked.size === rows.length
+  const toggle = (id: number) => setPicked((now) => (now.has(id) ? new Set([...now].filter((item) => item !== id)) : new Set([...now, id])))
+  if (!open) {
+    return (
+      <Button type="button" onClick={() => setOpen(true)}>
+        <ListChecks className="size-4" />
+        Nhập nhanh cho {rows.length} sản phẩm
+      </Button>
+    )
+  }
+  return (
+    <section aria-label="Nhập nhanh cho nhiều sản phẩm" className={cn('space-y-3', ACTIVE_PANEL)}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <b>Ghi chung cho</b>
+        <label className="flex items-center gap-1.5">
+          <Checkbox checked={all} onCheckedChange={() => setPicked(new Set(all ? [] : rows.map((row) => row.order_line_id)))} />
+          Tất cả
+        </label>
+        {info.rows.map((row) => (
+          <label key={row.order_line_id} className="flex items-center gap-1.5" title={row.product_name}>
+            <Checkbox checked={picked.has(row.order_line_id)} onCheckedChange={() => toggle(row.order_line_id)} />
+            {row.product_code} {row.product_name}
+          </label>
+        ))}
+      </div>
+      <RowForm info={info} row={common} productId={undefined} unit="" position={0} onPatch={(patch) => setCommon((now) => ({ ...now, ...patch }))} />
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <p className="mr-auto text-xs text-muted-foreground">Ô để trống thì giữ nguyên phần đã ghi của từng sản phẩm.</p>
+        <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+          Đóng nhập nhanh
+        </Button>
+        <Button
+          type="button"
+          disabled={picked.size === 0}
+          onClick={() => {
+            onFill(fillRows(rows, common, picked))
+            toast.success(`Đã điền vào ${picked.size} sản phẩm, xem lại bên dưới rồi bấm Lưu hoặc Duyệt`)
+            setOpen(false)
+          }}
+        >
+          Điền vào {picked.size} sản phẩm
+        </Button>
+      </div>
+    </section>
   )
 }
 
@@ -317,7 +379,7 @@ function RowView({ orderId, info, row, position }: { orderId: number; info: Dept
     <div className="space-y-3">
       {editDates && <LockedReadyDates orderId={orderId} info={info} row={row} position={position} />}
       {(filled.length > 0 || row.qty_sample !== undefined) && (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 lg:grid-cols-4">
+        <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
           {row.qty_sample !== undefined && (
             <PlainField label="Mẫu Lab">
               {formatQty(row.qty_sample)} {row.unit_name.toLowerCase()}
@@ -344,7 +406,7 @@ function LockedReadyDates({ orderId, info, row, position }: { orderId: number; i
   const save = useReadyDates(orderId, info.dept_code)
   const group = deptGroups(info).find((item) => item.layout === 'ready_dates')
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {(group?.items ?? []).map((item) => (
         <LockedReadyDate
           key={item.key}

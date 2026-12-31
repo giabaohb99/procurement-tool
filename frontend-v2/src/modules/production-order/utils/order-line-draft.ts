@@ -1,3 +1,4 @@
+import { checkSpecial, SPECIAL_FIELDS, type SpecialKey } from '../additions/special-items'
 import type { ApiFieldError } from '../types/common'
 import { toNumber } from '../types/common'
 import type {
@@ -29,7 +30,10 @@ export interface OrderLineDraft {
   category_name: string
   unit_name: string
   wish_processor_name: string
+  /** Dòng lên trực tiếp thì người lập đơn tự ghi. */
   need_date: string | null
+  customer_material_note: string
+  other_material_note: string
   /** Phần Kinh doanh đã ghi ở yêu cầu, chỉ xem. */
   request_info: OrderRequestInfo | null
   /** Số đơn này đặt được mà không vượt yêu cầu: còn chờ + số dòng này đang giữ (khi sửa). Dòng tự do là null. */
@@ -57,7 +61,7 @@ export interface OrderLineDraft {
   product_changed?: boolean
 }
 
-export type OrderLineField = 'product_id' | 'pack_size' | 'qty_ordered' | 'qty_sample'
+export type OrderLineField = 'product_id' | 'pack_size' | 'qty_ordered' | 'qty_sample' | SpecialKey
 export type OrderLineErrors = Partial<Record<OrderLineField, string>>
 
 const HEADER_FIELDS = ['company_id', 'processor_id', 'note', 'processor_note', 'plan_change_note'] as const
@@ -83,6 +87,8 @@ export function emptyFreeLine(): OrderLineDraft {
     unit_name: '',
     wish_processor_name: '',
     need_date: null,
+    customer_material_note: '',
+    other_material_note: '',
     request_info: null,
     qty_available: null,
     qty_ordered: 0,
@@ -197,6 +203,8 @@ export function fromDetailLine(line: OrderDetailLine, prefill?: OrderPrefillLine
       category_name: line.category_name,
       wish_processor_name: line.wish_processor_name,
       need_date: line.request_info?.need_date ?? line.need_date ?? null,
+      customer_material_note: line.customer_material_note ?? '',
+      other_material_note: line.other_material_note ?? '',
       request_info: line.request_info ?? null,
       pack_size: line.pack_size,
       qty_sample: toNumber(line.qty_sample),
@@ -231,12 +239,17 @@ export function withServerFacts(line: OrderLineDraft, saved?: OrderDetailLine, p
   }
 }
 
-export function validateOrderLine(line: OrderLineDraft): OrderLineErrors {
+/** `forSubmit`: gửi duyệt thì sản phẩm lên trực tiếp phải trả lời đủ hai ô NVL khách mang qua, Vật tư khác. */
+export function validateOrderLine(line: OrderLineDraft, forSubmit = false): OrderLineErrors {
   const errors: OrderLineErrors = {}
   if (!line.product_id) errors.product_id = 'Chọn mã hàng'
   if (line.product_id && line.pack_size <= 0) errors.pack_size = 'Nhập quy cách thùng'
   if (!(line.qty_ordered > 0)) errors.qty_ordered = 'Số đặt phải lớn hơn 0'
   if (line.qty_sample < 0) errors.qty_sample = 'Số mẫu không được âm'
+  for (const { key } of line.request_line_id == null ? SPECIAL_FIELDS : []) {
+    const problem = checkSpecial(line[key], forSubmit)
+    if (problem) errors[key] = problem
+  }
   return errors
 }
 

@@ -62,13 +62,10 @@ async function fieldLabels(): Promise<string[]> {
 
 /** Mọi trường của chi tiết dòng 1. Sắp theo chữ vì các mốc ngày xếp theo ngày nên thứ tự được khác nhau. */
 async function lineLabels(): Promise<string[]> {
-  fireEvent.click(await screen.findByRole('button', { name: /^Chi tiết.*dòng 1$/ }))
+  fireEvent.click(await screen.findByRole('button', { name: /^(Chi tiết|Thông tin sản phẩm).*dòng 1$/ }))
   const dialog = await screen.findByRole('dialog')
-  await within(dialog).findByText('Từ danh mục sản phẩm')
-  //  Tên bảng nhập kho của đơn đã gửi là chữ của bảng, không phải tiêu đề nhóm; bảng tải riêng nên phải chờ.
-  const receipts = await within(dialog).findByText(/^Nhập kho nhiều lần/)
+  await within(dialog).findByText('Phân loại')
   const texts = [
-    receipts.textContent!,
     ...[...dialog.querySelectorAll('[data-slot="label"], h3')].map((node) => node.textContent!),
     ...[...dialog.querySelectorAll('ol li')].map((node) => node.querySelector('p')!.textContent!),
     ...[...dialog.querySelectorAll('[role="progressbar"]')].map((node) => node.getAttribute('aria-label')!),
@@ -82,6 +79,26 @@ beforeEach(() => {
   localStorage.clear()
   vi.restoreAllMocks()
   state.perms = new Set(['production_order.read', 'production_order.create', 'production_order.write', 'production_price.read'])
+})
+
+/** Nhãn cột đọc theo bảng, bỏ dấu bắt buộc; hai cột không phải số liệu thì bỏ. */
+const columnNames = (table: HTMLElement) =>
+  [...table.querySelectorAll('thead th')].map((node) => node.textContent!.replace('*', '').trim()).filter((name) => name && !['No.', 'Sản phẩm', 'Chi tiết', 'Thao tác'].includes(name))
+
+describe('Popup dòng là bản chi tiết đầy đủ của bảng Sản phẩm (chủ dự án 31/12)', () => {
+  it.each(['nháp', 'đang duyệt', 'đang làm', 'hoàn thành'])('%s: mọi cột ngoài bảng đều có trong popup', async (name) => {
+    const base = await orderMock.mockGetOrder(BASE_ID)
+    const lines = base.lines.map((line) => ({ ...line, unit_price: '1000' }))
+    vi.spyOn(orderMock, 'mockGetOrder').mockImplementation(async () => ({ ...base, processor_vat_rate: '0.08', lines, ...STATES[name] }))
+    openPage(routes.orderDetail(BASE_ID))
+    const open = await screen.findByRole('button', { name: /^(Chi tiết|Thông tin sản phẩm).*dòng 1$/ })
+    const columns = columnNames(open.closest('table')!)
+    expect(columns).toContain('Đơn giá gia công')
+    const labels = await lineLabels()
+    //  Đơn nháp gọi cột số đặt là *Chai, gói*.
+    const missing = columns.map((column) => (column === 'Chai, gói' ? 'Số đặt' : column)).filter((column) => !labels.some((label) => label.startsWith(column)))
+    expect(missing).toEqual([])
+  })
 })
 
 describe.each([
@@ -113,7 +130,7 @@ describe.each([
 
     expect(seen['nháp'].length).toBeGreaterThan(20)
     for (const [name, labels] of Object.entries(seen)) expect(labels, name).toEqual(seen['nháp'])
-    expect(seen['nháp']).toContain('Thuế suất nơi gia công')
+    expect(seen['nháp']).toContain('Thuế suất gia công (%)')
   })
 
   it('chi tiết dòng ở nháp, đang duyệt, đang làm, hoàn thành, đã hủy: cùng một bộ trường (plan điều 74)', async () => {
@@ -131,7 +148,7 @@ describe.each([
       seen[name] = await lineLabels()
     }
     for (const [name, labels] of Object.entries(seen)) expect(labels, name).toEqual(seen['nháp'])
-    for (const label of ['Còn lại chưa SX', 'Đã trả hàng', 'Hóa đơn chưa nhận về', 'Nhập kho nhiều lần', 'Đã sản xuất', 'Nhận gần nhất', 'Đơn giá gia công']) {
+    for (const label of ['Còn lại chưa SX', 'Đã trả hàng', 'Hóa đơn chưa nhận hàng về', 'Đã SX', 'Dự kiến có hàng', 'Đơn giá gia công', 'Thương hiệu']) {
       expect(seen['nháp']).toContain(label)
     }
     //  Mở lần lượt nhiều trang nên cần lâu hơn giờ mặc định khi máy đang nặng.

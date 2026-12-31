@@ -1,3 +1,6 @@
+import { useMemo } from 'react'
+import { mergeDirect, mergeDirectLine } from '../additions/direct-order'
+import { useAdditions } from '../additions/store'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { toast } from 'sonner'
@@ -140,11 +143,14 @@ export function useOrderPrefill(requestLineIds: number[], enabled = true) {
 }
 
 export function useProductionOrder(id: number | null) {
-  return useQuery({
+  const query = useQuery({
     queryKey: queryKeys.productionOrder.detail(id ?? 0),
     queryFn: () => getProductionOrder(id as number),
     enabled: id !== null,
   })
+  const { direct, orderBrand } = useAdditions()
+  const data = useMemo(() => query.data && mergeDirect(query.data, { direct, orderBrand }), [query.data, direct, orderBrand])
+  return { ...query, data }
 }
 
 interface SaveOrderVariables {
@@ -377,11 +383,14 @@ export function useDeptLookup(source: string, q: string, productId?: number) {
 
 /** Phần của dòng trong popup dòng đơn; chỉ gọi khi popup mở. */
 export function useOrderLine(id: number, lineId: number | null) {
-  return useQuery({
+  const query = useQuery({
     queryKey: queryKeys.productionOrder.line(id, lineId ?? 0),
     queryFn: () => getOrderLine(id, lineId as number),
     enabled: lineId !== null,
   })
+  const { direct, orderBrand } = useAdditions()
+  const data = useMemo(() => query.data && mergeDirectLine(query.data, { direct, orderBrand }, orderBrand[id]), [query.data, direct, orderBrand, id])
+  return { ...query, data }
 }
 
 /** Đổi một trong bốn ô nhãn, vật tư bao bì: lưu ngay, yêu cầu đổi theo nên làm mới cả hai nhánh. */

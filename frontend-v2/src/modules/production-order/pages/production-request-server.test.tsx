@@ -116,6 +116,7 @@ it('gửi duyệt mà chưa khai luồng: báo cảnh báo, chỉ báo đã lưu
   const request = await productionRequestApi.detail(24)
   vi.spyOn(productionRequestApi, 'save').mockResolvedValue({ ...request, warnings: [NO_FLOW] })
   const user = openPage(routes.requestDetail(24))
+  for (const button of await screen.findAllByRole('button', { name: 'Không có' })) await user.click(button)
   await user.click(await screen.findByRole('button', { name: 'Gửi duyệt' }))
   await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Đã lưu YCSX00024'))
   expect(toast.warning).toHaveBeenCalledWith(NO_FLOW.message)
@@ -134,6 +135,7 @@ it('gửi duyệt ngay trên trang chi tiết: phiếu hết sửa được thì
     () => new Promise((resolve) => setTimeout(() => resolve([]), 50)),
   )
   const user = openPage(routes.requestDetail(24))
+  for (const button of await screen.findAllByRole('button', { name: 'Không có' })) await user.click(button)
   await user.click(await screen.findByRole('button', { name: 'Gửi duyệt' }))
   expect(await screen.findByText('Sản phẩm yêu cầu và tiến độ', {}, { timeout: 4000 })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Lưu' })).not.toBeInTheDocument()

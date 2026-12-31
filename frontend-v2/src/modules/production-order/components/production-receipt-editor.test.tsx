@@ -16,7 +16,9 @@ import { queryKeys } from '@/shared/constants/query-keys'
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog'
 import { productionReceiptApi } from '../api/production-receipt-api'
 import { getMockDb, resetMockDb } from '../mock/mock-db'
-import { ProductionReceiptCard } from './production-receipt-card'
+import type { ProductionOrderDetail } from '../types/production-order'
+import { MemoryRouter } from 'react-router-dom'
+import { ReceiptSection } from '../additions/receipt-section'
 import { ProductionReceiptEditor, type ProductionReceiptEditorHandle, type QtyChange } from './production-receipt-editor'
 
 const ORDER_ID = 31
@@ -434,13 +436,17 @@ describe('bảng Nhập kho nhiều lần', () => {
 })
 
 describe('thẻ Nhập kho của đơn', () => {
-  it('đếm lần nhập chưa bỏ, bấm dòng mở đúng dòng sản phẩm', async () => {
+  it('mở lô thì thấy mọi phiếu, phiếu đã hủy bị gạch; bấm một phiếu là mở ra để sửa', async () => {
     storedReceipts()[1].is_cancelled = true
-    const openLine = vi.fn()
-    const user = open(<ProductionReceiptCard orderId={ORDER_ID} onOpenLine={openLine} />)
-    expect(await screen.findByText('1 phiếu')).toBeInTheDocument()
-    expect(screen.getByText('PC00045').closest('tr')).toHaveClass('line-through')
+    const user = open(
+      <MemoryRouter>
+        <ReceiptSection order={{ id: ORDER_ID, lines: [{ id: LINE_ID, product_code: 'SP', product_name: 'Hàng', unit_name: 'Chai', qty_remaining: 0, qty_produced: 0, qty_sent: 0, qty_returned: 0 }], actions: {} } as unknown as ProductionOrderDetail} />
+      </MemoryRouter>,
+    )
+    await user.click(await screen.findByRole('button', { name: /^Mở lô L2612-01/ }))
+    expect((await screen.findByText('PC00045')).closest('tr')).toHaveClass('line-through')
+    expect((await screen.findByText('PN00120')).closest('tr')).not.toHaveClass('line-through')
     await user.click(await screen.findByText('PN00120'))
-    expect(openLine).toHaveBeenCalledWith(LINE_ID)
+    expect(await screen.findByRole('button', { name: 'Hủy phiếu này' })).toBeInTheDocument()
   })
 })

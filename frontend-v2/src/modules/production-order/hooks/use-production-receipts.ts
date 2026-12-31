@@ -4,6 +4,8 @@ import { toast } from 'sonner'
 
 import { extractErrorMessage } from '@/core/api'
 import { queryKeys } from '@/shared/constants/query-keys'
+import { heirsOfMovedTests, spreadLab } from '../additions/lot-test'
+import { readAdditions, updateAdditions } from '../additions/store'
 import { isMock } from '../api/data-source'
 import { getProductionOrder } from '../api/production-order-api'
 import { isReceiptOffline, productionReceiptApi, type LineQtyInput } from '../api/production-receipt-api'
@@ -13,6 +15,7 @@ import { useSaveMutation } from './use-save-mutation'
 import type { ProductionOrderDetail } from '../types/production-order'
 import { showWarnings } from './use-production-orders'
 import type { ApiWarning } from '../types/common'
+import { todayIso } from '../utils/parse-typed-date'
 import type { OrderLineReceipts, ReceiptSaveInput, ReceiptSaveResult, StatusChanged } from '../types/production-receipt'
 
 const lineReceiptsKey = (orderId: number, lineId: number) =>
@@ -102,7 +105,19 @@ export function useReceiptMutations(orderId: number, lineId: number) {
   return {
     refresh,
     save: useSaveMutation({
-      mutationFn: (input: ReceiptSaveInput) => productionReceiptApi.save(orderId, lineId, input),
+      //  Test theo lô: ô Lab nhập ở một phiếu áp cho cả lô, dù nhập ở popup hay ở bảng kiểu Excel.
+      mutationFn: async (input: ReceiptSaveInput) => {
+        const receipts = queryClient.getQueryData<OrderLineReceipts>(lineReceiptsKey(orderId, lineId))?.receipts ?? []
+        const result = await productionReceiptApi.save(orderId, lineId, spreadLab(input, receipts, todayIso()))
+        const moved = heirsOfMovedTests(input, receipts).filter(([from]) => readAdditions().tests[from])
+        if (moved.length) updateAdditions((draft) => {
+          for (const [from, to] of moved) {
+            draft.tests[to] = { ...draft.tests[from], receiptId: to }
+            delete draft.tests[from]
+          }
+        })
+        return result
+      },
       onSuccess: (result) => {
         announceSaved(result)
         return refresh()

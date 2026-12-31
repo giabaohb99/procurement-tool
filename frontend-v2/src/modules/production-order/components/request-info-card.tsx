@@ -10,6 +10,7 @@ import { formatDate, formatDateTimeSeconds } from '@/shared/utils/format-date'
 import { cn } from '@/shared/utils/cn'
 import { dueNote } from '../utils/due-note'
 import { PlainField } from './detail-fields'
+import { Notice } from './notice'
 
 /** Ô khóa có nhãn, dùng chung cho thẻ *Thông tin chung* của trang chi tiết và trang tạo, sửa. */
 export function LockedInfoField({
@@ -41,9 +42,9 @@ export function RequestReasonBanner({ status, reason }: { status: number; reason
         : ''
   if (!label || !reason) return null
   return (
-    <p className="mb-3 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm">
+    <Notice tone="warning" className="mb-4">
       <span className="font-medium">{label}:</span> {reason}
-    </p>
+    </Notice>
   )
 }
 

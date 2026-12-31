@@ -43,3 +43,8 @@ export function branchesFromStages(
     }),
   )
 }
+
+/** Người đang được chờ ghi và duyệt của từng nhánh, để màn nói rõ phần này của ai. */
+export function waitingNames(stages: ApprovalStage[] | null | undefined): Record<string, string[]> {
+  return Object.fromEntries((stages ?? []).flatMap((stage) => stage.branches.map((branch) => [branch.branch_code, branch.assignees.filter((person) => person.status === 2).map((person) => person.name)])))
+}

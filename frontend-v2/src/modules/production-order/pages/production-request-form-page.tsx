@@ -9,6 +9,9 @@ import { Button } from '@/shared/ui/button'
 import { DetailPageHeader } from '@/shared/ui/detail-page-header'
 import { ErrorState } from '@/shared/ui/error-state'
 import { PageContainer } from '@/shared/ui/page-container'
+import { MaterialCard } from '../additions/material-card'
+import { SpecialItemsCard } from '../additions/special-items-card'
+import { useSeedFromBom } from '../additions/use-seed-from-bom'
 import { RequestDraftInfoCard, RequestDraftLinesCard } from '../components/request-draft-cards'
 import { RequestLineDialog } from '../components/request-line-dialog'
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
@@ -36,6 +39,7 @@ function RequestCreateForm() {
   const [openLineIndex, setOpenLineIndex] = useState<number | null>(null)
   const [savedId, setSavedId] = useState<number | null>(null)
 
+  useSeedFromBom(draft)
   useUnsavedGuard(draft.dirty && savedId === null)
   //  Chuyển trang SAU khi chốt chặn ở trên đã thấy là lưu xong, kẻo lưu rồi còn bị hỏi rời trang.
   useEffect(() => {
@@ -93,6 +97,15 @@ function RequestCreateForm() {
         <RequestDraftInfoCard draft={draft} request={null} />
         {/*  Dòng mới chưa lưu: xóa ngay, không hỏi (L28). */}
         <RequestDraftLinesCard draft={draft} onOpenLine={setOpenLineIndex} onRemoveLine={draft.removeLine} />
+        <SpecialItemsCard
+          rows={draft.values.lines.filter((line) => line.product_id).length ? draft.values.lines.map((line, index) => ({ key: line.key, code: line.product_code || `Dòng ${index + 1}`, name: line.product_name, values: line, errors: draft.lineErrors[index] })) : []}
+          onChange={(index, key, value) => draft.changeLine(index, { ...draft.values.lines[index], [key]: value })}
+        />
+        <MaterialCard
+          title="Định mức và vật tư ước lượng"
+          canEdit
+          lines={draft.values.lines.map((line) => ({ kind: 'request', id: line.id, key: line.key, productId: line.product_id, code: line.product_code, name: line.product_name, unit: line.unit_name.toLowerCase(), qty: line.qty }))}
+        />
       </div>
 
       <RequestLineDialog

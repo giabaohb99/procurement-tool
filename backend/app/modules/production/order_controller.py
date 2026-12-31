@@ -34,9 +34,9 @@ router = APIRouter(prefix="/api/production-orders", tags=["production_order"], r
 
 def _filters(q: str = Query(""), processor_id: int | None = None, warning: str | None = None,
              owner_id: int | None = None, date_from: date | None = None, date_to: date | None = None,
-             approving: int = 0, manual: int = 0, my_approval: int = 0, company_id: int | None = None) -> dict:
+             approving: int = 0, before_send: int | None = None, manual: int = 0, my_approval: int = 0, company_id: int | None = None) -> dict:
     return {"q": q, "processor_id": processor_id, "warning": warning, "owner_id": owner_id, "date_from": date_from,
-            "date_to": date_to, "approving": bool(approving), "manual": bool(manual), "company_id": company_id,
+            "date_to": date_to, "approving": bool(approving), "before_send": before_send, "manual": bool(manual), "company_id": company_id,
             "my_approval": bool(my_approval)}
 
 

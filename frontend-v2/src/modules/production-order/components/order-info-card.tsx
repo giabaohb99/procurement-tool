@@ -8,6 +8,7 @@ import { cn } from '@/shared/utils/cn'
 import { ORDER_NOTE_KEYS, ORDER_NOTE_LABEL, ORDER_NOTE_MAX, type OrderNoteKey } from '../config/order-notes'
 import { useAutoSave } from '../hooks/use-auto-save'
 import type { OrderDatesPatch, OrderHeaderPatch, ProductionOrderDetail } from '../types/production-order'
+import { OrderVatView } from '../additions/order-vat-field'
 import { AutoSaveMark, FieldGroup, AutoSaveError, PlainField } from './detail-fields'
 import { OrderDatesGroup } from './order-dates-group'
 import { OrderOwnerField } from './order-draft-fields'
@@ -27,11 +28,12 @@ interface OrderInfoCardProps {
 export function OrderInfoCard({ order, onPatch, onPatchDates }: OrderInfoCardProps) {
   return (
     <FormCard title="Thông tin chung" icon={FileText}>
-      <div className="space-y-5">
-        <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="space-y-4">
+        <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
           <PlainField label="Công ty">{order.company_name}</PlainField>
           <PlainField label="Nơi gia công">{order.processor_name}</PlainField>
           <OrderOwnerField order={order} onSave={(owner_id) => onPatch({ owner_id })} />
+          <OrderVatView order={order} />
         </div>
         <OrderDatesGroup order={order} onPatchDates={onPatchDates} />
         <FieldGroup title="Ghi chú" className="lg:grid-cols-3">
@@ -42,7 +44,6 @@ export function OrderInfoCard({ order, onPatch, onPatchDates }: OrderInfoCardPro
         <OrderFacts
           lines={order.lines}
           processorName={order.processor_name}
-          processorVat={order.processor_vat_rate}
           order={order}
         />
       </div>

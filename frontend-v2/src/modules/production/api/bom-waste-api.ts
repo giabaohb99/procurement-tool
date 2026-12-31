@@ -1,5 +1,5 @@
 import { apiDelete, apiGet, apiPost, apiPut } from '@/core/api'
-import type { BomWasteItem, MaterialNeedResult, WasteCopyResult, WasteLineInput } from '../types/bom-waste'
+import type { BomWasteItem, MaterialExtraInput, MaterialNeedResult, WasteCopyResult, WasteLineInput } from '../types/bom-waste'
 
 const BASE_URL = '/api/boms'
 const SILENT = { _silent: true } as never
@@ -7,7 +7,7 @@ const SILENT = { _silent: true } as never
 /** Hao hụt và phần *Tính vật tư* của định mức (duoc-CR-920, 924). Xem đòi `bom.read`, sửa khoản đòi `bom.write`. */
 export const bomWasteApi = {
   /** Có ghi dấu *xem công thức* nên chỉ gọi khi người dùng đang xem phần tính. */
-  calculate: (id: number, qty: number) => apiPost<MaterialNeedResult>(`${BASE_URL}/${id}/materials`, { qty }, SILENT),
+  calculate: (id: number, qty: number, extras: MaterialExtraInput[] = []) => apiPost<MaterialNeedResult>(`${BASE_URL}/${id}/materials`, extras.length ? { qty, extras } : { qty }, SILENT),
   items: (id: number) => apiGet<BomWasteItem[]>(`${BASE_URL}/${id}/waste-items`),
   /** `waste_set_id` chỉ gửi khi hoàn tác việc xóa, để khoản còn nhớ bộ của nó. */
   addItem: (id: number, body: WasteLineInput & { waste_set_id?: number | null }) => apiPost<BomWasteItem>(`${BASE_URL}/${id}/waste-items`, body, SILENT),

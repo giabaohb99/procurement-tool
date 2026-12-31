@@ -1,4 +1,4 @@
-import { Copy, Pencil, X } from 'lucide-react'
+import { Copy, Pencil, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { LinesTable } from '@/shared/data-table/lines-table'
@@ -19,7 +19,9 @@ import {
   type RequestLineField,
 } from '../utils/request-line-draft'
 import { formatUnitPrice } from '@/shared/utils/format-money'
+import { specialSummary } from '../additions/special-items-card'
 import { REQUEST_KIND, requestKindLabel } from '../config/request-line-fields'
+import { LineBomField } from '../additions/line-bom'
 import { DateCellInput } from './date-cell-input'
 import { RequestProductSelect } from './request-product-select'
 
@@ -36,6 +38,7 @@ const COLUMNS: LinesTableColumn[] = [
     control: 'date',
     hideable: false,
   },
+  { key: 'bom', header: 'Định mức', width: 240, minWidth: 180 },
   { key: 'wish_processor', header: 'NCC đề xuất', width: 170 },
   { key: 'actions', header: '', width: 120, align: 'center', hideable: false },
 ].map((column) => ({ ...column, sortable: false }) as LinesTableColumn)
@@ -55,8 +58,8 @@ export function requestLineExtras(line: RequestLineDraft): { label: string; valu
       label: 'Giá bán thấp nhất',
       value: line.min_sale_price > 0 ? formatUnitPrice(line.min_sale_price) : '',
     },
-    { label: 'Vật tư khác', value: line.other_material_note.trim() },
-    { label: 'NVL khách mang qua', value: line.customer_material_note.trim() },
+    { label: 'Vật tư khác', value: specialSummary(line.other_material_note) },
+    { label: 'NVL khách mang qua', value: specialSummary(line.customer_material_note) },
     { label: 'Yêu cầu khác', value: line.note.trim() },
   ].filter((item) => item.value)
 }
@@ -196,6 +199,8 @@ export function RequestFormLinesTable({
             )
           ),
         )
+      case 'bom':
+        return <LineBomField line={{ kind: 'request', id: line.id, key: line.key, productId: line.product_id }} label={`Định mức dòng ${position}`} />
       case 'wish_processor':
         return (
           <SearchSelect
@@ -251,7 +256,7 @@ export function RequestFormLinesTable({
                 aria-label={`Xóa dòng ${position}`}
                 onClick={() => onRemoveLine(index)}
               >
-                <X className="size-4" />
+                <Trash2 className="size-4" />
               </Button>
             )}
           </div>
@@ -266,7 +271,7 @@ export function RequestFormLinesTable({
       <LinesTable
         columns={COLUMNS}
         rows={lines}
-        storageKey="production-request-form-lines-v2"
+        storageKey="production-request-form-lines-v3"
         rowKey={(line) => line.key}
         renderCell={renderCell}
         renderSubRow={(line, index) => (
@@ -307,7 +312,7 @@ function LineExtrasStrip({
         </span>
       ))}
       <button type="button" className="text-sm text-primary hover:underline" onClick={onOpen}>
-        {extras.length > 0 ? 'Sửa' : 'Thêm loại yêu cầu, mã BDM BTP, vật tư khác, ghi chú'}
+        {extras.length > 0 ? 'Sửa' : 'Thêm loại yêu cầu, mã BDM BTP, ghi chú'}
       </button>
     </div>
   )

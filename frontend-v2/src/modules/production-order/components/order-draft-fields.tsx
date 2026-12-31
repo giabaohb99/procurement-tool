@@ -1,4 +1,4 @@
-import { FileText, TriangleAlert } from 'lucide-react'
+import { FileText } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { FormCard } from '@/shared/ui/form-card'
@@ -6,6 +6,7 @@ import { Label } from '@/shared/ui/label'
 import { SearchSelect } from '@/shared/ui/search-select'
 import { Textarea } from '@/shared/ui/textarea'
 import { cn } from '@/shared/utils/cn'
+import { OrderVatInput } from '../additions/order-vat-field'
 import type { LookupOption } from '../api/lookup-api'
 import { ORDER_NOTE_KEYS, ORDER_NOTE_LABEL, ORDER_NOTE_MAX, type OrderNoteKey } from '../config/order-notes'
 import { useAutoSave } from '../hooks/use-auto-save'
@@ -15,6 +16,7 @@ import type { OrderDatesPatch, ProductionOrderDetail } from '../types/production
 import { AutoSaveError, AutoSaveMark, FieldGroup, PlainField } from './detail-fields'
 import { OrderDatesGroup } from './order-dates-group'
 import { OrderFacts } from './order-facts'
+import { Notice } from './notice'
 
 /**
  * Các ô gõ được của thẻ *Thông tin chung*, dùng chung đúng một bộ cho trang tạo và trang chi tiết của đơn nháp
@@ -43,16 +45,12 @@ export function OrderDraftInfoCard({
   return (
     <FormCard title="Thông tin chung" icon={FileText}>
       {draft.approvalWillReset && (
-        <div
-          role="status"
-          className="mb-3 flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
-        >
-          <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+        <Notice tone="warning" role="status" className="mb-4">
           Đổi nơi gia công hoặc công ty: lần gửi duyệt sau bảy bộ phận sẽ duyệt lại từ đầu.
-        </div>
+        </Notice>
       )}
-      <div className="space-y-5">
-        <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="space-y-4">
+        <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
           <RequiredSelect
             label="Công ty"
             hint={companyHint}
@@ -67,11 +65,13 @@ export function OrderDraftInfoCard({
             options={draft.processorOptions}
             value={draft.values.processorId}
             error={draft.headerErrors.processor_id}
-            onChange={(processorId) => draft.patch({ processorId })}
+            //  Đổi nơi thì thuế suất điền lại theo hồ sơ của nơi mới.
+            onChange={(processorId) => draft.patch({ processorId, vat: null })}
           />
           {owner}
+          <OrderVatInput order={order} rate={draft.processorVat} value={draft.values.vat} onChange={(vat) => draft.patch({ vat })} />
         </div>
-        <OrderDatesGroup order={order} onPatchDates={onPatchDates} />
+        <OrderDatesGroup order={order} onPatchDates={onPatchDates} typing={order ? undefined : { material_ready_date: draft.values.readyDate, expected_date: draft.values.expectedDate }} onType={(field, value) => draft.patch(field === 'expected_date' ? { expectedDate: value } : { readyDate: value })} />
         <FieldGroup title="Ghi chú" className="lg:grid-cols-3">
           {ORDER_NOTE_KEYS.map((field) => (
             <DraftNote key={field} draft={draft} field={field} />
@@ -80,8 +80,9 @@ export function OrderDraftInfoCard({
         <OrderFacts
           lines={draft.values.lines}
           processorName={draft.hintContext.processorName}
-          processorVat={draft.processorVat}
           order={order}
+          brandName={draft.values.brandName}
+          onBrand={(brandName) => draft.patch({ brandName })}
         />
       </div>
     </FormCard>

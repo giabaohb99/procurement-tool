@@ -4,7 +4,7 @@ import { queryKeys } from '@/shared/constants/query-keys'
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
 import { bomApi } from '../api/bom-api'
 import { bomWasteApi } from '../api/bom-waste-api'
-import type { BomWasteItem, MaterialNeedResult, WasteLineInput } from '../types/bom-waste'
+import type { BomWasteItem, MaterialExtraInput, MaterialNeedResult, WasteLineInput } from '../types/bom-waste'
 import { isValidCalcQty } from '../utils/bom-calc-scope'
 
 const SOURCE_LIMIT = 30
@@ -16,10 +16,10 @@ export function useBomWasteItems(bomId: number) {
 }
 
 /** Lượng vật tư cần chuẩn bị của một bản, tự tính lại khi đổi số lượng (nơi gọi hoãn lúc đang gõ). Đang tính lại thì giữ số cũ của CHÍNH bản đó. */
-export function useMaterialNeed(bomId: number, qty: number) {
+export function useMaterialNeed(bomId: number, qty: number, extras: MaterialExtraInput[] = []) {
   return useQuery<MaterialNeedResult>({
-    queryKey: queryKeys.production.materialNeed(bomId, qty),
-    queryFn: () => bomWasteApi.calculate(bomId, qty),
+    queryKey: [...queryKeys.production.materialNeed(bomId, qty), ...(extras.length ? [extras] : [])],
+    queryFn: () => (extras.length ? bomWasteApi.calculate(bomId, qty, extras) : bomWasteApi.calculate(bomId, qty)),
     enabled: isValidCalcQty(qty),
     placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[2] === bomId ? previous : undefined),
     refetchOnWindowFocus: false,

@@ -95,7 +95,7 @@ function PickerBody({
         value={keyword}
         onChange={(event) => setKeyword(event.target.value)}
       />
-      <div className="min-h-40 flex-1 overflow-y-auto rounded-md border">
+      <div className="min-h-40 flex-1 overflow-y-auto rounded-lg border">
         {isLoading ? (
           <Skeleton className="m-3 h-32" />
         ) : isError ? (

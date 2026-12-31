@@ -1,3 +1,7 @@
+import { carryBom } from '../additions/line-bom'
+import { saveDirect } from '../additions/direct-order'
+import { readAdditions, updateAdditions, useAdditions } from '../additions/store'
+import { getProductionOrder, patchOrderDates } from '../api/production-order-api'
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -34,16 +38,27 @@ export interface OrderDraftValues {
   note: string
   processorNote: string
   planChangeNote: string
+  /** Thương hiệu của đơn lên trực tiếp; đơn từ yêu cầu thì theo yêu cầu. */
+  brandName: string
+  /** Thuế suất riêng của đơn, lưu cùng nút Lưu; trống là theo hồ sơ nơi gia công. */
+  vat: number | null
+  /** Hai ô dưới chỉ gõ ở trang tạo; đơn đã lưu có ô tự lưu riêng. */
+  readyDate: string
+  expectedDate: string
   lines: OrderLineDraft[]
 }
 
-function initialValues(order: ProductionOrderDetail | null, prefill: OrderPrefill | null): OrderDraftValues {
+function initialValues(order: ProductionOrderDetail | null, prefill: OrderPrefill | null, vat: number | null): OrderDraftValues {
   return {
     companyId: order?.company_id ?? prefill?.suggested_company_id ?? null,
     processorId: order?.processor_id ?? prefill?.suggested_processor_id ?? null,
     note: order?.note ?? '',
     processorNote: order?.processor_note ?? '',
     planChangeNote: order?.plan_change_note ?? '',
+    brandName: order ? (readAdditions().orderBrand[order.id] ?? '') : '',
+    vat,
+    readyDate: '',
+    expectedDate: '',
     lines: order
       ? order.lines.map((line) => fromDetailLine(line))
       : prefill
@@ -66,8 +81,12 @@ function sameValues(a: OrderDraftValues, b: OrderDraftValues): boolean {
       head.note,
       head.processorNote,
       head.planChangeNote,
+      head.brandName,
+      head.vat,
+      head.readyDate,
+      head.expectedDate,
       //  Đơn giá ghi riêng vì giá bị xóa trắng thì không có trong gói gửi lên.
-      lines.map((line) => [line.key, line.unit_price, toOrderLineInput(line)]),
+      lines.map((line) => [line.key, line.unit_price, line.need_date, line.customer_material_note, line.other_material_note, toOrderLineInput(line)]),
     ])
   return content(a) === content(b)
 }
@@ -83,7 +102,8 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
   const { data: companies = [] } = useCompanyOptions()
   const { data: processors = [] } = useProcessorOptions()
 
-  const base = useMemo(() => initialValues(order, prefill), [order, prefill])
+  const savedVat = useAdditions().vat[order?.id ?? 0] ?? null
+  const base = useMemo(() => initialValues(order, prefill, savedVat), [order, prefill, savedVat])
   const [draft, setDraft] = useState<OrderDraftValues | null>(null)
   /** Số `content_version` lúc bắt đầu gõ (A1 chốt L25), không phải số mới nhất: trang tự tải lại giữa chừng thì vẫn bị chặn. */
   const [startedAt, setStartedAt] = useState<number | undefined>(undefined)
@@ -155,12 +175,11 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
     setTimeout(() => form?.querySelector('[data-line-error]')?.scrollIntoView?.({ block: 'center' }))
   }
 
-  /** Kiểm rồi lưu cả đơn. Trả null khi còn ô sai hoặc máy chủ từ chối; chữ đang gõ giữ nguyên. */
-  const submitSave = async (): Promise<OrderSaveResult | null> => {
-    if (busyRef.current) return null
+  /** Tô đỏ các ô còn thiếu; đủ thì trả true. */
+  const checkForm = (forSubmit: boolean): boolean => {
     const errors: Record<number, OrderLineErrors> = {}
     values.lines.forEach((line, index) => {
-      const found = validateOrderLine(line)
+      const found = validateOrderLine(line, forSubmit)
       if (Object.keys(found).length > 0) errors[index] = found
     })
     const { companyId, processorId } = values
@@ -169,12 +188,40 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
     if (hasLineErrors) showLineErrors(errors)
     if (!companyId || !processorId || hasLineErrors) {
       toast.error('Còn ô bắt buộc chưa điền đúng, xem các ô báo đỏ')
-      return null
+      return false
     }
+    return true
+  }
 
+  /**
+   * Phần đi kèm đơn sau khi lưu: định mức, khoản cộng thêm, phần riêng của dòng lên trực tiếp; đơn mới thì cả thuế và hai ngày. Ghi
+   * ngày làm tăng số phiên bản nên trả lại số mới để gửi duyệt ngay sau đó không bị chặn.
+   */
+  const saveAlongside = async (saved: OrderSaveResult): Promise<OrderSaveResult> => {
+    const dates = { ...(values.readyDate && { material_ready_date: values.readyDate }), ...(values.expectedDate && { expected_date: values.expectedDate }) }
+    const hasDates = !order && Object.keys(dates).length > 0
+    //  Ngày hỏng thì đơn vẫn đã lưu: lỗi máy chủ đã được báo, ghi lại ở trang chi tiết.
+    if (hasDates) await patchOrderDates(saved.id, dates).catch(() => undefined)
+    //  Máy chủ chỉ trả mã đơn nên đọc lại dòng, chỉ khi có dòng mới.
+    const fresh = hasDates || values.lines.some((line) => line.id === null) ? await getProductionOrder(saved.id) : null
+    const lines = fresh?.lines ?? values.lines.map((line) => ({ id: line.id ?? 0, product_id: line.product_id ?? 0 }))
+    if (fresh) carryBom('order', values.lines, fresh.lines)
+    updateAdditions((store) => {
+      saveDirect(store, saved.id, values.brandName, values.lines, lines)
+      if (values.vat === null) delete store.vat[saved.id]
+      else store.vat[saved.id] = values.vat
+    })
+    return hasDates && fresh?.content_version !== undefined ? { ...saved, content_version: fresh.content_version } : saved
+  }
+
+  /** Kiểm rồi lưu cả đơn. Trả null khi còn ô sai hoặc máy chủ từ chối; chữ đang gõ giữ nguyên. */
+  const submitSave = async (forSubmit = false): Promise<OrderSaveResult | null> => {
+    if (busyRef.current || !checkForm(forSubmit)) return null
+    const { companyId, processorId } = values
+    if (!companyId || !processorId) return null
     busyRef.current = true
     try {
-      return await save.mutateAsync({
+      const saved = await save.mutateAsync({
         id: order?.id ?? null,
         input: {
           company_id: companyId,
@@ -190,6 +237,7 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
           .filter((saved) => Number(saved.unit_price) > 0 && values.lines.some((line) => line.id === saved.id && line.unit_price === 0))
           .map((saved) => saved.id),
       })
+      return await saveAlongside(saved)
     } catch (error) {
       if (isStaleDocument(error)) setStale(true)
       //  Câu lỗi chung đã được báo; ở đây chỉ tô đỏ đúng ô máy chủ chỉ ra.
@@ -255,6 +303,7 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
     removeLine,
     duplicateLine,
     submitSave,
+    checkForm,
     version,
     stale,
     markStale: () => setStale(true),

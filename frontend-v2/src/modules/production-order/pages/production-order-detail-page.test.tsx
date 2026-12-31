@@ -97,7 +97,7 @@ describe('M7 chi tiết Đơn hàng sản xuất (dữ liệu mẫu)', () => {
     openPage(43)
     expect(await screen.findByRole('heading', { name: 'DHSX00043' })).toBeInTheDocument()
     expect(screen.getByText('Đủ duyệt 7/7')).toBeInTheDocument()
-    expect(screen.getByText('Đủ duyệt, chưa gửi đơn')).toBeInTheDocument()
+    expect(screen.getByText('Đủ duyệt, chờ gửi đơn')).toBeInTheDocument()
     //  Plan điều 38: hai ngày sau ghi được trước ngày gửi, chỉ nhắc.
     expect(screen.getAllByText('Chưa có ngày gửi đơn')).toHaveLength(2)
     expect(screen.getByRole('textbox', { name: 'Ngày dự kiến có hàng' })).toBeInTheDocument()

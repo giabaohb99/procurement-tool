@@ -141,7 +141,7 @@ export function DeptGroupInputs({
 function Labeled({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0 space-y-1">
-      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="text-sm font-semibold">{label}</p>
       {children}
     </div>
   )

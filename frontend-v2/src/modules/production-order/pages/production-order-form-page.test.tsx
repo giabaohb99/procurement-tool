@@ -31,6 +31,7 @@ import { getMockDb, resetMockDb } from '../mock/mock-db'
 import { ProductionOrderFormPage } from './production-order-form-page'
 
 import { DATA_SOURCE } from '../api/data-source'
+import { readAdditions } from '../additions/store'
 
 //  Khu Đơn hàng đã nối máy chủ; bài này chạy trên kho mẫu nên đặt lại về dữ liệu mẫu (forceMockOrder).
 DATA_SOURCE.order = 'mock'
@@ -91,27 +92,31 @@ describe('M6 trang tạo Đơn hàng sản xuất (dữ liệu mẫu)', () => {
     ])
   })
 
-  it('Thông tin chung của trang tạo: thuế suất chỉ hiện với người xem được đơn giá, ghi Máy lấy khi lưu', async () => {
+  it('trang tạo: thuế suất chỉ hiện với người xem được đơn giá', async () => {
     openPage(routes.orderNew)
     await screen.findByText('Kiểm tra NCC')
-    expect(screen.queryByText('Thuế suất nơi gia công')).toBeNull()
+    expect(screen.queryByLabelText('Thuế suất gia công (%)')).toBeNull()
     cleanup()
     state.perms.add('production_price.read')
     openPage(routes.orderNew)
-    expect((await screen.findByText('Thuế suất nơi gia công')).parentElement).toHaveTextContent('Chưa chọn nơi gia công')
+    expect(await screen.findByLabelText('Thuế suất gia công (%)')).toBeEnabled()
+    expect(screen.getByText('Chọn nơi gia công thì máy điền sẵn')).toBeInTheDocument()
   })
 
-  it('thuế suất ở trang tạo theo nơi gia công đang chọn; máy chủ chưa trả thì ghi Máy lấy khi lưu', async () => {
+  it('thuế suất điền sẵn theo nơi gia công, sửa được, lưu đơn thì giữ số đã sửa', async () => {
     state.perms.add('production_price.read')
     const processors = getMockDb().processors as { id: number; name: string; vat_rate?: string }[]
     processors.forEach((option) => (option.vat_rate = '0.08'))
-    openPage(routes.orderNewFromLines([2201, 2202]))
-    const cell = async () => (await screen.findByText('Thuế suất nơi gia công')).parentElement
-    await waitFor(async () => expect(await cell()).toHaveTextContent('8%'))
-    cleanup()
+    const { router } = openPage(routes.orderNewFromLines([2201, 2202]))
+    const input = await screen.findByLabelText('Thuế suất gia công (%)')
+    await waitFor(() => expect(input).toHaveValue('8'))
+    fireEvent.change(input, { target: { value: '10' } })
+    fireEvent.blur(input)
+    expect(screen.getByText('Khác hồ sơ nơi gia công (8%)')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe(routes.orderDetail(53)))
+    expect(readAdditions().vat[53]).toBe(10)
     processors.forEach((option) => delete option.vat_rate)
-    openPage(routes.orderNewFromLines([2201, 2202]))
-    await waitFor(async () => expect(await cell()).toHaveTextContent('Máy lấy khi lưu'))
   })
 
   it('bỏ một dòng trước khi lưu; còn một dòng thì không còn nút bỏ', async () => {

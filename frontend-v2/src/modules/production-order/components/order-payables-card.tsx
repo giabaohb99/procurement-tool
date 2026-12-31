@@ -1,4 +1,4 @@
-import { ChevronRight, Plus, TriangleAlert, Wallet } from 'lucide-react'
+import { ChevronRight, Plus, Wallet } from 'lucide-react'
 import { Fragment, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -18,6 +18,7 @@ import type { OrderPayables, PayableEntry } from '../types/production-order'
 import { formatQty } from '../utils/format-qty'
 import { PlainField } from './detail-fields'
 import { CardEmpty, LazyCard } from './lazy-card'
+import { Notice } from './notice'
 
 const TITLE = 'Công nợ nơi gia công'
 const EXPLAIN =
@@ -101,13 +102,7 @@ function PricedCard({ orderId }: { orderId: number }) {
 
 function Reminder({ children }: { children: React.ReactNode }) {
   return (
-    <p
-      role="status"
-      className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
-    >
-      <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <span>{children}</span>
-    </p>
+    <Notice tone="warning" role="status">{children}</Notice>
   )
 }
 
@@ -134,7 +129,7 @@ function Summary({ data }: { data: OrderPayables }) {
         {total > 0 &&
           parts.map((part) => <div key={part.label} className={part.color} style={{ width: `${(Number(part.value) / total) * 100}%` }} />)}
       </div>
-      <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {parts.map((part) => (
           <li key={part.label} className="flex items-center gap-1.5">
             <span aria-hidden className={cn('size-2.5 rounded-sm', part.color)} />
@@ -149,7 +144,7 @@ function Summary({ data }: { data: OrderPayables }) {
 function EntriesTable({ entries }: { entries: PayableEntry[] }) {
   const [openId, setOpenId] = useState<number | null>(null)
   return (
-    <div className="overflow-x-auto rounded-md border">
+    <div className="overflow-x-auto rounded-lg border">
       <table className="w-full min-w-160 text-sm">
         <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
           <tr>
@@ -171,7 +166,7 @@ function EntriesTable({ entries }: { entries: PayableEntry[] }) {
                 >
                   <td className="px-3 py-2">
                     <button type="button" className="flex items-center gap-1" aria-expanded={open} aria-label={`Chi tiết khoản ${entry.stock_doc_code}`}>
-                      <ChevronRight className={cn('size-3.5 transition-transform', open && 'rotate-90')} aria-hidden />
+                      <ChevronRight className={cn('size-4 transition-transform', open && 'rotate-90')} aria-hidden />
                       {formatDate(entry.date)}
                     </button>
                     <p className="text-xs text-muted-foreground">
@@ -193,7 +188,7 @@ function EntriesTable({ entries }: { entries: PayableEntry[] }) {
                 {open && (
                   <tr className="border-t bg-muted/30">
                     <td colSpan={5} className="px-3 py-3">
-                      <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 lg:grid-cols-4">
+                      <div className="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-4">
                         <PlainField label="Phiếu nhập">
                           <StockDocCode entry={entry} />
                         </PlainField>

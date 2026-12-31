@@ -157,7 +157,7 @@ describe('Thẻ Công nợ nơi gia công (plan điều 64; dữ liệu mẫu)',
     await screen.findByRole('heading', { name: 'DHSX00031' })
     expect(screen.queryByText('Đơn giá gia công')).toBeNull()
     expect(screen.queryByText('Còn nợ nơi gia công')).toBeNull()
-    expect(screen.queryByText('Thuế suất nơi gia công')).toBeNull()
+    expect(screen.queryByText('Thuế suất gia công (%)')).toBeNull()
     spy.mockRestore()
   })
 

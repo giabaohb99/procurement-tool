@@ -46,7 +46,9 @@ import { RequestLoadError } from '../components/request-load-error'
 import { RequestLockNote, requestLockText } from '../components/request-lock-note'
 import { RequestReceiptsCard } from '../components/request-receipts-card'
 import { BlockedBadges, RequestStatusBadge } from '../components/request-status-badge'
-import { WAITING_URL_KEYS } from '../components/waiting-lines-table'
+import { MaterialCard } from '../additions/material-card'
+import { SpecialItemsCard } from '../additions/special-items-card'
+import { BUILD_ORDERS_PATH } from '../additions/nav'
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
 import {
   useProductionRequest,
@@ -56,6 +58,8 @@ import { REQUEST_CONFLICT_MESSAGE, useRequestDraft } from '../hooks/use-request-
 import type { ProductionRequestDetail } from '../types/production-request'
 import { canWithdrawApproval } from '../utils/approval-withdraw'
 import { toRequestLineDraft } from '../utils/request-line-draft'
+import { Notice } from '../components/notice'
+import { CARD_STACK } from '../config/layout-style'
 
 /** Hộp đang hỏi lý do. */
 type ReasonAction = 'cancel' | 'return' | 'returnApproved' | 'withdraw'
@@ -140,9 +144,11 @@ function RequestDetail({
     draft.saving
   //  Người khác vừa gửi duyệt hay hủy trong lúc đang gõ: bản đang gõ không còn ghi được, nói ra chứ không lặng lẽ bỏ.
   const orphaned = !editable && draft.dirty
+  const sendingRef = useRef(false)
   const { reset } = draft
   useEffect(() => {
-    if (!orphaned) return
+    //  Chính lượt gửi duyệt của người này làm phiếu khóa lại thì không phải nơi khác sửa.
+    if (!orphaned || sendingRef.current) return
     reset()
     toast.warning(
       'Yêu cầu vừa được gửi duyệt hoặc hủy ở nơi khác, thay đổi chưa lưu trên trang không ghi được nữa',
@@ -153,9 +159,15 @@ function RequestDetail({
   const unsavedReason = dirty ? 'Lưu thay đổi trước đã' : ''
 
   const saveRequest = async (submitAfter: boolean): Promise<boolean> => {
-    const saved = await draft.submitSave(submitAfter)
-    if (saved) draft.reset()
-    return saved !== null
+    sendingRef.current = true
+    try {
+      const saved = await draft.submitSave(submitAfter)
+      if (saved) draft.reset()
+      return saved !== null
+    } finally {
+      //  Trang vẽ lại sau khi bỏ bản đang gõ rồi mới xét tiếp.
+      setTimeout(() => { sendingRef.current = false })
+    }
   }
   /**
    * Gửi duyệt khi còn sửa được: lưu kèm gửi trong một lượt như Đơn mua hàng, nên luôn qua bước kiểm ô ở màn; lưu hỏng thì
@@ -344,7 +356,7 @@ function RequestDetail({
                   disabled={orderOffline}
                   onClick={() =>
                     navigate(
-                      `${appRoutes.production.ordersWaiting}&${WAITING_URL_KEYS.lines}=${request.lines
+                      `${BUILD_ORDERS_PATH}?lines=${request.lines
                         .filter((line) => Number(line.qty_remaining) > 0)
                         .map((line) => line.id)
                         .join(',')}`,
@@ -383,7 +395,7 @@ function RequestDetail({
         />
 
         {actions.can_create_order && orderOffline && (
-          <p role="note" className="mb-3 text-sm text-muted-foreground">
+          <p role="note" className="mb-4 text-sm text-muted-foreground">
             Chưa lên đơn được: phần Đơn hàng sản xuất chưa nối máy chủ.
           </p>
         )}
@@ -391,19 +403,13 @@ function RequestDetail({
         <RequestLockNote text={lockText} />
 
         {draft.conflict && (
-          <div
-            role="alert"
-            className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
-          >
-            <span>{REQUEST_CONFLICT_MESSAGE}</span>
-            <Button type="button" size="sm" variant="outline" onClick={() => void reloadLatest()}>
+          <Notice tone="warning" role="alert" className="mb-4" action={<Button type="button" size="sm" variant="outline" onClick={() => void reloadLatest()}>
               <RefreshCw className="size-4" />
               Tải lại
-            </Button>
-          </div>
+            </Button>}>{REQUEST_CONFLICT_MESSAGE}</Notice>
         )}
 
-        <div ref={draft.attachForm} className="space-y-4">
+        <div ref={draft.attachForm} className={CARD_STACK}>
           {editable ? (
             <>
               <RequestDraftInfoCard draft={draft} request={request} />
@@ -425,8 +431,18 @@ function RequestDetail({
               </FormCard>
             </>
           )}
+          <SpecialItemsCard
+            rows={(editable ? draft.values.lines : request.lines.map(toRequestLineDraft)).map((line, index) => ({ key: line.key, code: line.product_code, name: line.product_name, values: line, errors: draft.lineErrors[index] }))}
+            onChange={editable ? (index, key, value) => draft.changeLine(index, { ...draft.values.lines[index], [key]: value }) : undefined}
+          />
+          <MaterialCard
+            title="Định mức và vật tư ước lượng"
+            canEdit={editable}
+            //  Đang sửa thì tính theo chữ đang gõ, không đợi bấm Lưu.
+            lines={(editable ? draft.values.lines : request.lines.map(toRequestLineDraft)).map((line) => ({ kind: 'request', id: line.id, key: line.key, productId: line.product_id, code: line.product_code, name: line.product_name, unit: line.unit_name.toLowerCase(), qty: line.qty }))}
+          />
           {approved && <RequestLinkedOrdersCard requestId={id} />}
-          {approved && <RequestReceiptsCard requestId={id} />}
+          {approved && <RequestReceiptsCard requestId={id} lines={request.lines} />}
           <RequestActivityCards request={request} />
         </div>
 

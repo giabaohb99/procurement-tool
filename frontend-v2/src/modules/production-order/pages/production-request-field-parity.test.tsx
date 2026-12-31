@@ -68,7 +68,7 @@ async function lineLabels(): Promise<string[]> {
   //  *Theo từng đơn* cố ý chỉ hiện khi dòng lên từ hai đơn (plan điều 62). Đơn vị tính đổi theo mã hàng.
   return texts
     .filter((text) => text !== 'Theo từng đơn')
-    .map((text) => text.replace(/^Quy cách .*/, 'Quy cách').replace(/^(Gói|Chai|Hộp|Túi|Chai, gói)$/, 'Số chai, gói').trim())
+    .map((text) => text.replace(/ \*$/, '').replace(/^Quy cách .*/, 'Quy cách').replace(/^(Gói|Chai|Hộp|Túi|Chai, gói)$/, 'Số chai, gói').trim())
     .sort()
 }
 

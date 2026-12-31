@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react'
+import { ClipboardPlus, Plus } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
 import { usePermission } from '@/core/authorization/use-permission'
@@ -12,6 +12,7 @@ import { ScrollableTabsList } from '@/shared/ui/scrollable-tabs-list'
 import { TAB_TRIGGER_UNDERLINE } from '@/shared/ui/tab-underline'
 import { Tabs, TabsContent, TabsTrigger } from '@/shared/ui/tabs'
 
+import { BUILD_ORDERS_PATH } from '../additions/nav'
 import { OrderListTable } from '../components/order-list-table'
 import { WaitingLinesTable } from '../components/waiting-lines-table'
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
@@ -50,11 +51,11 @@ export function ProductionOrderListPage() {
                 <Plus className="size-4" />
                 Đơn không từ yêu cầu
               </Button>
-              {/*  Ở thẻ Chờ lên đơn đã có nút Lên đơn (n dòng) của bảng; nút đầu trang chỉ để chuyển sang thẻ đó. */}
+              {/*  Ở thẻ Chờ lên đơn đã có nút Lên đơn (n dòng) của bảng; nút đầu trang mở màn gom theo nơi gia công. */}
               {activeView !== VIEW_WAITING && (
-                <Button type="button" size="sm" onClick={() => setView(VIEW_WAITING)}>
-                  <Plus className="size-4" />
-                  Lên đơn
+                <Button type="button" size="sm" onClick={() => void navigate(BUILD_ORDERS_PATH)}>
+                  <ClipboardPlus className="size-4" />
+                  Lên đơn theo nơi gia công
                 </Button>
               )}
             </>

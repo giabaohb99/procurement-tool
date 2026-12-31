@@ -1,4 +1,4 @@
-import { Plus, Undo2, XCircle } from 'lucide-react'
+import { ClipboardPlus, Undo2, XCircle } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -158,8 +158,8 @@ export function WaitingLinesTable() {
           hideable: false,
           cell: (r) =>
             r.can_restore ? (
-              <Button type="button" size="sm" variant="ghost" className="h-7" disabled={restore.isPending} onClick={(e) => { e.stopPropagation(); void onRestore(r) }}>
-                <Undo2 className="size-3.5" />
+              <Button type="button" size="sm" variant="ghost" disabled={restore.isPending} onClick={(e) => { e.stopPropagation(); void onRestore(r) }}>
+                <Undo2 className="size-4" />
                 Hoàn lại
               </Button>
             ) : null,
@@ -177,8 +177,8 @@ export function WaitingLinesTable() {
           hideable: false,
           cell: (r) =>
             r.can_skip ? (
-              <Button type="button" size="sm" variant="ghost" className="h-7 text-muted-foreground" onClick={(e) => { e.stopPropagation(); setSkipping(r) }}>
-                <XCircle className="size-3.5" />
+              <Button type="button" size="sm" variant="ghost" className="text-muted-foreground" onClick={(e) => { e.stopPropagation(); setSkipping(r) }}>
+                <XCircle className="size-4" />
                 Bỏ phần còn lại
               </Button>
             ) : null,
@@ -245,7 +245,7 @@ export function WaitingLinesTable() {
         toolbarEnd={
           !showSkipped && canCreate ? (
             <Button type="button" size="sm" className="h-9" disabled={!picked} onClick={goCreate}>
-              <Plus className="size-4" />
+              <ClipboardPlus className="size-4" />
               {picked ? `Lên đơn (${picked} dòng)` : 'Lên đơn'}
             </Button>
           ) : null

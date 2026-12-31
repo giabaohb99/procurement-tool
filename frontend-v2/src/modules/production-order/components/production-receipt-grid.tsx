@@ -1,4 +1,4 @@
-import { Loader2, Plus, RotateCcw, X } from 'lucide-react'
+import { Loader2, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { LinesTable } from '@/shared/data-table/lines-table'
@@ -280,7 +280,7 @@ export function ProductionReceiptGrid({
             aria-label={`${row.saved ? 'Hủy' : 'Xóa'} lần ${position}`}
             onClick={() => onToggleRemove(row)}
           >
-            <X className="size-4" />
+            <Trash2 className="size-4" />
           </Button>
         )
       default:
@@ -309,7 +309,7 @@ export function ProductionReceiptGrid({
         rowClassName={(row) => (isInactiveRow(row) ? 'text-muted-foreground line-through' : undefined)}
         emptyMessage="Chưa có lần nhập kho nào."
       />
-      <dl aria-label="Tổng các lần nhập" className="flex flex-wrap gap-x-6 gap-y-1 rounded-md bg-muted/50 px-3 py-2 text-sm">
+      <dl aria-label="Tổng các lần nhập" className="flex flex-wrap gap-x-4 gap-y-1 rounded-md bg-muted/50 px-3 py-2 text-sm">
         <Total label="Đã sản xuất" value={totals.produced} />
         <Total label="Có hóa đơn" value={totals.invoiced} />
         <Total label="Đã nhận về" value={totals.received} danger={totals.received < 0} />
@@ -411,7 +411,7 @@ function LedgerCell({
           disabled={retryingId !== null}
           onClick={() => onRetry(saved.id)}
         >
-          {retryingId === saved.id ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCcw className="size-3.5" />}
+          {retryingId === saved.id ? <Loader2 className="size-4 animate-spin" /> : <RotateCcw className="size-4" />}
           Làm lại
         </Button>
       )}

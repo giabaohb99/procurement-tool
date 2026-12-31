@@ -208,7 +208,7 @@ function StatusChoice({
       role="radio"
       aria-checked={checked}
       className={cn(
-        'flex w-full items-start gap-2.5 rounded-md border px-3 py-2 text-left text-sm transition-colors hover:bg-muted/50',
+        'flex w-full items-start gap-2 rounded-md border px-3 py-2 text-left text-sm transition-colors hover:bg-muted/50',
         checked && 'border-primary bg-primary/5',
       )}
       onClick={onPick}

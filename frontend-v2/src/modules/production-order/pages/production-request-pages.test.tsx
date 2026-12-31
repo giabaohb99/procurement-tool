@@ -130,7 +130,7 @@ describe('M1 danh sách Yêu cầu sản xuất', () => {
 })
 
 describe('M2 chi tiết Yêu cầu sản xuất', () => {
-  it('bảy thẻ đúng thứ tự, đơn liên kết và nhập kho tải riêng', async () => {
+  it('chín thẻ đúng thứ tự, đơn liên kết và nhập kho tải riêng', async () => {
     openPage(routes.requestDetail(12))
     await screen.findByRole('heading', { name: 'YCSX00012' })
     await screen.findAllByText(/^DHSX/)
@@ -140,6 +140,8 @@ describe('M2 chi tiết Yêu cầu sản xuất', () => {
     expect(titles).toEqual([
       'Thông tin chung',
       'Sản phẩm yêu cầu và tiến độ',
+      'NVL khách mang qua, vật tư khác',
+      'Định mức và vật tư ước lượng',
       'Đơn hàng sản xuất liên kết',
       'Nhập kho',
       'Lịch sử phê duyệt',
@@ -307,6 +309,10 @@ describe('M3 tạo và sửa Yêu cầu sản xuất', () => {
     )
     await user.type(screen.getByRole('textbox', { name: 'Ngày yêu cầu sẵn kho dòng 1' }), '20/1')
     await user.tab()
+    //  Hai ô bắt buộc chưa trả lời thì không gửi được.
+    await user.click(screen.getByRole('button', { name: 'Gửi duyệt' }))
+    expect(screen.getAllByText('Chọn Không có, hoặc nhập danh sách', { selector: '[data-line-error]' })).toHaveLength(2)
+    for (const button of screen.getAllByRole('button', { name: 'Không có' })) await user.click(button)
     await user.dblClick(screen.getByRole('button', { name: 'Gửi duyệt' }))
     await waitFor(() => expect(router.state.location.pathname).toBe(routes.requestDetail(29)))
     expect(getMockDb().requests).toHaveLength(before + 1)
@@ -351,7 +357,8 @@ describe('M3 tạo và sửa Yêu cầu sản xuất', () => {
     )
     expect(confirmMock).toHaveBeenCalledTimes(1)
     expect(confirmMock.mock.calls[0][0].title).toBe('Xóa dòng 1')
-    expect(screen.getByText(/^Hàng hóa E/)).toBeInTheDocument()
+    //  Tên còn ở bảng sản phẩm, thẻ NVL khách mang qua và thẻ định mức; dòng đã xóa thì mất ở cả ba.
+    expect(screen.getAllByText(/^Hàng hóa E/)).toHaveLength(3)
   })
 
   it('dòng mới thêm chưa lưu thì xóa ngay, không hỏi; bấm Giữ lại thì dòng đã lưu còn nguyên (L28)', async () => {
@@ -638,7 +645,7 @@ describe('đầu trang gọn, dải khóa, Rút lại và Trả lại để sử
         '[data-slot="card"]',
       )!
       await within(card).findByText('Còn chờ lên đơn')
-      return [...card.querySelectorAll('label, p.text-xs.text-muted-foreground')]
+      return [...card.querySelectorAll('[data-slot="label"]')]
         .map((node) => (node.textContent ?? '').replace('*', '').trim())
         .filter(Boolean)
     }
@@ -772,7 +779,7 @@ describe('bảng nhập lúc nháp (plan điều 62, 71, L09)', () => {
     const strip = screen.getByTestId('line-extras-1')
     await user.click(
       within(strip).getByRole('button', {
-        name: 'Thêm loại yêu cầu, mã BDM BTP, vật tư khác, ghi chú',
+        name: 'Thêm loại yêu cầu, mã BDM BTP, ghi chú',
       }),
     )
     const dialog = await screen.findByRole('dialog')
@@ -1092,10 +1099,11 @@ describe('phần còn lại đã bỏ (plan điều 19)', () => {
   })
 })
 
-it('Lên đơn mở thẻ Chờ lên đơn, đánh dấu sẵn các dòng còn chờ', async () => {
+it('Lên đơn mở màn gom theo nơi gia công, đánh dấu sẵn các dòng còn chờ', async () => {
   const { router, user } = openPage(routes.requestDetail(22))
   await user.click(await screen.findByRole('button', { name: 'Lên đơn' }))
-  expect(router.state.location.search).toBe('?view=waiting&lines=2201,2202')
+  expect(router.state.location.pathname).toBe('/production/requests/to-orders')
+  expect(router.state.location.search).toBe('?lines=2201,2202')
 })
 
 it('khu đơn còn dữ liệu mẫu thì nút Lên đơn tắt, kèm dòng nhắc', async () => {

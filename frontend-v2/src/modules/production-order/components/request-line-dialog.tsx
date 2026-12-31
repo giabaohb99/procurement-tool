@@ -22,9 +22,10 @@ import { Textarea } from '@/shared/ui/textarea'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatQuantity, formatUnitPrice } from '@/shared/utils/format-money'
+import { SpecialItemsField, SpecialItemsView } from '../additions/special-items-card'
+import { SPECIAL_FIELDS } from '../additions/special-items'
 import {
   REQUEST_KIND_OPTIONS,
-  REQUEST_TEXT_FIELDS,
   requestKindLabel,
 } from '../config/request-line-fields'
 import { useRequestBomLookup, useRequestOrders } from '../hooks/use-production-requests'
@@ -44,6 +45,7 @@ import {
   type RequestLineDraft,
 } from '../utils/request-line-draft'
 import { DateCellInput } from './date-cell-input'
+import { BomField } from './order-line-figures'
 import { FieldGroup, PlainField } from './detail-fields'
 import { MilestoneTimeline } from './milestone-timeline'
 import { ProgressBar } from './progress-bars'
@@ -138,7 +140,7 @@ export function RequestLineDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="-mx-6 min-h-0 flex-1 space-y-5 overflow-y-auto px-6 pb-1">
+        <div className="-mx-6 min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-1">
           {editable ? (
             <EditBody
               draft={draft}
@@ -159,7 +161,6 @@ export function RequestLineDialog({
             <PlainField label="Tên pháp lý">{draft.legal_name}</PlainField>
             <PlainField label="Phân loại">{draft.category_name}</PlainField>
             <PlainField label="Đơn vị tính">{draft.unit_name}</PlainField>
-            <GroupNote>Chỉ xem, sửa ở danh mục Sản phẩm.</GroupNote>
           </FieldGroup>
         </div>
 
@@ -217,6 +218,7 @@ function ReadBody({
         </PlainField>
         <PlainField label="Ngày yêu cầu sẵn kho">{draft.need_date && formatDate(draft.need_date)}</PlainField>
         <PlainField label="NCC đề xuất">{draft.wish_processor_name}</PlainField>
+        <BomField line={{ kind: 'request', id: draft.id, key: draft.key, productId: draft.product_id }} readOnly label="Định mức trong chi tiết" />
         <LeadDays requestDate={requestDate} needDate={draft.need_date} />
       </FieldGroup>
 
@@ -226,15 +228,18 @@ function ReadBody({
         <PlainField label={PRICE_LABEL}>
           {draft.min_sale_price > 0 && formatUnitPrice(draft.min_sale_price)}
         </PlainField>
-        <PlainField label="Vật tư khác (ngoài chai, túi, nhãn, thùng)">
-          {draft.other_material_note}
-        </PlainField>
-        <PlainField label="NVL khách mang qua">{draft.customer_material_note}</PlainField>
         <PlainField label="Yêu cầu khác" full multiline>
           {draft.note}
         </PlainField>
         {lockText && <GroupNote>{lockText}</GroupNote>}
       </FieldGroup>
+      {SPECIAL_FIELDS.map(({ key, label, hint }) => (
+        <FieldGroup key={key} title={hint ? `${label} (${hint})` : label} className="sm:grid-cols-1">
+          <div className="text-sm">
+            <SpecialItemsView value={draft[key]} />
+          </div>
+        </FieldGroup>
+      ))}
     </>
   )
 }
@@ -345,7 +350,7 @@ function PerOrderGroup({ rows }: { rows: RequestLineOrder[] }) {
   return (
     <section aria-label="Theo từng đơn" className="space-y-2">
       <h3 className="border-b pb-1 text-sm font-semibold">Theo từng đơn</h3>
-      <div className="overflow-x-auto rounded-md border">
+      <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-sm">
           <thead className="bg-row-head text-left">
             <tr>
@@ -420,16 +425,6 @@ function EditBody({
 }) {
   const remainder = cartonRemainderText(draft)
   const patch = (values: Partial<RequestLineDraft>) => onDraft({ ...draft, ...values })
-  const textField = ({ key, label, maxLength }: (typeof REQUEST_TEXT_FIELDS)[number]) => (
-    <EditField key={key} id={`request-line-${key}`} label={label}>
-      <Input
-        id={`request-line-${key}`}
-        value={draft[key]}
-        maxLength={maxLength}
-        onChange={(event) => patch({ [key]: event.target.value })}
-      />
-    </EditField>
-  )
   return (
     <>
       <FieldGroup title="Số lượng và ngày" className="lg:grid-cols-3">
@@ -471,6 +466,7 @@ function EditBody({
           />
           {dateInvalid && <p className="text-xs text-destructive">Ngày không hợp lệ</p>}
         </EditField>
+        <BomField line={{ kind: 'request', id: draft.id, key: draft.key, productId: draft.product_id }} readOnly={false} label="Định mức trong chi tiết" />
         <EditField id="request-line-processor" label="NCC đề xuất">
           <SearchSelect
             clearable
@@ -526,7 +522,6 @@ function EditBody({
             onChange={(value) => patch({ min_sale_price: value })}
           />
         </EditField>
-        {REQUEST_TEXT_FIELDS.slice(1).map(textField)}
         <EditField id="request-line-note" label="Yêu cầu khác" full>
           <Textarea
             id="request-line-note"
@@ -537,6 +532,11 @@ function EditBody({
           />
         </EditField>
       </FieldGroup>
+      {SPECIAL_FIELDS.map(({ key, label, hint }) => (
+        <FieldGroup key={key} title={`${hint ? `${label} (${hint})` : label} *`} className="sm:grid-cols-1">
+          <SpecialItemsField label={label} value={draft[key]} onChange={(value) => patch({ [key]: value })} />
+        </FieldGroup>
+      ))}
       <SyncGroups draft={draft} unit={unit} saved={saved} />
     </>
   )

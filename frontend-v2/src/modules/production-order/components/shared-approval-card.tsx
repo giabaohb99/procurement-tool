@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, CheckCircle2, CircleDot, Clock, ShieldCheck, Undo2, XCircle, type LucideIcon } from 'lucide-react'
+import { CheckCircle2, CircleDot, Clock, ShieldCheck, Undo2, XCircle, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
 import { useAuthStore } from '@/core/auth/auth-store'
@@ -15,6 +15,8 @@ import { canWithdrawApproval, isApprovalBlocked } from '../utils/approval-withdr
 import { CardBodySkeleton, CardEmpty, LazyCard } from './lazy-card'
 import { ReasonDialog } from './reason-dialog'
 import type { SharedCardTarget } from './shared-comments-card'
+import { Notice } from './notice'
+import { TRAIL_CARD } from '../config/layout-style'
 
 export interface MockApprovalEvent {
   at: string | null
@@ -109,7 +111,7 @@ function RealApproval({
       blocked || canWithdraw ? (
         <WithdrawStrip instanceId={data.id} entity={entity} blocked={blocked} canWithdraw={canWithdraw} />
       ) : null
-    if (!extra && !notice) return <ApprovalTrailCard instanceId={data.id} showUpcoming={showUpcoming} />
+    if (!extra && !notice) return <ApprovalTrailCard instanceId={data.id} showUpcoming={showUpcoming} className={TRAIL_CARD} />
     const timeline = (
       <ApprovalTrailCard
         instanceId={data.id}
@@ -186,12 +188,7 @@ function WithdrawStrip({
   return (
     <>
       {blocked && (
-        <div
-          role="status"
-          className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200"
-        >
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-          <div>
+        <Notice tone="warning" role="status">
             <p className="font-semibold">Chưa có người duyệt</p>
             <p>
               Máy không tìm được người duyệt cho bước tới (ví dụ phòng chưa có trưởng phòng), nên phiên không tự chạy tiếp.
@@ -199,8 +196,7 @@ function WithdrawStrip({
                 ? ' Bấm Rút lại để đưa về nháp rồi gửi lại khi đã có người duyệt, hoặc nhờ quản trị gán người duyệt.'
                 : ' Người gửi duyệt rút lại được, hoặc nhờ quản trị gán người duyệt.'}
             </p>
-          </div>
-        </div>
+          </Notice>
       )}
       {canWithdraw && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -232,7 +228,7 @@ function EventList({ events }: { events: MockApprovalEvent[] }) {
         const tone = TONE[event.tone]
         const Icon = tone.icon
         return (
-          <li key={i} className="flex gap-2.5">
+          <li key={i} className="flex gap-2">
             <Icon className={cn('mt-0.5 size-4 shrink-0', tone.className)} />
             <div className="min-w-0 flex-1">
               <div>

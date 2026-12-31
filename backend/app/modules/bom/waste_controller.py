@@ -30,13 +30,15 @@ def _ensure_visible(db: Session, bom_id: int, user) -> Bom:
 def calculate_bom_materials(bom_id: int, data: BomMaterialRequest, db: Session = Depends(get_db), user=Depends(require("bom", "read"))):
     """Vật tư phải cấp cho `qty` đơn vị cộng số làm bù từ các khoản hao hụt (`extra_qty`); mỗi dòng đã gồm *Hao hụt %*.
 
+    `extras` là khoản cộng thêm của riêng lần tính (khuyến mãi, hao hụt, mẫu), không lưu; trả lại từng khoản thành bao nhiêu ở `extras`.
+
 
     Quyền `bom.read`. Chỉ để xem, không đổi lượng của yêu cầu, đơn hàng sản xuất hay kho. Lượng tràn, định mức quá lớn hay quá 10
     tầng là 400.
     """
     _ensure_visible(db, bom_id, user)
     try:
-        result = calculate_materials(db, bom_id, data.qty, with_formula=can_read_formula(db, user))
+        result = calculate_materials(db, bom_id, data.qty, with_formula=can_read_formula(db, user), extras=data.extras)
     except BomExplodeError as exc:
         raise HTTPException(400, str(exc)) from None
     log_lines_views(db, user.id, [(ln["parent_bom_id"], role) for ln in result["lines"] for role in ln["line_roles"]], "tính vật tư")

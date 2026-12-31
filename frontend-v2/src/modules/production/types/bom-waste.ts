@@ -72,7 +72,23 @@ export interface MaterialNeedLine {
   qty: Decimal
 }
 
+/** Khoản cộng thêm của riêng một lần tính, không lưu vào định mức. `line_role` trống là làm thêm thành phẩm. */
+export interface MaterialExtraInput extends WasteLineInput {
+  line_role: number | null
+}
+
+/** Một khoản đã cộng thành bao nhiêu: của định mức (`from_bom`) hay của riêng lần tính. */
+export interface MaterialExtraPart {
+  name: string
+  from_bom: boolean
+  line_role: number | null
+  qty: Decimal
+  unit_name: string
+}
+
 export interface MaterialNeedResult {
+  /** Máy chủ cũ chưa trả. */
+  extras?: MaterialExtraPart[]
   qty: Decimal
   unit_name: string
   /** Số làm thêm từ các khoản hao hụt. */

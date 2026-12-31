@@ -9,6 +9,8 @@ import { PRODUCTION_ENTITY } from '../config/permission-keys'
 import type { OrderRequestInfo, ProductionOrderDetail } from '../types/production-order'
 import { earliestNeed } from '../utils/due-note'
 import { formatQty } from '../utils/format-qty'
+import { BrandSelect } from '../additions/brand-select'
+import { FirstReceiptDate } from '../additions/first-receipt-date'
 import { FieldGroup, PlainField } from './detail-fields'
 import { OrderWarningBadge } from './order-status-badge'
 
@@ -34,17 +36,18 @@ const unique = (values: (string | null | undefined)[]) => [...new Set(values.fil
 export function OrderFacts({
   lines,
   processorName,
-  processorVat,
   order,
+  brandName = '',
+  onBrand,
 }: {
+  /** Đơn lên trực tiếp đang gõ: thương hiệu chọn ngay ở đây vì không có yêu cầu để lấy. */
+  brandName?: string
+  onBrand?: (brandName: string) => void
   lines: FactLine[]
   /** Nơi gia công đang chọn trên màn (đơn nháp có thể đang đổi mà chưa lưu). */
   processorName: string
-  /** Thuế suất của nơi gia công đang chọn, dạng tỉ lệ. */
-  processorVat: string | null | undefined
   order?: ProductionOrderDetail
 }) {
-  const { can } = usePermission()
   const infos = lines.map((line) => line.request_info)
   const brands = unique([...infos.map((info) => info?.brand_name), ...lines.map((line) => line.brand_name)])
   const need = earliestNeed(lines)
@@ -54,17 +57,19 @@ export function OrderFacts({
 
   return (
     <>
-      <FieldGroup title="Nguồn của đơn" aside="Chỉ xem" className="lg:grid-cols-3">
+      <FieldGroup title="Nguồn của đơn" className="lg:grid-cols-3">
         <PlainField label="Từ yêu cầu" emptyText="Lập trực tiếp">
           {!direct && <RequestLinks lines={lines} requests={order?.requests ?? []} newTab={!order} />}
         </PlainField>
-        <PlainField label="Thương hiệu" emptyText={noRequest}>
-          {brands.join(', ')}
-        </PlainField>
+        {direct && onBrand ? <BrandSelect value={brandName} onChange={onBrand} /> : (
+          <PlainField label="Thương hiệu" emptyText={direct ? NONE : noRequest}>
+            {brands.join(', ')}
+          </PlainField>
+        )}
         <PlainField label="Người lập yêu cầu" emptyText={noRequest}>
           {unique(infos.map((info) => info?.requester_name)).join(', ')}
         </PlainField>
-        <PlainField label="Yêu cầu sẵn kho" emptyText={noRequest}>
+        <PlainField label="Yêu cầu sẵn kho" emptyText={!direct ? noRequest : onBrand ? 'Ghi theo từng sản phẩm ở bảng dưới' : NONE}>
           {formatDate(need)}
         </PlainField>
         {/*  Máy chủ chưa trả giờ lập thì chỉ có ngày đơn. */}
@@ -79,23 +84,15 @@ export function OrderFacts({
           )}
         </PlainField>
       </FieldGroup>
-      <FieldGroup title="Theo dõi" aside="Chỉ xem" className="lg:grid-cols-3">
+      <FieldGroup title="Theo dõi" className="lg:grid-cols-3">
         <ProgressFacts order={order} />
         <PlainField label="Kiểm tra NCC" emptyText="Không có nơi đề xuất">
           {processorCheck(lines, processorName)}
         </PlainField>
-        {/*  Máy chủ chỉ trả ô này cho người xem được đơn giá của đơn. Trang tạo chưa có đơn thì chỉ xét khóa của người lập. */}
-        {(order ? order.processor_vat_rate !== undefined : can(PRODUCTION_ENTITY.price, 'read')) && (
-          <PlainField label="Thuế suất nơi gia công" emptyText={processorName ? 'Máy lấy khi lưu' : 'Chưa chọn nơi gia công'}>
-            {processorName && processorVat !== undefined && vatText(processorVat)}
-          </PlainField>
-        )}
       </FieldGroup>
     </>
   )
 }
-
-const vatText = (rate: string | null) => (Number(rate) > 0 ? `${formatQty(Number(rate) * 100)}%` : 'Không tính thuế')
 
 /** Trang tạo chưa có đơn thì mọi ô đều ghi rõ là chưa có gì. */
 function ProgressFacts({ order }: { order?: ProductionOrderDetail }) {
@@ -118,11 +115,15 @@ function ProgressFacts({ order }: { order?: ProductionOrderDetail }) {
         )}
       </PlainField>
       <PlainField label="NCC nhập kho gần nhất" emptyText="Chưa nhập">
-        {formatDate(order?.last_receipt_date)}
+        {order?.last_receipt_date && <>{formatDate(order.last_receipt_date)}<FirstReceiptDate orderId={order.id} last={order.last_receipt_date} kinds={[1, 2, 3]} /></>}
       </PlainField>
       <PlainField label="Nhận hàng về gần nhất" emptyText="Chưa nhận">
-        {order?.last_return_date &&
-          `${formatDate(order.last_return_date)}, đã nhận ${formatQty(sum('qty_received'))}/${formatQty(sum('qty_ordered'))}`}
+        {order?.last_return_date && (
+          <>
+            {`${formatDate(order.last_return_date)}, đã nhận ${formatQty(sum('qty_received'))}/${formatQty(sum('qty_ordered'))}`}
+            <FirstReceiptDate orderId={order.id} last={order.last_return_date} kinds={[4]} />
+          </>
+        )}
       </PlainField>
       <PlainField label="Có hóa đơn chưa nhận về">
         <span className={cn(invoiced > 0 && 'text-destructive')}>{formatQty(invoiced)}</span>

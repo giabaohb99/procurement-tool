@@ -60,9 +60,9 @@ export function ProgressBar({
 /** Ba ô số lớn trên bảng sản phẩm (plan điều 62): phần trăm của cả chứng từ, đủ 100% thì chữ xanh lá. */
 export function ProgressTiles({ items }: { items: { label: string; percent: number }[] }) {
   return (
-    <div className="mb-3 grid grid-cols-3 gap-3">
+    <div className="mb-4 grid grid-cols-3 gap-3">
       {items.map((item) => (
-        <div key={item.label} className="rounded-lg border bg-muted/40 px-3.5 py-2.5">
+        <div key={item.label} className="rounded-lg border bg-muted/40 px-3 py-2">
           <p className="text-xs text-muted-foreground">{item.label}</p>
           <p
             className={cn(

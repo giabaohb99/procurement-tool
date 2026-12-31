@@ -82,15 +82,16 @@ describe('Thông tin chung của đơn đã gửi (plan điều 63, 72)', () => 
     expect(fact('Ngày giờ lập đơn')).toHaveTextContent('26/12/2026 15:56:03')
   })
 
-  it('thuế suất chỉ hiện khi máy chủ trả; không thuế thì ghi Không tính thuế', async () => {
+  it('thuế suất chỉ hiện khi máy chủ trả, đơn đã gửi thì chỉ xem', async () => {
     const first = card(await sample({ processor_vat_rate: '0.08' }))
-    expect(fact('Thuế suất nơi gia công')).toHaveTextContent('8%')
+    expect(fact('Thuế suất gia công (%)')).toHaveTextContent('8')
+    expect(screen.queryByRole('textbox', { name: 'Thuế suất gia công (%)' })).toBeNull()
     first.unmount()
     const second = card(await sample({ processor_vat_rate: '0' }))
-    expect(fact('Thuế suất nơi gia công')).toHaveTextContent('Không tính thuế')
+    expect(fact('Thuế suất gia công (%)')).toHaveTextContent('0')
     second.unmount()
     card(await sample())
-    expect(screen.queryByText('Thuế suất nơi gia công')).toBeNull()
+    expect(screen.queryByText('Thuế suất gia công (%)')).toBeNull()
   })
 
   it('số ngày gửi đơn NCC kèm nhãn Trễ đơn', async () => {
@@ -112,7 +113,7 @@ describe('Đầu trang đơn', () => {
     //  Nháp mà đã có ngày dự kiến (máy tính ra Đã có lịch SX) vẫn là Nháp.
     expect(orderHeadStatus({ ...base, status: 40, status_label: 'Đã có lịch SX' }).label).toBe('Nháp')
     expect(orderHeadStatus({ ...base, approval_state: 2, approval_done: 2 }).label).toBe('Đang duyệt 2/7')
-    expect(orderHeadStatus({ ...base, approval_state: 3 }).label).toBe('Đủ duyệt, chưa gửi đơn')
+    expect(orderHeadStatus({ ...base, approval_state: 3 }).label).toBe('Đủ duyệt, chờ gửi đơn')
     expect(orderHeadStatus({ ...base, approval_state: 4 }).label).toBe('Bị trả lại')
     expect(orderHeadStatus({ ...base, approval_state: 3, status: 80, status_label: 'Đang nhận hàng' }).label).toBe('Đang nhận hàng')
     expect(orderHeadStatus({ ...base, status: 180, status_label: 'Hủy đơn' }).label).toBe('Hủy đơn')

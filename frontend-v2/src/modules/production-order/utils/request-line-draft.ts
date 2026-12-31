@@ -1,4 +1,5 @@
 import { formatQuantity } from '@/shared/utils/format-money'
+import { checkSpecial, SPECIAL_FIELDS } from '../additions/special-items'
 import { parseRequestKind, REQUEST_KIND } from '../config/request-line-fields'
 import type {
   ProductionRequestLine,
@@ -31,7 +32,7 @@ export interface RequestLineDraft extends RequestLineExtras {
 }
 
 export type QtySource = 'carton' | 'qty'
-export type RequestLineField = 'product_id' | 'qty_carton' | 'qty' | 'pack_size' | 'need_date'
+export type RequestLineField = 'product_id' | 'qty_carton' | 'qty' | 'pack_size' | 'need_date' | 'other_material_note' | 'customer_material_note'
 export type RequestLineErrors = Partial<Record<RequestLineField, string>>
 
 let draftSequence = 0
@@ -212,6 +213,11 @@ export function validateRequestLine(line: RequestLineDraft, forSubmit: boolean):
   if (forSubmit && line.product_id && line.pack_size <= 0)
     errors.pack_size = 'Chưa có quy cách thùng'
   if (forSubmit && !line.need_date) errors.need_date = 'Mỗi dòng cần ngày cần hàng'
+  //  Chủ dự án 31/12: hai ô này bắt buộc trả lời, không có thì chọn *Không có*.
+  for (const { key } of SPECIAL_FIELDS) {
+    const problem = checkSpecial(line[key], forSubmit)
+    if (problem) errors[key] = problem
+  }
   return errors
 }
 
@@ -241,7 +247,7 @@ export function toRequestLineInput(line: RequestLineDraft): ProductionRequestLin
 export function parseLineErrors(
   errors: { field: string; message: string }[],
 ): Record<number, RequestLineErrors> {
-  const known: RequestLineField[] = ['product_id', 'qty_carton', 'qty', 'pack_size', 'need_date']
+  const known: RequestLineField[] = ['product_id', 'qty_carton', 'qty', 'pack_size', 'need_date', 'other_material_note', 'customer_material_note']
   const result: Record<number, RequestLineErrors> = {}
   for (const { field, message } of errors) {
     const match = /^lines\[(\d+)\]\.(\w+)$/.exec(field)

@@ -35,6 +35,8 @@ export interface ProductionOrderListParams {
   date_from?: string
   date_to?: string
   approving?: 1
+  /** Mốc trước khi gửi nơi gia công, mã `approval_state` (1 tới 5). */
+  before_send?: number
   manual?: 1
   /** *Chờ tôi duyệt*: đơn có việc duyệt đang chờ người xem. */
   my_approval?: 1
@@ -51,6 +53,8 @@ export interface ProductionOrderListResult {
   page_size: number
   /** Số đơn theo từng mã trạng thái, cho số trên các thẻ lọc nhanh. */
   status_counts: Record<string, number>
+  /** Số đơn ở từng mốc trước khi gửi, khóa là `approval_state`. */
+  before_send_counts?: Record<string, number>
   /** Số dòng yêu cầu đang chờ lên đơn (số trên tab Chờ lên đơn). */
   waiting_line_count: number
   /** Được nhân bản đơn: một quyền chung cho mọi dòng nên máy chủ trả ở cấp gói (plan điều 58). */
@@ -245,6 +249,9 @@ export interface OrderDetailLine extends Partial<OrderLineChecks> {
   wish_processor_name: string
   /** Ngày Kinh doanh yêu cầu sẵn kho; dòng không từ yêu cầu thì trống. */
   need_date?: string | null
+  /** Chỉ dòng lên trực tiếp mới có, xem `additions/direct-order.ts`; dòng từ yêu cầu đọc ở `request_info`. */
+  customer_material_note?: string
+  other_material_note?: string
 }
 
 export interface ProductionOrderDetail {

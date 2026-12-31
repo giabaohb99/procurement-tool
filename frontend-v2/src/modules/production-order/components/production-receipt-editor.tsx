@@ -39,6 +39,7 @@ import {
   type ReceiptRow,
 } from '../utils/production-receipt-draft'
 import { ProductionReceiptGrid } from './production-receipt-grid'
+import { Notice } from './notice'
 
 /** Số gốc và số đang gõ ở ô của popup; `to` khác `from` là có đổi. */
 export interface QtyChange {
@@ -220,9 +221,7 @@ export function ProductionReceiptEditor({
   return (
     <>
       {offline ? (
-        <p role="note" className="rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground">
-          Phần nhập kho chưa nối máy chủ.
-        </p>
+        <Notice role="note">Phần nhập kho chưa nối máy chủ.</Notice>
       ) : isLoading ? (
         <Skeleton className="h-40 w-full" />
       ) : isError || !data ? (
@@ -232,21 +231,21 @@ export function ProductionReceiptEditor({
       ) : (
         <div className="space-y-2">
           {maybeSaved && (
-            <p role="alert" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
+            <Notice tone="warning" role="alert">
               Máy chủ lỗi giữa chừng, lần nhập vừa ghi có thể đã được lưu. Xem lại bảng: dòng nào đã có thì xóa dòng mới
               trùng với nó rồi hãy lưu tiếp.
-            </p>
+            </Notice>
           )}
           {editable && orderNotice && (
-            <p role="note" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
+            <Notice tone="warning" role="note">
               {orderNotice}. Vẫn ghi được lần nhập.
-            </p>
+            </Notice>
           )}
           {editable && !(warehouses.processor && warehouses.company) && (
-            <p role="note" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
+            <Notice tone="warning" role="note">
               {warehouses.processor ? 'Công ty' : 'Nơi gia công'} chưa có kho bật sổ. Lần nhập vẫn lưu được nhưng chưa vào
               được sổ kho; nhờ quản lý kho bật sổ rồi bấm Làm lại.
-            </p>
+            </Notice>
           )}
           {posting.progress ? (
             <div role="status" className="space-y-1.5 rounded-md border bg-muted/50 px-3 py-2 text-sm">
@@ -259,12 +258,9 @@ export function ProductionReceiptEditor({
           ) : (
             canPost &&
             waitingIds.length > 0 && (
-              <div className="flex flex-wrap items-center gap-3 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
-                <span>Còn {waitingIds.length} lần nhập chờ ghi sổ; số trên đơn chưa tính các lần này.</span>
-                <Button type="button" size="sm" variant="outline" onClick={() => void posting.run(waitingIds)}>
+              <Notice tone="warning" action={<Button type="button" size="sm" variant="outline" onClick={() => void posting.run(waitingIds)}>
                   Ghi sổ tiếp
-                </Button>
-              </div>
+                </Button>}>Còn {waitingIds.length} lần nhập chờ ghi sổ; số trên đơn chưa tính các lần này.</Notice>
             )
           )}
           <ProductionReceiptGrid
@@ -332,7 +328,7 @@ function ConfirmPanel({
   const title = touchesStock ? 'Xác nhận tạo và cập nhật phiếu kho?' : canSave ? 'Lưu thay đổi của dòng?' : 'Đóng mà không lưu?'
   return (
     <div className="absolute inset-0 z-40 flex items-center justify-center rounded-lg bg-background/80 p-4">
-      <div role="alertdialog" aria-label={title} className="w-full max-w-md space-y-3 rounded-lg border bg-background p-5 shadow-lg">
+      <div role="alertdialog" aria-label={title} className="w-full max-w-md space-y-4 rounded-lg border bg-background p-6 shadow-lg">
         <h3 className="text-base font-semibold">{title}</h3>
         <p className="text-sm text-muted-foreground">Bạn vừa ghi cho {lineLabel}:</p>
         <ul className="list-disc space-y-1 pl-5 text-sm">

@@ -4,7 +4,7 @@ import { Badge } from '@/shared/ui/badge'
 import { TONE_CLASS } from '@/shared/ui/status-tone'
 import { cn } from '@/shared/utils/cn'
 
-import { approvalSubLabel, orderStatusDef } from '../config/order-status'
+import { orderHeadStatus, orderStatusDef } from '../config/order-status'
 import type { OrderWarning } from '../types/production-order'
 
 interface OrderStatusBadgeProps {
@@ -12,24 +12,21 @@ interface OrderStatusBadgeProps {
   /** Nhãn máy chủ trả; trống thì dùng nhãn dự phòng của bảng trạng thái. */
   label?: string
   isManual?: boolean
-  approval?: { approval_state: number; approval_done: number; approval_total: number; sent_date: string | null }
+  /** Có thì gộp tình trạng duyệt vào một nhãn: Nháp, Đang duyệt 3/7, Bị trả lại, Đủ duyệt chờ gửi đơn. */
+  approval?: { approval_state: number; approval_done: number; approval_total: number }
 }
 
-/**
- * Nhãn trạng thái đơn: màu theo bảng 18 trạng thái; đơn đặt tay có dấu bàn tay; *Chưa gửi đơn* có chữ phụ
- * nháp / đang duyệt n/7 / đủ duyệt / bị trả lại / bị từ chối (plan 5.1 dòng 6).
- */
-export function OrderStatusBadge({ status, label, isManual, approval }: OrderStatusBadgeProps) {
+/** Nhãn trạng thái đơn, một nhãn duy nhất ở mọi màn (cùng luật với đầu trang chi tiết); đơn đặt tay có dấu bàn tay. */
+export function OrderStatusBadge({ status, label = '', isManual, approval }: OrderStatusBadgeProps) {
   const def = orderStatusDef(status)
-  const sub = approval ? approvalSubLabel({ ...approval, status }) : ''
+  const shown = approval
+    ? orderHeadStatus({ ...approval, status, status_label: label, status_mode: isManual ? 2 : 1, closed: false })
+    : { label: label || def.label, tone: def.tone }
   return (
-    <span className="inline-flex min-w-0 items-center gap-1.5">
-      <Badge variant="outline" className={cn('max-w-full truncate border-transparent font-medium', TONE_CLASS[def.tone])} title={label || def.label}>
-        {isManual && <Hand className="size-3 shrink-0" aria-label="Đặt tay" />}
-        {label || def.label}
-      </Badge>
-      {sub && <span className="truncate text-xs text-muted-foreground">{sub}</span>}
-    </span>
+    <Badge variant="outline" className={cn('max-w-full border-transparent font-medium whitespace-normal', TONE_CLASS[shown.tone])} title={shown.label}>
+      {isManual && <Hand className="size-3 shrink-0" aria-label="Đặt tay" />}
+      {shown.label}
+    </Badge>
   )
 }
 

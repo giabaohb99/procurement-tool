@@ -1,4 +1,4 @@
-import { Download, Plus, TriangleAlert } from 'lucide-react'
+import { Download, Plus, TriangleAlert, ClipboardPlus } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -43,6 +43,7 @@ import { copyConfirmMessage, copyConfirmTitle } from '../utils/copy-document'
 import { MoreFiltersPopover } from '../components/more-filters-popover'
 import { RequestListCard } from '../components/request-list-card'
 import { BlockedBadges, RequestStatusBadge } from '../components/request-status-badge'
+import { BUILD_ORDERS_PATH } from '../additions/nav'
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
 import { REQUEST_STATUS_DEFS } from '../config/request-status'
 import { useProductionRequests, useRequestOptions } from '../hooks/use-production-requests'
@@ -336,6 +337,12 @@ export function ProductionRequestListPage() {
         actionsClassName="max-md:[&>div]:w-full"
         actions={
           <div className="flex items-center gap-2">
+            {can(PRODUCTION_ENTITY.order, 'create') && (
+              <Button variant="outline" className="max-md:flex-1" onClick={() => navigate(BUILD_ORDERS_PATH)}>
+                <ClipboardPlus className="size-4" />
+                Lên đơn hàng sản xuất
+              </Button>
+            )}
             {can(PRODUCTION_ENTITY.request, 'export') && (
               <Button
                 variant="outline"

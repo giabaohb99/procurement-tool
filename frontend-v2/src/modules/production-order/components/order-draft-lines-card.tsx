@@ -5,7 +5,7 @@ import { Button } from '@/shared/ui/button'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import { FormCard } from '@/shared/ui/form-card'
 import type { OrderDraftController } from '../hooks/use-order-draft'
-import type { ProductionOrderDetail } from '../types/production-order'
+import type { OrderDatesPatch, ProductionOrderDetail } from '../types/production-order'
 import { OrderDraftLineDialog } from './order-draft-line-dialog'
 import { OrderFormLinesTable, type LinePriceAccess } from './order-form-lines-table'
 import { WaitingLinePicker } from './waiting-line-picker'
@@ -18,11 +18,13 @@ export function OrderDraftLinesCard({
   draft,
   price,
   order,
+  onPatchDates,
 }: {
   draft: OrderDraftController
   price: LinePriceAccess
   /** Đơn đã lưu; trang tạo thì chưa có. */
   order?: ProductionOrderDetail
+  onPatchDates?: (patch: OrderDatesPatch) => Promise<unknown>
 }) {
   const { lines } = draft.values
   const [openKey, setOpenKey] = useState<string | null>(null)
@@ -74,6 +76,7 @@ export function OrderDraftLinesCard({
         lineNumber={openIndex + 1}
         order={order}
         price={price}
+        onPatchDates={onPatchDates}
         onApply={(line) => draft.changeLine(openIndex, line)}
         onClose={() => setOpenKey(null)}
       />

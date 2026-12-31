@@ -1,4 +1,4 @@
-import { Boxes, ClipboardList, Loader2, Lock, Printer, Save, Send, Split, Undo2 } from 'lucide-react'
+import { Boxes, ClipboardList, Loader2, Lock, LockOpen, Printer, Save, Send, Split } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -30,7 +30,10 @@ import { OrderStatusDialog } from '../components/order-status-dialog'
 import { OrderPayablesCard } from '../components/order-payables-card'
 import { OrderPrintDialog } from '../components/order-print-dialog'
 import { OrderLinesTable } from '../components/order-lines-table'
-import { ProductionReceiptCard } from '../components/production-receipt-card'
+import { DateHistory } from '../additions/line-dates'
+import { MaterialCard } from '../additions/material-card'
+import { OrderSpecialItems, SpecialItemsCard } from '../additions/special-items-card'
+import { ReceiptSection } from '../additions/receipt-section'
 import { APPROVAL_STATE } from '../config/order-status'
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
 import { useHasFailedAutoSave } from '../hooks/use-auto-save'
@@ -38,6 +41,9 @@ import { useOrderDraft } from '../hooks/use-order-draft'
 import { useOrderMutations, useOrderPrefill, useProductionOrder } from '../hooks/use-production-orders'
 import type { OrderDatesPatch, ProductionOrderDetail } from '../types/production-order'
 import { isNotFound, isStaleDocument } from '../utils/api-error'
+import { Notice } from '../components/notice'
+import { keepVatOnSubmit } from '../additions/order-vat'
+import { CARD_STACK } from '../config/layout-style'
 
 /**
  * M7. Chi tiết Đơn hàng sản xuất (thiết kế màn hình M7, hợp đồng API mục 6.4 tới 6.8). Lát c gồm đầu trang cùng
@@ -143,14 +149,15 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
   const submitVersion = async (version: number | undefined) => {
     try {
       await submit.mutateAsync(version)
+      keepVatOnSubmit(order.id, draft.processorVat)
     } catch (error) {
       if (isStaleDocument(error)) draft.markStale()
     }
   }
   /** Gửi duyệt lưu trước rồi mới gửi; lưu hỏng thì dừng, không gửi bản cũ. */
   const submitOrder = async () => {
-    if (!dirty) return submitVersion(draft.version)
-    const saved = await draft.submitSave()
+    if (!dirty) return draft.checkForm(true) ? submitVersion(draft.version) : undefined
+    const saved = await draft.submitSave(true)
     if (!saved) return
     draft.reset()
     await submitVersion(saved.content_version)
@@ -192,6 +199,17 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
     if (ok) await run(() => reopen.mutateAsync())
   }
 
+  const printButton = canPrint && (
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        onClick={() => window.open(appRoutes.production.orderPickingListPrint(order.id), '_blank', 'noopener')}
+      >
+        <ClipboardList className="size-4" />
+        Danh sách nhận hàng
+      </Button>
+  )
   return (
     <CardCollapseScope scope="production-order">
       <PageContainer>
@@ -264,7 +282,7 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
               group: 'utility',
               node: (
                 <Button variant="outline" disabled={reopen.isPending} onClick={() => void reopenOrder()}>
-                  <Undo2 className="size-4" />
+                  <LockOpen className="size-4" />
                   Mở lại đơn
                 </Button>
               ),
@@ -304,20 +322,14 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
 
         <MockDataBanner areas={['order']} />
         {draft.stale && (
-          <div
-            role="alert"
-            className="mb-3 flex flex-wrap items-center gap-3 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm"
-          >
-            <span>
+          <Notice tone="warning" role="alert" className="mb-4" action={<Button type="button" size="sm" variant="outline" onClick={() => void reloadOrder()}>
+              Tải lại
+            </Button>}>
               Phiếu vừa có người khác sửa nên chưa lưu được. Phần bạn đang gõ vẫn còn trên màn, chép lại chỗ cần giữ rồi
               tải lại; tải lại sẽ lấy bản mới và bỏ phần đang gõ.
-            </span>
-            <Button type="button" size="sm" variant="outline" className="ml-auto" onClick={() => void reloadOrder()}>
-              Tải lại
-            </Button>
-          </div>
+            </Notice>
         )}
-        <div ref={attachForm} className="space-y-4">
+        <div ref={attachForm} className={CARD_STACK}>
           <OrderAttention
             order={order}
             processorName={editable ? draft.hintContext.processorName : order.processor_name}
@@ -339,17 +351,19 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
             />
           )}
           {editable ? (
-            <OrderDraftLinesCard draft={draft} order={order} price={{ show: canSeePrice, edit: canSeePrice && Boolean(actions.can_edit_price) }} />
+            <OrderDraftLinesCard draft={draft} order={order} onPatchDates={changeDraftDates} price={{ show: canSeePrice, edit: canSeePrice && Boolean(actions.can_edit_price) }} />
           ) : (
             <FormCard title="Sản phẩm" icon={Boxes}>
               {order.approval_state === APPROVAL_STATE.APPROVED && (
-                <p className="mb-3 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+                <Notice tone="success" className="mb-4">
                   Đơn đã đủ duyệt, nội dung đã ký.
                   {actions.can_edit_dates && ' Số đặt vẫn sửa được trong chi tiết dòng, không phải duyệt lại; máy ghi nhật ký.'}
-                </p>
+                </Notice>
               )}
               <OrderLinesTable
                 orderId={order.id}
+                order={order}
+                onPatchDates={(value) => patchDates.mutateAsync(value)}
                 lines={order.lines}
                 showPrice={canSeePrice}
                 canEditPrice={Boolean(actions.can_edit_price)}
@@ -357,27 +371,23 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
                 //  `can_edit_dates` = sửa được đơn và đơn chưa đóng, đúng điều kiện mở ô của popup dòng ở máy chủ.
                 canEditLine={Boolean(actions.can_edit_dates)}
               />
+              <div className="mt-4">
+                <DateHistory order={order} />
+              </div>
             </FormCard>
           )}
           <OrderApprovalCard order={order} />
+          {editable ? <OrderSpecialItems draft={draft} /> : <SpecialItemsCard rows={order.lines.map((line) => ({ key: line.id, code: line.product_code, name: line.product_name, values: line.request_line_id == null ? line : line.request_info }))} />}
+          <MaterialCard
+            canEdit={Boolean(actions.can_edit_dates)}
+            //  Đang sửa thì tính theo số đang gõ, không đợi bấm Lưu.
+            lines={editable ? draft.values.lines.map((line) => ({ kind: 'order', id: line.id, key: line.key, requestLineId: line.request_line_id, productId: line.product_id, code: line.product_code, name: line.product_name, unit: line.unit_name.toLowerCase(), qty: line.qty_ordered, sample: line.qty_sample })) : order.lines.map((line) => ({ kind: 'order', id: line.id, requestLineId: line.request_line_id, productId: line.product_id, code: line.product_code, name: line.product_name, unit: line.unit_name.toLowerCase(), qty: Number(line.qty_ordered), sample: Number(line.qty_sample) }))}
+          />
           {/*  Đơn nháp chưa thể có hàng nên ẩn thẻ; đơn bị trả lại mà đã ghi lần nhập thì vẫn phải thấy. */}
           {(!editable || order.lines.some((line) => line.receipt_count > 0)) && (
-            <ProductionReceiptCard
-              orderId={order.id}
-              onOpenLine={setOpenLineId}
-              actions={
-                canPrint && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => window.open(appRoutes.production.orderPickingListPrint(order.id), '_blank', 'noopener')}
-                  >
-                    <ClipboardList className="size-4" />
-                    Danh sách nhận hàng
-                  </Button>
-                )
-              }
+            <ReceiptSection
+              order={order}
+              actions={printButton}
             />
           )}
           {/*  Plan điều 52 (A1 chốt): người chỉ có quyền lập yêu cầu thanh toán cũng thấy thẻ để bấm nút, nhưng không thấy đơn giá. */}
@@ -391,6 +401,7 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
         <OrderLineDialog
           order={order}
           lineId={openLineId}
+          canEditPrice={canSeePrice && Boolean(actions.can_edit_price)}
           onPatchDates={(value) => patchDates.mutateAsync(value)}
           onClose={() => setOpenLineId(null)}
         />

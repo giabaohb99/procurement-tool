@@ -2,6 +2,7 @@ import { Lock } from 'lucide-react'
 
 import { REQUEST_STATUS } from '../config/request-status'
 import type { ProductionRequestDetail } from '../types/production-request'
+import { Notice } from './notice'
 
 /**
  * Câu nói vì sao yêu cầu đang khóa và muốn sửa thì làm gì (plan điều 71; mẫu `lockNote` bản 2.6). Trả `''` khi không cần
@@ -39,12 +40,8 @@ export function requestLockText(
 export function RequestLockNote({ text }: { text: string }) {
   if (!text) return null
   return (
-    <div
-      role="note"
-      className="mb-3 flex items-start gap-2 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200"
-    >
-      <Lock className="mt-0.5 size-4 shrink-0" />
-      <span>{text}</span>
-    </div>
+    <Notice icon={Lock} role="note" className="mb-4">
+      {text}
+    </Notice>
   )
 }

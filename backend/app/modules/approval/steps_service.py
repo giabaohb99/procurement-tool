@@ -326,6 +326,10 @@ def _one_step(seq: int, group: list[ApprovalTask], planned_name: str | None,
         state = STEP_CURRENT
     elif statuses <= _FAVOR_STATUSES:
         state = STEP_DONE
+    elif statuses & _FAVOR_STATUSES and (instance.status == INSTANCE_APPROVED or (instance.current_seq or 0) > seq):
+        #  Bước nhiều người, một người ký là đủ: việc của những người còn lại bị hủy theo. Phiếu đã đi QUA bước này nên bước
+        #  đã xong, không phải bị hủy.
+        state = STEP_DONE
     elif TASK_WAITING in statuses:
         state = STEP_TODO
     elif TASK_CANCELLED in statuses:

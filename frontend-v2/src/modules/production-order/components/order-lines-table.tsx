@@ -6,7 +6,8 @@ import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatMoney, formatUnitPrice } from '@/shared/utils/format-money'
-import type { OrderDetailLine } from '../types/production-order'
+import { LineDateInput } from '../additions/line-dates'
+import type { OrderDatesPatch, OrderDetailLine, ProductionOrderDetail } from '../types/production-order'
 import { formatQty } from '../utils/format-qty'
 import { packText } from '../utils/order-line-draft'
 import { LinePriceInput } from './line-price-input'
@@ -21,6 +22,11 @@ const BASE_COLUMNS: LinesTableColumn[] = [
   { key: 'qty_invoiced', header: 'Có hóa đơn', width: 102, align: 'right' },
   { key: 'qty_received', header: 'Đã nhận về', width: 112 },
   { key: 'qty_remaining', header: 'Còn lại chưa SX', width: 116, align: 'right' },
+].map((column) => ({ ...column, sortable: false }) as LinesTableColumn)
+
+const DATE_COLUMNS: LinesTableColumn[] = [
+  { key: 'line_ready', header: 'NCC đủ NVL', width: 140, control: 'date' },
+  { key: 'line_expected', header: 'Dự kiến có hàng', width: 150, control: 'date' },
 ].map((column) => ({ ...column, sortable: false }) as LinesTableColumn)
 
 const PRICE_COLUMNS: LinesTableColumn[] = [
@@ -43,8 +49,22 @@ const PRODUCE_LABEL: Record<OrderDetailLine['produce_label'], { text: string; cl
   over: { text: 'SX vượt', className: 'text-amber-700 dark:text-amber-400' },
 }
 
+/** Số còn lại kèm nhãn. Làm vượt thì còn lại là 0, không hiện số âm (điều 61, L13); nhãn SX vượt đã nói phần vượt. */
+export function RemainingQty({ line }: { line: OrderDetailLine }) {
+  const label = Number(line.qty_produced) > 0 ? PRODUCE_LABEL[line.produce_label] : null
+  return (
+    <div className="tabular-nums">
+      {formatQty(Math.max(0, Number(line.qty_remaining)))}
+      {label && <p className={cn('text-xs', label.className)}>{label.text}</p>}
+    </div>
+  )
+}
+
 interface OrderLinesTableProps {
   orderId: number
+  /** Có thì thêm hai cột ngày theo từng sản phẩm. */
+  order?: ProductionOrderDetail
+  onPatchDates?: (patch: OrderDatesPatch) => Promise<unknown>
   lines: OrderDetailLine[]
   onOpenLine: (line: OrderDetailLine) => void
   /** Popup dòng còn ô sửa được (số đặt, lần nhập): nút là cây viết. Chỉ xem thì là hình con mắt (plan điều 60). */
@@ -55,9 +75,10 @@ interface OrderLinesTableProps {
 }
 
 /** Bảng *Sản phẩm* của đơn đã gửi duyệt: số để đọc nhanh; sửa số đặt và ghi lần nhập ở popup dòng. */
-export function OrderLinesTable({ orderId, lines, onOpenLine, canEditLine = false, showPrice = false, canEditPrice = false }: OrderLinesTableProps) {
+export function OrderLinesTable({ orderId, order, onPatchDates, lines, onOpenLine, canEditLine = false, showPrice = false, canEditPrice = false }: OrderLinesTableProps) {
   const columns = [
     ...BASE_COLUMNS.slice(0, 3),
+    ...(order ? DATE_COLUMNS : []),
     ...(showPrice ? PRICE_COLUMNS : []),
     ...BASE_COLUMNS.slice(3),
     ACTION_COLUMN,
@@ -88,6 +109,9 @@ export function OrderLinesTable({ orderId, lines, onOpenLine, canEditLine = fals
         if (line.need_date) return formatDate(line.need_date)
         //  Dòng từ yêu cầu mà máy chủ chưa trả ngày thì để trống, không nói là không có.
         return line.request_line_id == null ? <span className="text-muted-foreground">Không có</span> : null
+      case 'line_ready':
+      case 'line_expected':
+        return order && <LineDateInput order={order} lineId={line.id} field={key === 'line_ready' ? 'ready' : 'expected'} needDate={line.need_date} label={`${key === 'line_ready' ? 'NCC đủ NVL' : 'Dự kiến có hàng'} ${line.product_code}`} onPatchDates={onPatchDates} />
       case 'unit_price': {
         const price = line.unit_price ?? null
         if (canEditPrice) {
@@ -102,18 +126,10 @@ export function OrderLinesTable({ orderId, lines, onOpenLine, canEditLine = fals
         return <span className="tabular-nums">{formatQty(line[key])}</span>
       case 'qty_received':
         return <ReceivedProgress received={line.qty_received} total={line.qty_ordered} />
-      case 'qty_remaining': {
-        const label = Number(line.qty_produced) > 0 ? PRODUCE_LABEL[line.produce_label] : null
-        return (
-          <div className="tabular-nums">
-            {/*  Làm vượt thì còn lại là 0, không hiện số âm (điều 61, L13); nhãn SX vượt đã nói phần vượt. */}
-            {formatQty(Math.max(0, Number(line.qty_remaining)))}
-            {label && <p className={cn('text-xs', label.className)}>{label.text}</p>}
-          </div>
-        )
-      }
+      case 'qty_remaining':
+        return <RemainingQty line={line} />
       case 'actions': {
-        const title = `Chi tiết & nhập kho (${line.receipt_count} lần)`
+        const title = 'Thông tin sản phẩm'
         return (
           <Button
             type="button"
@@ -137,7 +153,7 @@ export function OrderLinesTable({ orderId, lines, onOpenLine, canEditLine = fals
     <LinesTable
       columns={columns}
       rows={lines}
-      storageKey="production-order-detail-lines-v2"
+      storageKey="production-order-detail-lines-v3"
       rowKey={(line) => line.id}
       renderCell={renderCell}
       title={`Danh sách sản phẩm (${lines.length} dòng)`}

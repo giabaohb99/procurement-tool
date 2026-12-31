@@ -2,9 +2,9 @@
 from decimal import Decimal
 from typing import Annotated
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
-from app.core.bom_codes import BomWasteBasis
+from app.core.bom_codes import COST_ROLES, BomLineRole, BomWasteBasis
 
 from .schema import MAX_EXPLODE_QTY
 
@@ -80,7 +80,25 @@ class BomWasteRemoveRequest(BaseModel):
     item_ids: list[int] = Field(min_length=1, max_length=MAX_ITEMS)
 
 
+class MaterialExtraItem(BomWasteItemSave):
+    """Một khoản cộng thêm chỉ dùng cho lần tính này (khuyến mãi bằng hàng, hao hụt, mẫu Lab), không lưu vào định mức."""
+
+    line_role: BomLineRole | None = Field(None, description="Chỉ cộng cho vật tư loại này (ví dụ 3 là nhãn); trống là làm thêm thành phẩm nên mọi vật tư cùng tăng")
+
+    @model_validator(mode="after")
+    def check_item(self):
+        if self.basis == BomWasteBasis.PERCENT and self.qty > 100:
+            raise ValueError("Phần trăm cộng thêm phải từ 0 đến 100")
+        if self.line_role is not None:
+            if self.basis not in (BomWasteBasis.PERCENT, BomWasteBasis.PER_RUN):
+                raise ValueError("Khoản riêng cho một loại vật tư chỉ tính theo phần trăm hoặc số cố định")
+            if self.line_role in COST_ROLES:
+                raise ValueError("Loại này là chi phí, không phải vật tư")
+        return self
+
+
 class BomMaterialRequest(BaseModel):
     """Tính vật tư phải cấp cho `qty` đơn vị tồn của mã đầu ra."""
 
     qty: Decimal = Field(gt=0, le=MAX_EXPLODE_QTY, max_digits=20, decimal_places=6)
+    extras: list[MaterialExtraItem] = Field(default_factory=list, max_length=MAX_ITEMS, description="Khoản cộng thêm của riêng lần tính này, cộng với các khoản đã khai ở định mức")

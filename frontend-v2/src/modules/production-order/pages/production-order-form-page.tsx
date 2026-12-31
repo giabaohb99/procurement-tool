@@ -18,12 +18,17 @@ import { submitProductionOrder } from '../api/production-order-api'
 import { MockDataBanner } from '../components/mock-data-banner'
 import { PlainField } from '../components/detail-fields'
 import { OrderDraftInfoCard } from '../components/order-draft-fields'
+import { MaterialCard } from '../additions/material-card'
+import { OrderSpecialItems } from '../additions/special-items-card'
 import { OrderDraftLinesCard } from '../components/order-draft-lines-card'
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
 import { useOrderDraft } from '../hooks/use-order-draft'
 import { useOrderPrefill } from '../hooks/use-production-orders'
 import type { OrderPrefill } from '../types/production-order'
 import { parseLineIds } from '../utils/parse-line-ids'
+import { Notice } from '../components/notice'
+import { keepVatOnSubmit } from '../additions/order-vat'
+import { CARD_STACK } from '../config/layout-style'
 
 /**
  * M6. Trang tạo Đơn hàng sản xuất (hop-dong-api.md mục 6.3). Sửa đơn nháp làm ngay ở trang chi tiết (plan điều 60).
@@ -123,13 +128,16 @@ function OrderForm({
     if (busyRef.current) return
     busyRef.current = true
     try {
-      const saved = await draft.submitSave()
+      const saved = await draft.submitSave(thenSubmit)
       if (!saved) return
       if (thenSubmit) {
         setSubmitting(true)
         //  Gửi duyệt hỏng thì đơn vẫn đã lưu: sang chi tiết để sửa và gửi lại, lỗi máy chủ đã được báo.
         await submitProductionOrder(saved.id, saved.content_version).then(
-          () => toast.success(`Đã gửi duyệt ${saved.code}`),
+          () => {
+            keepVatOnSubmit(saved.id, draft.processorVat)
+            toast.success(`Đã gửi duyệt ${saved.code}`)
+          },
           () => undefined,
         )
         await queryClient.invalidateQueries({ queryKey: queryKeys.productionOrder.all })
@@ -182,11 +190,9 @@ function OrderForm({
 
       <MockDataBanner areas={['order']} />
       {notice && (
-        <p role="status" className="mb-3 rounded-md border border-sky-300 bg-sky-50 px-3 py-2 text-sm text-sky-900 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200">
-          {notice}
-        </p>
+        <Notice role="status" className="mb-4">{notice}</Notice>
       )}
-      <div ref={attachForm} className="space-y-4">
+      <div ref={attachForm} className={CARD_STACK}>
         <OrderDraftInfoCard
           draft={draft}
           owner={<PlainField label="Người phụ trách">{user?.full_name}</PlainField>}
@@ -195,6 +201,11 @@ function OrderForm({
         <OrderDraftLinesCard
           draft={draft}
           price={{ show: can(PRODUCTION_ENTITY.price, 'read'), edit: can(PRODUCTION_ENTITY.price, 'read') && can(PRODUCTION_ENTITY.price, 'write') }}
+        />
+        <OrderSpecialItems draft={draft} />
+        <MaterialCard
+          canEdit
+          lines={draft.values.lines.map((line) => ({ kind: 'order', id: line.id, key: line.key, requestLineId: line.request_line_id, productId: line.product_id, code: line.product_code, name: line.product_name, unit: line.unit_name.toLowerCase(), qty: line.qty_ordered, sample: line.qty_sample }))}
         />
       </div>
     </PageContainer>
